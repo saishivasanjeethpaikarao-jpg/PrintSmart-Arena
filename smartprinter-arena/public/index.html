@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arena Print — Scan. Upload. Print.</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><div class="logo">▲ arena<span>print</span></div><nav><a href="#upload">Customer Upload</a><a href="#dashboard">Shop Dashboard</a><a href="#qr">Shop QR</a></nav></header>
+<section class="hero"><h1>Scan. Upload.<br><em>Print ready.</em></h1><p>No WhatsApp hunting. No pen drives. Customer scans shop QR, uploads file, shop approves and prints.</p>
+<div class="steps"><div>📱<b>1 Scan QR</b></div><div>⬆️<b>2 Upload file</b></div><div>✅<b>3 Shop approves</b></div><div>🖨️<b>4 Print</b></div></div></section>
+<main>
+<section id="upload" class="card"><h2>Customer Upload</h2><p class="muted" id="shopName">Arena Print Demo Shop · B/W ₹2/page · Colour ₹10/page</p>
+<form id="form"><label>Your name<input name="customer" required placeholder="Name"></label>
+<label>Phone (optional)<input name="phone" inputmode="tel" placeholder="WhatsApp number"></label>
+<label>File — PDF / PNG / JPG, max 25MB<input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" required></label>
+<div class="row"><label>Copies<input type="number" name="copies" id="copies" value="1" min="1"></label>
+<label>Pages<input type="number" name="pages" id="pages" value="1" min="1"></label>
+<label>Type<select name="colour" id="colour"><option value="bw">Black & White</option><option value="colour">Colour</option></select></label></div>
+<div class="price">Estimated price <b id="estimate">₹2</b></div>
+<button>Send to Shop →</button><p id="msg"></p></form></section>
+
+<section id="dashboard" class="card"><h2>Shop Dashboard</h2><p class="muted">Live order queue. Approve after payment, then Print / Download.</p>
+<button class="ghost" onclick="loadOrders()">↻ Refresh orders</button><div id="orders"></div></section>
+
+<section id="qr" class="card qr"><h2>Shop QR — stick on counter</h2><img src="/api/qr/demo" alt="Shop QR code"><p>Customers scan this to open upload page.</p><button onclick="window.print()">Print QR poster</button></section>
+</main><footer>Arena Print · Original Arena product · Payment at counter (online payment coming later)</footer>
+<script src="/app.js"></script></body></html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'">
+  <title>PrintSmart Arena</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark theme-violet">
+  <header>
+    <div class="brand">
+      <img src="../../assets/icon.png" alt="" class="brand-logo">
+      <div class="brand-text"><b>PrintSmart</b><span>Arena</span></div>
+    </div>
+    <div class="shop-name" id="shopLabel">My Print Shop</div>
+    <div class="head-actions">
+      <button id="linkChip" class="chip" title="Customer upload link"><span class="dot-link"></span><span id="linkText">…</span><span class="copy">⧉</span></button>
+      <button id="langBtn" class="pill">हिंदी</button>
+      <button id="soundBtn" class="pill" title="Sound">🔔</button>
+      <button id="printerChip" class="pill" title="Printer settings">🖨 <span id="printerName">Default</span></button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner hidden"></div>
+
+  <!-- Setup wizard: 3 screens only -->
+  <section id="wizard" class="wizard hidden">
+    <div class="wizard-head">
+      <h1 id="wizardTitle" data-i18n="setupTitle">Shop Setup</h1>
+      <button id="wClose" class="icon-btn hidden" aria-label="Close">✕</button>
+    </div>
+    <div class="steps-dots"><span class="on"></span><span></span><span></span></div>
+
+    <div class="wstep" data-step="1">
+      <label data-i18n="shopName">Shop name</label>
+      <input id="wShopName" placeholder="e.g. Sharma Xerox & Print" maxlength="60">
+      <label data-i18n="rates">Rates (₹ per page)</label>
+      <div class="row">
+        <label>B/W <input id="wBw" type="number" value="2" min="0" max="1000" step="1"></label>
+        <label>Colour <input id="wColour" type="number" value="10" min="0" max="1000" step="1"></label>
+      </div>
+      <label data-i18n="upiId">UPI ID (optional)</label>
+      <input id="wUpiId" placeholder="shopname@paytm" maxlength="120">
+      <p class="hint" data-i18n="upiHint">Customer phone par UPI se paisa bhej sakta hai. Paisa aaya ya nahi, yeh aap soundbox par confirm karo.</p>
+      <label data-i18n="look">Shop look</label>
+      <div class="look-row">
+        <div class="swatches" id="themeSwatches"></div>
+        <label class="switch"><input id="wDark" type="checkbox" checked><span data-i18n="darkMode">Dark</span></label>
+      </div>
+    </div>
+
+    <div class="wstep hidden" data-step="2">
+      <label data-i18n="printer">Select printer</label>
+      <select id="wPrinter"><option value="">Windows default printer</option></select>
+      <p class="hint" data-i18n="printerHint">Approve dabate hi isi printer par print hoga.</p>
+      <button class="big ghost" id="testPrint" data-i18n="testPrint">🖨 Test Print</button>
+      <p class="hint" id="testResult"></p>
+    </div>
+
+    <div class="wstep hidden" data-step="3">
+      <h2 data-i18n="qrTitle">Your Shop QR</h2>
+      <p class="hint" data-i18n="qrHint">Counter par lagao. Customer isko scan karke file bhejega.</p>
+      <div class="qr-box"><img id="wQr" alt="Shop QR"></div>
+      <div class="link-line"><span id="wLink" class="mono"></span><button id="copyLink" class="ghost small" data-i18n="copy">Copy</button></div>
+      <button class="big primary" id="posterBtn" data-i18n="poster">🖨 Print QR Poster</button>
+    </div>
+
+    <div class="wnav">
+      <button class="big ghost" id="wBack" data-i18n="back">← Back</button>
+      <button class="big primary" id="wNext" data-i18n="next">Next →</button>
+    </div>
+  </section>
+
+  <main id="main">
+    <div class="stats">
+      <div class="stat"><b id="stPending">0</b><span data-i18n="pending">New Orders</span></div>
+      <div class="stat warn"><b id="stWaiting">0</b><span data-i18n="waitingPrint">Waiting to Print</span></div>
+      <div class="stat"><b id="stDone">0</b><span data-i18n="doneToday">Printed Today</span></div>
+      <div class="stat money"><b id="stMoney">₹0</b><span data-i18n="collected">Collected</span></div>
+      <div class="stat-actions">
+        <button class="big ghost" id="settingsBtn">⚙ <span data-i18n="settings">Settings</span></button>
+        <button class="big ghost" id="qrBtn">▦ <span data-i18n="myQr">My QR</span></button>
+      </div>
+    </div>
+
+    <section id="heroWrap" class="hero-wrap hidden">
+      <div class="hero-label"><span data-i18n="nowServing">NOW SERVING</span> <span id="heroToken" class="hero-token">#001</span></div>
+      <div id="heroOrder" class="hero-card"></div>
+    </section>
+
+    <div class="queue-head">
+      <h2 data-i18n="queue">Orders</h2>
+      <div class="queue-tools">
+        <label class="mini-check"><input type="checkbox" id="selectMode"> <span data-i18n="selectMode">Select / batch</span></label>
+      </div>
+    </div>
+    <div id="orders"></div>
+    <p id="empty" class="empty hidden" data-i18n="empty">No orders yet. Customer QR scan karke file bhejega.</p>
+  </main>
+
+  <div id="batchBar" class="batch-bar hidden">
+    <span id="batchInfo">0 selected</span>
+    <button id="batchCancel" class="ghost" data-i18n="cancel">Cancel</button>
+    <button id="batchPrint" class="big primary">🖨 Print selected</button>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="modalTitle"></h2>
+      <p id="modalBody"></p>
+      <div class="modal-actions">
+        <button id="modalCancel" class="ghost big" data-i18n="cancel">Cancel</button>
+        <button id="modalOk" class="primary big" data-i18n="ok">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

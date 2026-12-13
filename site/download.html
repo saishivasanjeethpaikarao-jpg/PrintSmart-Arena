@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Download & Setup Guide — PrintSmart Arena</title>
+  <meta name="theme-color" content="#07060C">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site">
+    <div class="wrap nav">
+      <a class="brand" href="index.html"><img src="assets/logo.png" alt=""><b>PrintSmart</b><span>Arena</span></a>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="#download">Downloads</a>
+        <a href="#setup">Setup Guide</a>
+        <a href="#releases">Releases</a>
+        <a href="#help">Help</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap" style="padding-top:36px">
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <span class="online">Server Online</span>
+        <span class="note">Official desktop release · print.arenaai.in</span>
+      </div>
+      <h1 style="font-size:clamp(30px,5vw,48px);margin:12px 0 6px">PrintSmart Arena Desktop</h1>
+      <p class="lede">Windows 10/11 · 64-bit · Hindi/English · QR upload → Approve = Print</p>
+    </div>
+
+    <section class="block" id="download">
+      <div class="wrap">
+        <div class="dl-card">
+          <h2 style="margin:0 0 4px">Download for Windows</h2>
+          <p class="note" style="margin:0">Windows 10 / Windows 11 · 64-bit (x64)</p>
+          <div class="dl-meta">
+            <span>Version: <b id="dlVersion">checking…</b></span>
+            <span>Size: <b id="dlSize">—</b></span>
+            <span>Channel: <b>stable</b></span>
+            <span>Updated: <b id="dlDate">—</b></span>
+          </div>
+          <a id="dlBtn" class="btn" href="#" aria-disabled="true">⬇ Download PrintSmart Arena</a>
+          <p class="note" id="dlNote" style="margin-top:12px">Installer check ho raha hai…</p>
+          <p class="note">Installer unsigned hai abhi → Windows SmartScreen warning aa sakti hai. Neeche setup guide padho.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="setup">
+      <div class="wrap">
+        <div class="section-head"><span class="eyebrow">Setup Guide</span><h2>Install kaise karein (2 minute)</h2></div>
+        <div class="steps3">
+          <div class="step"><div class="n">1</div><h3>Download + run</h3><p>Setup .exe download karo. Agar SmartScreen aaye: <b>More info</b> → <b>Run anyway</b>. Antivirus block kare to <b>Allow / Restore</b> karo.</p></div>
+          <div class="step"><div class="n">2</div><h3>Wizard</h3><p>Shop name, B/W-Colour rate, printer chuno, Test Print dabao. QR poster print karo.</p></div>
+          <div class="step"><div class="n">3</div><h3>Counter par lagao</h3><p>QR poster chipkao. Customer scan karega, file bhejega, order aapke PC par aayega. Paisa lo → Approve = Print.</p></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px" class="help-grid">
+          <div class="dl-card">
+            <h3 style="margin-top:0">🛡 SmartScreen warning</h3>
+            <p class="note">“Windows protected your PC” dikhe to: <b>More info</b> → <b>Run anyway</b>. Ye isliye aata hai kyunki app abhi code-signed nahi hai.</p>
+          </div>
+          <div class="dl-card">
+            <h3 style="margin-top:0">🦠 Antivirus block</h3>
+            <p class="note">Antivirus “threat” bataye to installer ko <b>Allow</b> / <b>Restore</b> karo, phir dobara run karo. Koi samajh na aaye to support ko call karo.</p>
+          </div>
+          <div class="dl-card">
+            <h3 style="margin-top:0">🌐 Customer phone connect nahi ho raha?</h3>
+            <p class="note">1) Phone aur PC same Wi-Fi par ho. 2) Windows Firewall mein “Allow” dabao jab app pooche. 3) App ke header mein customer link dikhega — usse phone browser mein khol ke test karo.</p>
+          </div>
+          <div class="dl-card">
+            <h3 style="margin-top:0">🖨 Printer print nahi kar raha?</h3>
+            <p class="note">Windows Settings → Printers me printer Online dikhe. App → Settings → Test Print. Phir bhi na ho to printer driver reinstall karo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="releases">
+      <div class="wrap">
+        <div class="section-head"><span class="eyebrow">Releases</span><h2>Version history</h2><p>Latest build isi page par. Auto-update installed app me apne aap hota hai.</p></div>
+        <div class="dl-card">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+            <div><b id="relVersion">checking…</b> <span class="note">· Windows x64 · NSIS installer</span></div>
+            <span class="online">latest</span>
+          </div>
+          <p class="note" id="relNote" style="margin-bottom:0">P0 release: local server, QR upload, shop rates, token queue, hardened print pipeline, tray + auto-update wiring.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="help">
+      <div class="wrap">
+        <div class="section-head"><span class="eyebrow">Help</span><h2>Support.</h2><p>WhatsApp support Hindi/English · remote setup help.</p></div>
+        <div class="dl-card">
+          <p class="note" style="margin-top:0">Support number app ke andar “Call support” button par milega. Installation help ke liye shop par hi demo diya jata hai.</p>
+          <a class="btn ghost" href="index.html">← Home</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap"><span>© 2026 Arena · PrintSmart Arena</span><span>print.arenaai.in</span></div>
+  </footer>
+
+  <style>@media(max-width:900px){.help-grid{grid-template-columns:1fr!important}}</style>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# dependencies & build output
+app/node_modules/
+app/dist/
+app/data/
+app/uploads/
+smartprinter-arena/uploads/
+
+# generated runtime data
+*.log
+*.tmp
+*.bak
+
+# release binaries (published via print.arenaai.in, not git)
+site/updates/**/*.exe
+site/updates/**/*.blockmap
+
+# os junk
+.DS_Store
+Thumbs.db

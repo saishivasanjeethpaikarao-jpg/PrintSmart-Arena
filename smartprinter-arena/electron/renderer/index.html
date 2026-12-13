@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Arena Print — Shop Software</title><link rel="stylesheet" href="style.css"></head><body>
+<header>
+  <div class="logo">▲ arena<span>print</span></div>
+  <div class="shop" id="shopLabel">My Print Shop</div>
+  <div class="head-btns">
+    <button id="langBtn" class="pill">हिंदी</button>
+    <button id="soundBtn" class="pill">🔔 Sound ON</button>
+    <span id="conn" class="conn ok">● Online</span>
+  </div>
+</header>
+
+<!-- Setup wizard (first run / Settings) -->
+<section id="wizard" class="wizard hidden">
+  <h1 data-i18n="setupTitle">Shop Setup — 1 minute</h1>
+  <div class="steps-dots"><span class="on"></span><span></span><span></span></div>
+  <div class="wstep" data-step="1">
+    <label data-i18n="shopName">Shop name</label>
+    <input id="wShopName" placeholder="e.g. Sharma Xerox & Print">
+    <label data-i18n="rates">Rates (₹ per page)</label>
+    <div class="row"><label>B/W <input id="wBw" type="number" value="2" min="1"></label>
+    <label>Colour <input id="wColour" type="number" value="10" min="1"></label></div>
+  </div>
+  <div class="wstep hidden" data-step="2">
+    <label data-i18n="printer">Select printer</label>
+    <select id="wPrinter"><option value="">Windows default printer</option></select>
+    <p class="hint" data-i18n="printerHint">Approve dabate hi isi printer par print hoga.</p>
+    <button class="big ghost" id="testPrint" data-i18n="testPrint">🖨 Test Print</button>
+  </div>
+  <div class="wstep hidden" data-step="3">
+    <h2 data-i18n="qrTitle">Your Shop QR — counter par lagao</h2>
+    <img id="wQr" alt="Shop QR">
+    <button class="big" id="posterBtn" data-i18n="poster">🖨 Print QR Poster</button>
+  </div>
+  <div class="wnav">
+    <button class="big ghost" id="wBack" data-i18n="back">← Back</button>
+    <button class="big primary" id="wNext" data-i18n="next">Next →</button>
+  </div>
+</section>
+
+<main id="main">
+  <div class="stats">
+    <div class="stat"><b id="stPending">0</b><span data-i18n="pending">New Orders</span></div>
+    <div class="stat"><b id="stDone">0</b><span data-i18n="doneToday">Printed Today</span></div>
+    <div class="stat"><b id="stMoney">₹0</b><span data-i18n="collected">Collected</span></div>
+    <button class="big ghost" id="settingsBtn">⚙ <span data-i18n="settings">Settings</span></button>
+    <button class="big ghost" id="qrBtn">▦ <span data-i18n="myQr">My QR</span></button>
+  </div>
+  <h2 class="queue-title" data-i18n="queue">Orders — paisa lo, Approve dabao, print ready</h2>
+  <div id="orders"></div>
+  <p id="empty" class="empty" data-i18n="empty">No orders yet. Customer QR scan karke file bhejega, order yahan sound ke saath aayega. 🔔</p>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script></body></html>

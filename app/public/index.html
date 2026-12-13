@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07060C">
+  <title>PrintSmart Arena — File bhejo, print karwao</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="/logo.png" alt="" class="logo-img">
+      <div class="brand-text"><b>PrintSmart</b><span>Arena</span></div>
+    </div>
+    <button id="langBtn" class="lang">English</button>
+  </header>
+
+  <main>
+    <section class="shop">
+      <h1 id="shopName">Print Shop</h1>
+      <p id="shopRates" class="rates">B/W ₹2/page · Colour ₹10/page</p>
+    </section>
+
+    <section id="formCard" class="card">
+      <h2 data-i18n="sendTitle">File bhejo</h2>
+
+      <label for="customer" data-i18n="yourName">Aapka naam</label>
+      <input id="customer" autocomplete="name" maxlength="60" placeholder="Naam">
+
+      <label for="phone" data-i18n="phone">Phone (optional)</label>
+      <input id="phone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Sirf order ke liye">
+
+      <label data-i18n="file">File (PDF / Photo)</label>
+      <label class="filebox" id="fileBox">
+        <input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg">
+        <span id="fileLabel">📄 Tap karke file chuno</span>
+        <small data-i18n="fileHint">PDF, JPG, PNG · max 25 MB</small>
+      </label>
+
+      <div class="row">
+        <label for="copies" data-i18n="copies">Copies
+          <input type="number" id="copies" value="1" min="1" max="500" inputmode="numeric">
+        </label>
+        <label for="pages" data-i18n="pages">Pages
+          <input type="number" id="pages" value="1" min="1" max="2000" inputmode="numeric">
+        </label>
+      </div>
+      <p class="hint" data-i18n="pagesHint">PDF me kitne page hain? Pata na ho to 1 rakho — counter par check ho jayega.</p>
+
+      <label data-i18n="type">Type</label>
+      <div class="seg" id="colourSeg">
+        <button type="button" data-colour="bw" class="on" data-i18n="bw">Black & White</button>
+        <button type="button" data-colour="colour" data-i18n="colour">Colour</button>
+      </div>
+
+      <div class="price-line">
+        <span data-i18n="price">Price</span>
+        <b id="price">₹2</b>
+      </div>
+      <p class="hint" data-i18n="priceHint">Final price counter par confirm hoga.</p>
+
+      <button id="sendBtn" class="send" data-i18n="send">Send to shop →</button>
+      <p id="msg" class="msg" role="alert"></p>
+
+      <p class="privacy" data-i18n="privacy">🔒 File print ke baad delete ho jayegi. Aapka phone number shop ke alawa kisi ko nahi dikhega.</p>
+    </section>
+
+    <section id="statusCard" class="card hidden">
+      <div class="token" id="tokenNo">#001</div>
+      <h2 id="statusTitle">Order bhej diya</h2>
+      <p id="statusText"></p>
+      <div class="bill" id="billLine"></div>
+      <a id="upiPay" class="upi hidden" href="#">📲 UPI se paisa bhejo</a>
+      <div class="status-row"><span id="statusBadge" class="badge">Pending</span><b id="statusPrice">₹2</b></div>
+      <button id="newOrder" class="ghost" data-i18n="newOrder">Naya order</button>
+    </section>
+  </main>
+
+  <footer>PrintSmart Arena · <span data-i18n="footer">Payment counter par</span></footer>
+  <script src="/app.js"></script>
+</body>
+</html>
