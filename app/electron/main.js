@@ -479,7 +479,7 @@ if (!app.requestSingleInstanceLock()) {
           const dom = await win.webContents.executeJavaScript(`({
             heroToken: (document.getElementById('heroToken')||{}).textContent || '',
             heroButtons: document.querySelectorAll('#heroOrder button').length,
-            orderRows: document.querySelectorAll('#orders .order').length,
+            orderRows: document.querySelectorAll('#orders .qrow').length,
             shopLabel: (document.getElementById('shopLabel')||{}).textContent || '',
             pending: (document.getElementById('stPending')||{}).textContent || '',
             waiting: (document.getElementById('stWaiting')||{}).textContent || '',

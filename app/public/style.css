@@ -38,7 +38,9 @@ input:focus { outline: 2px solid #BD62FD; border-color: #BD62FD; }
 }
 .filebox small { color: #9a90c9; font-weight: 400; }
 .filebox input { display: none; }
-.filebox.has-file { border-style: solid; border-color: #22c55e; background: #0c2216; }
+.filebox .ficon { color: #BD62FD; }
+.filebox.has-file { border-style: solid; border-color: #39FF88; background: #0c2216; }
+.filebox.has-file .ficon { color: #39FF88; }
 
 .row { display: flex; gap: 12px; }
 .row label { flex: 1; }
@@ -89,7 +91,8 @@ input:focus { outline: 2px solid #BD62FD; border-color: #BD62FD; }
   box-shadow: 0 6px 20px #16a34a44;
 }
 
-.privacy { color: #8d84b3; font-size: 13px; margin: 14px 0 0; line-height: 1.5; }
+.privacy { display: flex; gap: 7px; align-items: flex-start; color: #8d84b3; font-size: 13px; margin: 14px 0 0; line-height: 1.5; }
+.privacy svg { flex: none; margin-top: 2px; }
 
 #statusCard { text-align: center; }
 .token { font-size: 40px; font-weight: 900; color: #BD62FD; }

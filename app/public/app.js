@@ -22,7 +22,7 @@ const T = {
     privacy: '🔒 File print ke baad delete ho jayegi. Aapka phone number shop ke alawa kisi ko nahi dikhega.',
     newOrder: 'Naya order',
     footer: 'Payment counter par',
-    chooseFile: '📄 Tap karke file chuno',
+    chooseFile: 'Tap karke file chuno',
     shopClosed: 'Shop se connection nahi hai. Shop ke Wi-Fi me connect ho?',
     uploading: 'Upload ho raha hai…',
     sent: 'Order shop tak pahunch gaya!',
@@ -41,7 +41,7 @@ const T = {
     errBroken: 'File kharab lag rahi hai. Dusri file try karo.',
     errNoFile: 'Pehle file chuno.',
     token: 'Token',
-    upiPay: '📲 UPI se paisa bhejo',
+    upiPay: 'UPI se paisa bhejo',
   },
   en: {
     sendTitle: 'Send your file',
@@ -61,7 +61,7 @@ const T = {
     privacy: '🔒 Files are deleted after printing. Your phone number stays private.',
     newOrder: 'New order',
     footer: 'Pay at the counter',
-    chooseFile: '📄 Tap to choose a file',
+    chooseFile: 'Tap to choose a file',
     shopClosed: "Can't reach the shop. Connect to the shop's Wi-Fi?",
     uploading: 'Uploading…',
     sent: 'Order reached the shop!',
@@ -80,7 +80,7 @@ const T = {
     errBroken: 'This file looks broken. Try another one.',
     errNoFile: 'Choose a file first.',
     token: 'Token',
-    upiPay: '📲 Pay with UPI',
+    upiPay: 'Pay with UPI',
   },
 };
 

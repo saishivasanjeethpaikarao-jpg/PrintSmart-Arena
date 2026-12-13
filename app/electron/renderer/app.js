@@ -1,5 +1,5 @@
 // PrintSmart Arena shop UI logic.
-// Queue-first design: one hero order, aggregated alerts, optional batch printing.
+// Counter-first design: queue list on the left, active job on the right.
 'use strict';
 
 const $ = (id) => document.getElementById(id);
@@ -37,6 +37,7 @@ let wizardFrom = 'setup';
 let batchMode = false;
 let selected = new Set();
 let batchRunning = false;
+let activeId = null;
 let pollTimer = null;
 
 // ---------------- i18n ----------------
@@ -52,38 +53,38 @@ const T = {
     upiHint: 'Customers can pay by UPI on their phone. Confirm the payment on your soundbox.',
     printer: 'Select printer',
     printerHint: 'Approve prints on this printer.',
-    testPrint: '🖨 Test Print',
+    testPrint: 'Test Print',
     qrTitle: 'Your Shop QR',
     qrHint: 'Stick it on the counter. Customers scan it to send files.',
     copy: 'Copy',
-    poster: '🖨 Print QR Poster',
+    poster: 'Print QR Poster',
     back: '← Back',
     next: 'Next →',
-    finish: 'Start ✓',
+    finish: 'Start',
     pending: 'New Orders',
     waitingPrint: 'Waiting to Print',
     doneToday: 'Printed Today',
     collected: 'Collected',
     settings: 'Settings',
     myQr: 'My QR',
-    nowServing: 'NOW SERVING',
+    nowServing: 'ACTIVE JOB',
     queue: 'Orders',
-    selectMode: 'Select / batch',
+    selectMode: 'Batch',
     empty: 'No orders yet. A customer scans the QR and uploads a file.',
     cancel: 'Cancel',
     ok: 'OK',
-    approve: '✅ Approve = Print',
-    reject: '✕ Reject',
-    printNow: '🖨 Print now',
-    retry: '↻ Retry print',
-    markDone: '✓ Mark done',
-    done: '✓ Done',
+    approve: 'Approve = Print',
+    reject: 'Reject',
+    printNow: 'Print now',
+    retry: 'Retry print',
+    markDone: 'Mark done',
+    done: 'Done',
     newOrders: 'New orders',
     printing: 'Printing',
-    printOk: '✓ Printed',
+    printOk: 'Printed',
     printFail: 'Print failed',
     noPrinter: 'No printer found in Windows.',
-    testOk: '✓ Test page sent to printer.',
+    testOk: 'Test page sent to printer.',
     testFail: 'Test print failed',
     confirmReject: 'Reject this order?',
     rejectBody: 'The customer will not be printed. This cannot be undone.',
@@ -97,18 +98,25 @@ const T = {
     rate: 'rate',
     pages: 'pages',
     copies: 'copies',
-    customer: 'Customer',
-    order: 'Order',
     paidHint: 'Take payment first, then press Approve.',
-    openPage: 'Open customer page',
-    testPhone: 'Open this link on a phone on the same Wi-Fi',
     serverOffline: 'Server offline',
     restartApp: 'Restart the app. If it still fails, call support.',
     printerMissing: 'Printer not found. Choose it again in Settings.',
-    connecting: 'Connecting…',
-    updateAvailable: 'Update available',
-    updateNone: 'App is up to date.',
-    appVersion: 'Version',
+    soundOn: 'Sound on',
+    soundOff: 'Sound off',
+    noOrderTitle: 'No order selected',
+    noOrderText: 'New orders appear here automatically.',
+    file: 'File',
+    bill: 'Bill',
+    time: 'Time',
+    statusPending: 'New',
+    statusApproved: 'Ready to print',
+    statusFailed: 'Print failed',
+    statusPrinted: 'Printed',
+    statusDone: 'Done',
+    statusRejected: 'Rejected',
+    localServer: 'Local server',
+    version: 'Version',
   },
   hi: {
     setupTitle: 'Dukaan Setup',
@@ -120,14 +128,14 @@ const T = {
     upiHint: 'Customer phone par UPI se paisa bhej sakta hai. Paisa aaya ya nahi, soundbox par confirm karo.',
     printer: 'Printer chuno',
     printerHint: 'Approve dabate hi isi printer par print hoga.',
-    testPrint: '🖨 Test Print',
+    testPrint: 'Test Print',
     qrTitle: 'Aapka Shop QR',
     qrHint: 'Counter par lagao. Customer scan karke file bhejega.',
     copy: 'Copy',
-    poster: '🖨 QR Poster Print Karo',
+    poster: 'QR Poster Print Karo',
     back: '← Peeche',
     next: 'Aage →',
-    finish: 'Shuru Karo ✓',
+    finish: 'Shuru Karo',
     pending: 'Naye Order',
     waitingPrint: 'Print Baaki',
     doneToday: 'Aaj Print Hue',
@@ -136,22 +144,22 @@ const T = {
     myQr: 'Mera QR',
     nowServing: 'ABHI KA ORDER',
     queue: 'Saare Order',
-    selectMode: 'Select / batch',
+    selectMode: 'Batch',
     empty: 'Abhi koi order nahi. Customer QR scan karke file bhejega.',
     cancel: 'Cancel',
     ok: 'OK',
-    approve: '✅ Approve = Print',
-    reject: '✕ Mana Karo',
-    printNow: '🖨 Print karo',
-    retry: '↻ Dobara print',
-    markDone: '✓ Ho gaya',
-    done: '✓ Ho gaya',
+    approve: 'Approve = Print',
+    reject: 'Mana Karo',
+    printNow: 'Print karo',
+    retry: 'Dobara print',
+    markDone: 'Ho gaya',
+    done: 'Ho gaya',
     newOrders: 'Naye order',
     printing: 'Print ho raha',
-    printOk: '✓ Print ho gaya',
+    printOk: 'Print ho gaya',
     printFail: 'Print nahi hua',
     noPrinter: 'Windows me koi printer nahi mila.',
-    testOk: '✓ Test page printer ko bheja.',
+    testOk: 'Test page printer ko bheja.',
     testFail: 'Test print fail',
     confirmReject: 'Is order ko mana karein?',
     rejectBody: 'Customer ka print nahi hoga. Wapas nahi hoga.',
@@ -165,21 +173,38 @@ const T = {
     rate: 'rate',
     pages: 'pages',
     copies: 'copies',
-    customer: 'Customer',
-    order: 'Order',
     paidHint: 'Pehle paisa lo, phir Approve dabao.',
-    openPage: 'Customer page kholo',
-    testPhone: 'Isi Wi-Fi ke phone par yeh link kholo',
     serverOffline: 'Server band hai',
     restartApp: 'App restart karo. Phir bhi na chale to support ko call karo.',
     printerMissing: 'Printer nahi mila. Settings me dobara chuno.',
-    connecting: 'Connect ho raha…',
-    updateAvailable: 'Update available',
-    updateNone: 'App latest hai.',
-    appVersion: 'Version',
+    soundOn: 'Sound on',
+    soundOff: 'Sound off',
+    noOrderTitle: 'Koi order select nahi',
+    noOrderText: 'Naye order yahan aapne aap aate hain.',
+    file: 'File',
+    bill: 'Bill',
+    time: 'Time',
+    statusPending: 'Naya',
+    statusApproved: 'Print baaki',
+    statusFailed: 'Print fail',
+    statusPrinted: 'Print hua',
+    statusDone: 'Ho gaya',
+    statusRejected: 'Mana kiya',
+    localServer: 'Local server',
+    version: 'Version',
   },
 };
 const t = (key) => (T[S.language] || T.en)[key] || T.en[key] || key;
+
+const STATUS_KEYS = {
+  Pending: 'statusPending',
+  Approved: 'statusApproved',
+  PrintFailed: 'statusFailed',
+  Printed: 'statusPrinted',
+  Done: 'statusDone',
+  Rejected: 'statusRejected',
+};
+const statusLabel = (status) => t(STATUS_KEYS[status] || 'statusPending');
 
 // ---------------- basics ----------------
 
@@ -195,9 +220,9 @@ const isToday = (iso) => {
 };
 
 let toastTimer = null;
-function toast(msg, kind = '') {
+function toast(text, kind = '') {
   const el = $('toast');
-  el.textContent = msg;
+  el.textContent = text;
   el.className = 'toast ' + kind;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
@@ -258,22 +283,20 @@ function applyLang() {
     if (key) el.textContent = t(key);
   });
   $('langBtn').textContent = S.language === 'en' ? 'हिंदी' : 'English';
-  $('soundBtn').textContent = soundOn ? '🔔' : '🔕';
+  $('soundBtn').textContent = soundOn ? t('soundOn') : t('soundOff');
   $('wNext').textContent = wStep === 3 ? t('finish') : t('next');
 }
 
 async function loadSettings() {
-  if (api) {
-    Object.assign(S, await api.getSettings());
-  } else {
-    banner('Desktop app me chalao (browser demo mode).', 'info');
-  }
+  if (api) Object.assign(S, await api.getSettings());
+  else banner('Open this inside the desktop app.', 'info');
   soundOn = S.sound !== false;
   applyTheme();
   applyLang();
   $('shopLabel').textContent = S.shopName;
   updatePrinterChip();
   updateLinkChip();
+  updateStatusbar();
   if (!S.setupDone) openWizard('setup');
 }
 
@@ -289,10 +312,18 @@ async function saveSettings(patch) {
 }
 
 function updatePrinterChip() {
-  $('printerName').textContent = S.printer ? S.printer.split(',').slice(-1)[0].slice(0, 18) : 'Default';
+  $('printerName').textContent = S.printer ? S.printer.slice(0, 32) : 'Default printer';
 }
+
 function updateLinkChip() {
-  $('linkText').textContent = S.baseUrl ? S.baseUrl.replace(/^https?:\/\//, '') : t('serverOffline');
+  const short = S.baseUrl ? S.baseUrl.replace(/^https?:\/\//, '') : t('serverOffline');
+  $('linkText').textContent = short;
+  $('sbLink').textContent = S.baseUrl || '';
+}
+
+function updateStatusbar() {
+  $('sbServer').textContent = S.serverError ? `${t('localServer')}: ${t('serverOffline')}` : `${t('localServer')}: online`;
+  $('sbVersion').textContent = `${t('version')} ${S.version || '1.0.0'}`;
 }
 
 function banner(html, kind = '') {
@@ -300,9 +331,6 @@ function banner(html, kind = '') {
   el.className = 'banner ' + kind;
   el.innerHTML = html;
   el.classList.remove('hidden');
-}
-function hideBanner() {
-  $('banner').classList.add('hidden');
 }
 
 // ---------------- orders ----------------
@@ -312,6 +340,13 @@ function pendingOrders() {
 }
 function waitingOrders() {
   return orders.filter((o) => o.status === 'Approved' || o.status === 'PrintFailed');
+}
+function activeOrder() {
+  if (activeId) {
+    const found = orders.find((o) => o.id === activeId);
+    if (found) return found;
+  }
+  return pendingOrders()[0] || waitingOrders()[0] || orders[0] || null;
 }
 
 async function refreshOrders() {
@@ -323,9 +358,9 @@ async function refreshOrders() {
     if (fresh.length && !firstLoad) {
       beep();
       const total = fresh.reduce((a, o) => a + (o.price || 0), 0);
-      const msg = `${fresh.length} ${t('newOrders')} · ₹${total}`;
-      api.notify('PrintSmart Arena', msg);
-      toast('🔔 ' + msg);
+      const text = `${fresh.length} ${t('newOrders')} · ₹${total}`;
+      api.notify('PrintSmart Arena', text);
+      toast(text);
     }
     pending.forEach((o) => seenPending.add(o.id));
     firstLoad = false;
@@ -336,92 +371,83 @@ async function refreshOrders() {
   }
 }
 
-function orderMeta(o) {
-  const totalPages = (o.copies || 1) * (o.pages || 1);
-  return `${esc(o.file)} · ${o.copies} × ${o.pages} = ${totalPages} pages · ${esc(o.colour)} · ₹${esc(o.rate)}/page`;
-}
-
-function renderHero() {
-  const next = pendingOrders()[0];
-  if (!next) {
-    $('heroWrap').classList.add('hidden');
-    $('heroOrder').innerHTML = '';
-    return;
-  }
-  $('heroWrap').classList.remove('hidden');
-  $('heroToken').textContent = tokenNo(next.tokenNo);
-  $('heroOrder').innerHTML = `
-    <div class="hero-main">
-      <div class="hero-top">
-        <span class="hero-token-big">${tokenNo(next.tokenNo)} · ${esc(next.customer)}</span>
-        <span class="hero-price">₹${esc(next.price)}</span>
-      </div>
-      <div class="hero-name">${esc(next.file)}</div>
-      <div class="hero-meta">${next.copies} × ${next.pages} = ${(next.copies || 1) * (next.pages || 1)} pages · ${esc(next.colour)} · ₹${esc(next.rate)}/page
-        ${next.phone ? ' · 📞 ' + esc(next.phone) : ''}</div>
-    </div>
-    <div class="hero-actions">
-      <button class="approve-huge" data-action="approve-print" data-id="${next.id}">${t('approve')}</button>
-      <button class="reject-huge" data-action="reject" data-id="${next.id}">${t('reject')}</button>
-    </div>
-    <div class="hero-hint">${t('paidHint')}</div>`;
-}
-
-function rowActions(o) {
-  if (o.status === 'Pending') {
-    return `<button class="big primary" data-action="approve-print" data-id="${o.id}">${t('approve')}</button>
-            <button class="big ghost" data-action="reject" data-id="${o.id}">${t('reject')}</button>`;
-  }
-  if (o.status === 'Approved') {
-    return `<button class="big primary" data-action="print" data-id="${o.id}">${t('printNow')}</button>
-            <button class="big ghost" data-action="reject" data-id="${o.id}">${t('reject')}</button>`;
-  }
-  if (o.status === 'PrintFailed') {
-    return `<button class="big primary" data-action="print" data-id="${o.id}">${t('retry')}</button>
-            <button class="big ghost" data-action="done" data-id="${o.id}">${t('markDone')}</button>`;
-  }
-  if (o.status === 'Printed') {
-    return `<button class="big ghost" data-action="done" data-id="${o.id}">${t('done')}</button>`;
-  }
-  return '';
+function renderStats() {
+  const pending = pendingOrders();
+  const waiting = waitingOrders();
+  const printedToday = orders.filter(
+    (o) => (o.printedAt || o.finishedAt) && isToday(o.printedAt || o.finishedAt) && (o.status === 'Printed' || o.status === 'Done')
+  );
+  $('stPending').textContent = pending.length;
+  $('stWaiting').textContent = waiting.length;
+  $('stDone').textContent = printedToday.length;
+  $('stMoney').textContent = '₹' + printedToday.reduce((a, o) => a + (o.price || 0), 0);
+  $('queueCount').textContent = orders.length;
 }
 
 function renderQueue() {
-  const hero = pendingOrders()[0];
-  const rest = orders.filter((o) => !hero || o.id !== hero.id);
   $('empty').classList.toggle('hidden', orders.length > 0);
-  $('orders').innerHTML = rest
+  const active = activeOrder();
+  $('orders').innerHTML = orders
     .map(
-      (o) => `<div class="order ${o.status === 'Pending' ? 'new' : ''}">
-        ${batchMode && o.status === 'Pending' ? `<input class="check" type="checkbox" data-check="${o.id}" ${selected.has(o.id) ? 'checked' : ''}>` : ''}
-        <div class="token">${tokenNo(o.tokenNo)}</div>
-        <div class="info">
-          <div class="name">${esc(o.customer)}${o.phone ? ' · ' + esc(o.phone) : ''}</div>
-          <div class="meta">${orderMeta(o)}</div>
-        </div>
-        <div class="price">₹${esc(o.price)}</div>
-        <span class="badge ${esc(o.status)}">${esc(o.status)}</span>
-        <div class="actions">${rowActions(o)}</div>
+      (o) => `<div class="qrow ${o.status} ${active && o.id === active.id ? 'active' : ''}" data-open="${o.id}">
+        ${batchMode && o.status === 'Pending' ? `<input type="checkbox" class="check" data-check="${o.id}" ${selected.has(o.id) ? 'checked' : ''}>` : ''}
+        <span class="qtoken">${tokenNo(o.tokenNo)}</span>
+        <span class="qmain"><b>${esc(o.customer)}</b><small>${esc(o.file)} · ${o.copies}×${o.pages} · ${esc(o.colour)}</small></span>
+        <span class="qprice">₹${esc(o.price)}</span>
+        <span class="status ${o.status}"><i></i>${statusLabel(o.status)}</span>
       </div>`
     )
     .join('');
 }
 
-function renderStats() {
-  const pending = pendingOrders();
-  const waiting = waitingOrders();
-  const printedToday = orders.filter((o) => (o.printedAt || o.finishedAt) && isToday(o.printedAt || o.finishedAt) && (o.status === 'Printed' || o.status === 'Done'));
-  const money = printedToday.reduce((a, o) => a + (o.price || 0), 0);
-  $('stPending').textContent = pending.length;
-  $('stWaiting').textContent = waiting.length;
-  $('stDone').textContent = printedToday.length;
-  $('stMoney').textContent = '₹' + money;
+function detailActions(o) {
+  if (o.status === 'Pending') {
+    return `<button class="btn-approve" data-action="approve-print" data-id="${o.id}">${t('approve')}</button>
+            <button class="btn-quiet" data-action="reject" data-id="${o.id}">${t('reject')}</button>`;
+  }
+  if (o.status === 'Approved') {
+    return `<button class="btn-approve" data-action="print" data-id="${o.id}">${t('printNow')}</button>
+            <button class="btn-quiet" data-action="reject" data-id="${o.id}">${t('reject')}</button>`;
+  }
+  if (o.status === 'PrintFailed') {
+    return `<button class="btn-approve" data-action="print" data-id="${o.id}">${t('retry')}</button>
+            <button class="btn-quiet" data-action="done" data-id="${o.id}">${t('markDone')}</button>`;
+  }
+  if (o.status === 'Printed') {
+    return `<button class="btn-quiet" data-action="done" data-id="${o.id}">${t('done')}</button>`;
+  }
+  return '';
+}
+
+function renderDetail() {
+  const o = activeOrder();
+  if (!o) {
+    $('heroToken').textContent = '---';
+    $('heroOrder').innerHTML = `<div class="detail-empty"><h3>${t('noOrderTitle')}</h3><p>${t('noOrderText')}</p></div>`;
+    return;
+  }
+  activeId = o.id;
+  $('heroToken').textContent = tokenNo(o.tokenNo);
+  const totalPages = (o.copies || 1) * (o.pages || 1);
+  $('heroOrder').innerHTML = `
+    <div class="detail-top">
+      <div class="detail-price">₹${esc(o.price)}</div>
+      <span class="status ${o.status}"><i></i>${statusLabel(o.status)}</span>
+    </div>
+    <div class="detail-name">${esc(o.customer)}${o.phone ? `<span class="detail-phone">${esc(o.phone)}</span>` : ''}</div>
+    <dl class="detail-meta">
+      <div><dt>${t('file')}</dt><dd>${esc(o.file)}</dd></div>
+      <div><dt>${t('bill')}</dt><dd>${o.copies} × ${o.pages} = ${totalPages} pages · ${esc(o.colour)} · ₹${esc(o.rate)}/page</dd></div>
+      <div><dt>${t('time')}</dt><dd>${new Date(o.created).toLocaleTimeString()}</dd></div>
+    </dl>
+    <div class="detail-actions">${detailActions(o)}</div>
+    ${o.status === 'Pending' ? `<p class="detail-hint">${t('paidHint')}</p>` : ''}`;
 }
 
 function render() {
   renderStats();
-  renderHero();
   renderQueue();
+  renderDetail();
   renderBatchBar();
 }
 
@@ -452,7 +478,7 @@ async function approveAndPrint(id) {
       toast(t('printerMissing'), 'bad');
       openWizard('printer');
     } else {
-      toast(`${t('printFail')}: ${result.reason || ''}${result.fallbackOpened ? ' (file khul gayi — Ctrl+P dabao)' : ''}`, 'bad');
+      toast(`${t('printFail')}: ${result.reason || ''}${result.fallbackOpened ? ' (file opened — press Ctrl+P)' : ''}`, 'bad');
     }
   } catch (err) {
     toast(err.message || 'Error', 'bad');
@@ -510,7 +536,7 @@ async function runBatch() {
       }
       await refreshOrders();
     }
-    toast(`${t('batchDone')}: ${okCount} ✓ ${failCount ? '/ ' + failCount + ' ✕' : ''}`, failCount ? 'bad' : 'good');
+    toast(`${t('batchDone')}: ${okCount} ok${failCount ? ` / ${failCount} failed` : ''}`, failCount ? 'bad' : 'good');
     selected.clear();
     batchMode = false;
     $('selectMode').checked = false;
@@ -530,7 +556,7 @@ async function loadPrinters() {
   printers.forEach((p) => {
     const opt = document.createElement('option');
     opt.value = p.name;
-    opt.textContent = p.displayName + (p.isDefault ? ' ★ default' : '');
+    opt.textContent = p.displayName + (p.isDefault ? ' (default)' : '');
     if (p.name === S.printer) opt.selected = true;
     sel.appendChild(opt);
   });
@@ -624,17 +650,17 @@ async function printPoster() {
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
     @page { size: A4; margin: 12mm; }
     body { font-family: 'Segoe UI', Arial, sans-serif; text-align: center; color: #171126; }
-    .brand { font-size: 30px; font-weight: 900; letter-spacing: .5px; }
+    .brand { font-size: 28px; font-weight: 900; letter-spacing: .5px; }
     .brand span { color: #7E03FC; }
-    h1 { font-size: 42px; margin: 10px 0 2px; }
+    h1 { font-size: 40px; margin: 10px 0 2px; }
     .sub { font-size: 22px; color: #444; margin-bottom: 10px; }
     .qr { width: 330px; height: 330px; margin: 10px auto; padding: 14px; background: #fff; border: 4px solid #5314E7; border-radius: 18px; }
     .steps { font-size: 21px; margin: 12px 0; line-height: 1.7; }
     .rates { display: inline-block; background: #f1eaff; border-radius: 14px; padding: 12px 24px; font-size: 20px; margin-top: 8px; }
     .note { color: #666; font-size: 15px; margin-top: 14px; }
   </style></head><body>
-    <div class="brand">▲ Print<span>Smart</span> Arena</div>
-    <h1>📱 Scan karo, print karwao</h1>
+    <div class="brand">Print<span>Smart</span> Arena</div>
+    <h1>Scan karo, print karwao</h1>
     <div class="sub">${esc(S.shopName)}</div>
     <img class="qr" src="${qr}">
     <div class="steps">1. Phone se QR scan karo<br>2. File upload karo (PDF / Photo)<br>3. Counter par paisa do aur print lo</div>
@@ -660,6 +686,14 @@ document.addEventListener('click', async (e) => {
   } finally {
     btn.disabled = false;
   }
+});
+
+$('orders').addEventListener('click', (e) => {
+  if (e.target.closest('input[data-check]')) return;
+  const row = e.target.closest('[data-open]');
+  if (!row) return;
+  activeId = row.dataset.open;
+  render();
 });
 
 document.addEventListener('change', (e) => {
@@ -706,10 +740,7 @@ $('soundBtn').addEventListener('click', async () => {
   applyLang();
 });
 
-$('wClose').addEventListener('click', closeWindowWizard);
-function closeWindowWizard() {
-  closeWizard();
-}
+$('wClose').addEventListener('click', closeWizard);
 $('wBack').addEventListener('click', () => setStep(Math.max(1, wStep - 1)));
 $('wNext').addEventListener('click', async () => {
   if (wStep === 1) {
@@ -741,19 +772,18 @@ $('testPrint').addEventListener('click', async () => {
 $('copyLink').addEventListener('click', copyLink);
 $('posterBtn').addEventListener('click', printPoster);
 
-if (api) api.update.onReady((version) => {
-  banner(`${esc(t('updateReady'))} (${esc(version)}) <button id="installUpdate" class="pill">${esc(t('install'))}</button>`, 'info');
-  const b = $('installUpdate');
-  if (b) b.onclick = () => api.update.install();
-});
+if (api)
+  api.update.onReady((version) => {
+    banner(`${esc(t('updateReady'))} (${esc(version)}) <button id="installUpdate" class="pill">${esc(t('install'))}</button>`, 'info');
+    const b = $('installUpdate');
+    if (b) b.onclick = () => api.update.install();
+  });
 
 // ---------------- boot ----------------
 
 (async () => {
   await loadSettings();
-  if (S.serverError) {
-    banner(`⚠ ${esc(t('serverOffline'))}: ${esc(S.serverError)}<br><small>${esc(t('restartApp'))}</small>`, '');
-  }
+  if (S.serverError) banner(`${esc(t('serverOffline'))} ${esc(S.serverError)} — ${esc(t('restartApp'))}`, '');
   await refreshOrders();
   pollTimer = setInterval(refreshOrders, 3000);
   window.addEventListener('focus', refreshOrders);
