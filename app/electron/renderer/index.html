@@ -7,23 +7,270 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="dark theme-violet">
-  <header class="titlebar">
-    <div class="brand">
-      <img src="../../assets/icon.png" alt="" class="brand-logo">
-      <div class="brand-text"><b>PrintSmart</b><span>Arena</span></div>
-    </div>
-    <div class="shop-name" id="shopLabel">My Print Shop</div>
-    <div class="head-actions">
-      <button id="linkChip" class="chip" title="Customer upload link"><span class="dot-link"></span><span id="linkText">…</span></button>
-      <button id="printerChip" class="chip" title="Printer settings"><span id="printerName">Default printer</span></button>
-      <button id="langBtn" class="pill">हिंदी</button>
-      <button id="soundBtn" class="pill" title="Sound">Sound on</button>
-    </div>
-  </header>
+  <div class="app">
+    <aside class="rail">
+      <div class="rail-brand">
+        <img src="../../assets/icon.png" alt="" class="rail-logo">
+        <div class="rail-word"><b>PrintSmart</b><span>Arena</span></div>
+      </div>
+      <nav class="rail-nav" id="railNav">
+        <button class="nav-item active" data-view="counter">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          <span data-i18n="navCounter">Counter</span><span class="nav-badge" id="navPending">0</span>
+        </button>
+        <button class="nav-item" data-view="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg>
+          <span data-i18n="navHistory">History</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          <span data-i18n="navSettings">Settings</span>
+        </button>
+        <button class="nav-item" data-view="help">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a3 3 0 0 1 5.8 1c0 2-3 2.4-3 4"/><path d="M12 17.5h.01"/></svg>
+          <span data-i18n="navHelp">Help</span>
+        </button>
+        <button class="nav-item hidden" data-view="plan" id="navPlan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="4"/></svg>
+          <span data-i18n="navPlan">Plan</span>
+        </button>
+      </nav>
+      <div class="rail-foot">
+        <button id="langBtn" class="rail-mini">हिंदी</button>
+        <div class="rail-shop" id="railShop">My Print Shop</div>
+        <div class="rail-version" id="railVersion">v1.0.0</div>
+      </div>
+    </aside>
 
-  <div id="banner" class="banner hidden"></div>
+    <div class="content">
+      <header class="topbar">
+        <div class="topbar-shop" id="shopLabel">My Print Shop</div>
+        <div class="topbar-actions">
+          <button id="linkChip" class="chip" title="Customer upload link"><span class="dot-link"></span><span id="linkText">…</span></button>
+          <button id="printerChip" class="chip" title="Printer settings"><span id="printerName">Default printer</span></button>
+          <button id="soundBtn" class="pill" title="Sound">Sound on</button>
+        </div>
+      </header>
 
-  <!-- Setup wizard: 3 screens only -->
+      <div id="banner" class="banner hidden"></div>
+
+      <main id="main">
+        <!-- welcome / onboarding -->
+        <section id="view-welcome" class="view hidden">
+          <div class="welcome">
+            <div class="welcome-brand">
+              <img src="../../assets/icon.png" alt="" class="welcome-logo">
+              <div><b>PrintSmart</b><span>Arena</span></div>
+            </div>
+            <h1 data-i18n="welcomeTitle">Print shop ko digital banao</h1>
+            <p class="welcome-sub" data-i18n="welcomeSub">Customer QR scan karega, file bhejega, aap Approve dabao aur print. Pehle 3 chhote steps.</p>
+            <div class="welcome-steps">
+              <div><b>1</b><span data-i18n="welcomeStep1">Shop details aur rate</span></div>
+              <div><b>2</b><span data-i18n="welcomeStep2">Printer chuno, test print</span></div>
+              <div><b>3</b><span data-i18n="welcomeStep3">QR poster print karo</span></div>
+            </div>
+            <div class="welcome-actions">
+              <button id="welcomeStart" class="btn-lg primary" data-i18n="welcomeStart">Shuru karo (2 minute)</button>
+              <button id="welcomeHelp" class="btn-lg ghost" data-i18n="welcomeHelp">Pehle guide padho</button>
+            </div>
+            <div class="welcome-note" data-i18n="welcomeNote">7 din free trial. Uske baad chhota monthly plan.</div>
+          </div>
+        </section>
+
+        <!-- counter -->
+        <section id="view-counter" class="view">
+          <div class="stats">
+            <div class="stat"><b id="stPending">0</b><span data-i18n="pending">New Orders</span></div>
+            <div class="stat warn"><b id="stWaiting">0</b><span data-i18n="waitingPrint">Waiting to Print</span></div>
+            <div class="stat"><b id="stDone">0</b><span data-i18n="doneToday">Printed Today</span></div>
+            <div class="stat money"><b id="stMoney">₹0</b><span data-i18n="collected">Collected</span></div>
+            <div class="stat-actions">
+              <button class="btn-md ghost" id="settingsBtn" data-i18n="settings">Settings</button>
+              <button class="btn-md ghost" id="qrBtn" data-i18n="myQr">My QR</button>
+            </div>
+          </div>
+
+          <div class="workbench">
+            <aside class="queue-pane">
+              <div class="pane-head">
+                <h2><span data-i18n="queue">Orders</span> <span id="queueCount" class="count">0</span></h2>
+                <label class="mini-check"><input type="checkbox" id="selectMode"> <span data-i18n="selectMode">Batch</span></label>
+              </div>
+              <div id="orders" class="queue-list"></div>
+              <p id="empty" class="empty hidden" data-i18n="empty">No orders yet. A customer scans the QR and uploads a file.</p>
+            </aside>
+
+            <section id="heroWrap" class="detail-pane">
+              <div class="detail-head">
+                <span class="detail-label" data-i18n="nowServing">ACTIVE JOB</span>
+                <span id="heroToken" class="detail-token">#001</span>
+              </div>
+              <div id="heroOrder" class="detail-card"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- history -->
+        <section id="view-history" class="view hidden">
+          <div class="page-head">
+            <h1 data-i18n="navHistory">History</h1>
+            <div class="filters" id="historyFilters">
+              <button class="filter active" data-filter="today" data-i18n="today">Today</button>
+              <button class="filter" data-filter="week" data-i18n="week">7 days</button>
+              <button class="filter" data-filter="all" data-i18n="all">All</button>
+            </div>
+          </div>
+          <div class="summary-row">
+            <div class="summary"><span data-i18n="orders">Orders</span><b id="hCount">0</b></div>
+            <div class="summary"><span data-i18n="pages">Pages</span><b id="hPages">0</b></div>
+            <div class="summary money"><span data-i18n="collected">Collected</span><b id="hMoney">₹0</b></div>
+          </div>
+          <div class="table-wrap">
+            <table class="orders-table">
+              <thead><tr><th data-i18n="token">Token</th><th data-i18n="customer">Customer</th><th data-i18n="file">File</th><th data-i18n="pages">Pages</th><th data-i18n="type">Type</th><th data-i18n="price">Price</th><th data-i18n="status">Status</th><th data-i18n="time">Time</th></tr></thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+            <p id="historyEmpty" class="empty hidden" data-i18n="historyEmpty">Is time me koi order nahi.</p>
+          </div>
+        </section>
+
+        <!-- settings -->
+        <section id="view-settings" class="view hidden">
+          <div class="page-head"><h1 data-i18n="navSettings">Settings</h1></div>
+
+          <div class="settings-grid">
+            <section class="card">
+              <h2 data-i18n="shopDetails">Shop details</h2>
+              <label data-i18n="shopName">Shop name</label>
+              <input id="wShopName" maxlength="60">
+              <div class="row">
+                <label>B/W ₹ <input id="wBw" type="number" min="0" max="1000"></label>
+                <label>Colour ₹ <input id="wColour" type="number" min="0" max="1000"></label>
+              </div>
+              <label data-i18n="upiId">UPI ID (optional)</label>
+              <input id="wUpiId" placeholder="shopname@paytm" maxlength="120">
+              <p class="hint" data-i18n="upiHint">Customers can pay by UPI on their phone. Confirm the payment on your soundbox.</p>
+              <div class="save-row">
+                <button id="saveShop" class="btn-lg primary" data-i18n="save">Save</button>
+                <span id="saveShopMsg" class="hint"></span>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2 data-i18n="printer">Printer</h2>
+              <label data-i18n="selectPrinter">Select printer</label>
+              <select id="wPrinter"><option value="">Windows default printer</option></select>
+              <div class="save-row">
+                <button class="btn-lg ghost" id="testPrint" data-i18n="testPrint">Test Print</button>
+                <span class="hint" id="testResult"></span>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2 data-i18n="look">Shop look</h2>
+              <div class="look-row">
+                <div class="swatches" id="themeSwatches"></div>
+                <label class="switch"><input id="wDark" type="checkbox"><span data-i18n="darkMode">Dark</span></label>
+              </div>
+              <p class="hint" data-i18n="lookHint">Colour theme aur dark/light sirf dikhne ke liye hai. Order par asar nahi.</p>
+            </section>
+
+            <section class="card">
+              <h2 data-i18n="myQr">My QR</h2>
+              <div class="qr-box"><img id="wQr" alt="Shop QR"></div>
+              <div class="link-line"><span id="wLink" class="mono"></span><button id="copyLink" class="btn-md ghost" data-i18n="copy">Copy</button></div>
+              <div class="poster-controls">
+                <label data-i18n="posterLang">Poster language</label>
+                <select id="posterLang"><option value="hi">हिंदी</option><option value="en">English</option></select>
+                <label data-i18n="posterSize">Size</label>
+                <select id="posterSize"><option value="A4">A4</option><option value="A5">A5</option></select>
+                <label class="switch"><input id="posterRates" type="checkbox"><span data-i18n="posterRates">Rates dikhao</span></label>
+                <label class="switch"><input id="posterUpi" type="checkbox"><span data-i18n="posterUpi">UPI QR bhi</span></label>
+              </div>
+              <button class="btn-lg primary" id="posterBtn" data-i18n="poster">Print QR Poster</button>
+              <p class="hint" data-i18n="qrHint">Stick it on the counter. Customers scan it to send files.</p>
+            </section>
+
+            <section class="card">
+              <h2 data-i18n="appLock">App lock</h2>
+              <p class="hint" data-i18n="appLockHint">Settings aur History kholne ke liye PIN ya password. Customer orders par koi asar nahi.</p>
+              <label data-i18n="lockType">Lock type</label>
+              <select id="pinType"><option value="pin" data-i18n="pinOption">4–8 digit PIN</option><option value="password" data-i18n="passwordOption">Password</option></select>
+              <label data-i18n="newSecret">New PIN / password</label>
+              <input id="pinSecret" type="password" maxlength="64" autocomplete="new-password">
+              <label data-i18n="confirmSecret">Confirm</label>
+              <input id="pinConfirm" type="password" maxlength="64" autocomplete="new-password">
+              <div class="save-row">
+                <button id="savePin" class="btn-lg primary" data-i18n="saveLock">Save lock</button>
+                <button id="removePin" class="btn-lg ghost" data-i18n="removeLock">Remove lock</button>
+                <span id="pinMsg" class="hint"></span>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2 data-i18n="appInfo">App info</h2>
+              <p class="hint" id="appInfoLine">PrintSmart Arena v1.0.0</p>
+              <button id="checkUpdate" class="btn-md ghost" data-i18n="checkUpdate">Check update</button>
+              <span id="updateMsg" class="hint"></span>
+            </section>
+          </div>
+        </section>
+
+        <!-- help -->
+        <section id="view-help" class="view hidden">
+          <div class="page-head"><h1 data-i18n="navHelp">Help</h1></div>
+          <div class="help-grid">
+            <section class="card">
+              <h2 data-i18n="helpSetup">Setup (pehli baar)</h2>
+              <ol class="help-list">
+                <li data-i18n="helpSetup1">Settings me shop name aur rate dalo → Save.</li>
+                <li data-i18n="helpSetup2">Printer chuno → Test Print. Test page print hona chahiye.</li>
+                <li data-i18n="helpSetup3">My QR → Print QR Poster. Counter par chipkao.</li>
+                <li data-i18n="helpSetup4">Customer phone se wahi Wi-Fi par QR scan kare.</li>
+              </ol>
+            </section>
+            <section class="card">
+              <h2 data-i18n="helpDaily">Roz ka kaam</h2>
+              <ol class="help-list">
+                <li data-i18n="helpDaily1">Order aate hi sound + queue me dikhega. Token number note karo.</li>
+                <li data-i18n="helpDaily2">Paisa lo. Phir bada Approve = Print dabao.</li>
+                <li data-i18n="helpDaily3">Print fail ho to Retry print. File tab tak safe hai.</li>
+              </ol>
+            </section>
+            <section class="card">
+              <h2 data-i18n="helpProblems">Problem aaye to</h2>
+              <ul class="help-list">
+                <li data-i18n="helpProb1">Phone par page nahi khulta? Same Wi-Fi + Windows Firewall me Allow.</li>
+                <li data-i18n="helpProb2">Printer nahi chalta? Settings → Test Print. Driver reinstall karo.</li>
+                <li data-i18n="helpProb3">Order print nahi hua? Retry print dabao, file khud khul jayegi.</li>
+                <li data-i18n="helpProb4">Sab fail? App restart karo. Orders saved rehte hain.</li>
+              </ul>
+            </section>
+            <section class="card">
+              <h2 data-i18n="helpSupport">Support</h2>
+              <p class="hint" data-i18n="helpSupportText">WhatsApp support Hindi/English. Remote setup help available.</p>
+              <p class="hint">printsmart.arenaai.in</p>
+            </section>
+          </div>
+        </section>
+        <!-- plan / paywall -->
+        <section id="view-plan" class="view hidden">
+          <div class="welcome">
+            <h1 data-i18n="planTitle">Trial khatam ho gaya</h1>
+            <p class="welcome-sub" data-i18n="planSub">PrintSmart Arena ka plan lo. Purane orders safe hain aur print ho sakte hain.</p>
+            <div class="welcome-actions">
+              <button id="buyPlan" class="btn-lg primary" data-i18n="buyPlan">Plan kharido</button>
+              <button id="openCounter" class="btn-lg ghost" data-i18n="openCounter">Counter kholo (baaki print karo)</button>
+            </div>
+            <p class="welcome-note" data-i18n="planNote">Plan printsmart.arenaai.in par. Naya customer upload plan tak band rahega.</p>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- first-run wizard: 3 steps only -->
   <section id="wizard" class="wizard hidden">
     <div class="wizard-head">
       <h1 id="wizardTitle" data-i18n="setupTitle">Shop Setup</h1>
@@ -33,80 +280,46 @@
 
     <div class="wstep" data-step="1">
       <label data-i18n="shopName">Shop name</label>
-      <input id="wShopName" placeholder="e.g. Sharma Xerox & Print" maxlength="60">
+      <input id="zShopName" placeholder="e.g. Sharma Xerox & Print" maxlength="60">
       <label data-i18n="rates">Rates (₹ per page)</label>
       <div class="row">
-        <label>B/W <input id="wBw" type="number" value="2" min="0" max="1000" step="1"></label>
-        <label>Colour <input id="wColour" type="number" value="10" min="0" max="1000" step="1"></label>
+        <label>B/W <input id="zBw" type="number" value="2" min="0" max="1000" step="1"></label>
+        <label>Colour <input id="zColour" type="number" value="10" min="0" max="1000" step="1"></label>
       </div>
       <label data-i18n="upiId">UPI ID (optional)</label>
-      <input id="wUpiId" placeholder="shopname@paytm" maxlength="120">
-      <p class="hint" data-i18n="upiHint">Customers can pay by UPI on their phone. Confirm the payment on your soundbox.</p>
+      <input id="zUpiId" placeholder="shopname@paytm" maxlength="120">
       <label data-i18n="look">Shop look</label>
       <div class="look-row">
-        <div class="swatches" id="themeSwatches"></div>
-        <label class="switch"><input id="wDark" type="checkbox" checked><span data-i18n="darkMode">Dark</span></label>
+        <div class="swatches" id="zSwatches"></div>
+        <label class="switch"><input id="zDark" type="checkbox" checked><span data-i18n="darkMode">Dark</span></label>
       </div>
     </div>
 
     <div class="wstep hidden" data-step="2">
       <label data-i18n="printer">Select printer</label>
-      <select id="wPrinter"><option value="">Windows default printer</option></select>
+      <select id="zPrinter"><option value="">Windows default printer</option></select>
       <p class="hint" data-i18n="printerHint">Approve prints on this printer.</p>
-      <button class="big ghost" id="testPrint" data-i18n="testPrint">Test Print</button>
-      <p class="hint" id="testResult"></p>
+      <button class="btn-lg ghost" id="zTestPrint" data-i18n="testPrint">Test Print</button>
+      <p class="hint" id="zTestResult"></p>
     </div>
 
     <div class="wstep hidden" data-step="3">
       <h2 data-i18n="qrTitle">Your Shop QR</h2>
-      <p class="hint" data-i18n="qrHint">Stick it on the counter. Customers scan it to send files.</p>
-      <div class="qr-box"><img id="wQr" alt="Shop QR"></div>
-      <div class="link-line"><span id="wLink" class="mono"></span><button id="copyLink" class="ghost small" data-i18n="copy">Copy</button></div>
-      <button class="big primary" id="posterBtn" data-i18n="poster">Print QR Poster</button>
+      <div class="qr-box"><img id="zQr" alt="Shop QR"></div>
+      <div class="link-line"><span id="zLink" class="mono"></span><button id="zCopyLink" class="btn-md ghost" data-i18n="copy">Copy</button></div>
+      <button class="btn-lg primary" id="zPoster" data-i18n="poster">Print QR Poster</button>
     </div>
 
     <div class="wnav">
-      <button class="big ghost" id="wBack" data-i18n="back">← Back</button>
-      <button class="big primary" id="wNext" data-i18n="next">Next →</button>
+      <button class="btn-lg ghost" id="wBack" data-i18n="back">← Back</button>
+      <button class="btn-lg primary" id="wNext" data-i18n="next">Next →</button>
     </div>
   </section>
 
-  <main id="main">
-    <div class="stats">
-      <div class="stat"><b id="stPending">0</b><span data-i18n="pending">New Orders</span></div>
-      <div class="stat warn"><b id="stWaiting">0</b><span data-i18n="waitingPrint">Waiting to Print</span></div>
-      <div class="stat"><b id="stDone">0</b><span data-i18n="doneToday">Printed Today</span></div>
-      <div class="stat money"><b id="stMoney">₹0</b><span data-i18n="collected">Collected</span></div>
-      <div class="stat-actions">
-        <button class="big ghost" id="settingsBtn" data-i18n="settings">Settings</button>
-        <button class="big ghost" id="qrBtn" data-i18n="myQr">My QR</button>
-      </div>
-    </div>
-
-    <div class="workbench">
-      <aside class="queue-pane">
-        <div class="pane-head">
-          <h2><span data-i18n="queue">Orders</span> <span id="queueCount" class="count">0</span></h2>
-          <label class="mini-check"><input type="checkbox" id="selectMode"> <span data-i18n="selectMode">Batch</span></label>
-        </div>
-        <div id="orders" class="queue-list"></div>
-        <p id="empty" class="empty hidden" data-i18n="empty">No orders yet. A customer scans the QR and uploads a file.</p>
-      </aside>
-
-      <section id="heroWrap" class="detail-pane">
-        <div class="detail-head">
-          <span class="detail-label" data-i18n="nowServing">NOW SERVING</span>
-          <span id="heroToken" class="detail-token">#001</span>
-        </div>
-        <div id="heroOrder" class="detail-card"></div>
-      </section>
-    </div>
-  </main>
-
   <div id="batchBar" class="batch-bar hidden">
     <span id="batchInfo">0 selected</span>
-    <button id="batchCancel" class="ghost" data-i18n="cancel">Cancel</button>
-    <button id="batchPrint" class="big primary">Print selected</button>
+    <button id="batchCancel" class="btn-md ghost" data-i18n="cancel">Cancel</button>
+    <button id="batchPrint" class="btn-lg primary">Print selected</button>
   </div>
 
   <div id="toast" class="toast hidden"></div>
@@ -115,8 +328,8 @@
       <h2 id="modalTitle"></h2>
       <p id="modalBody"></p>
       <div class="modal-actions">
-        <button id="modalCancel" class="ghost big" data-i18n="cancel">Cancel</button>
-        <button id="modalOk" class="primary big" data-i18n="ok">OK</button>
+        <button id="modalCancel" class="ghost btn-lg" data-i18n="cancel">Cancel</button>
+        <button id="modalOk" class="primary btn-lg" data-i18n="ok">OK</button>
       </div>
     </div>
   </div>

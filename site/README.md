@@ -1,4 +1,4 @@
-# print.arenaai.in — website
+# printsmart.arenaai.in — website
 
 Static site for PrintSmart Arena: landing page + download/setup guide/releases portal.
 
@@ -18,10 +18,10 @@ npx serve site      # or any static server / open index.html
 ```
 (Opening `index.html` directly works too, but `latest.yml` fetch needs a server.)
 
-## Deploy to print.arenaai.in
-1. DNS: `print.arenaai.in` → your host (Cloudflare Pages / Vercel / Netlify / nginx).
+## Deploy to printsmart.arenaai.in
+1. DNS: `printsmart.arenaai.in` → your host (Cloudflare Pages / Vercel / Netlify / nginx).
 2. Upload the contents of `site/` (HTTPS required for auto-update).
-3. Update feed URL used by the app: `https://print.arenaai.in/updates/printsmart-arena`.
+3. Update feed URL used by the app: `https://printsmart.arenaai.in/updates/printsmart-arena`.
 
 ## Release process
 1. `cd app && npm run dist:win`

@@ -1,5 +1,5 @@
 // PrintSmart Arena shop UI logic.
-// Counter-first design: queue list on the left, active job on the right.
+// App shell: rail navigation + Counter / History / Settings / Help + first-run welcome.
 'use strict';
 
 const $ = (id) => document.getElementById(id);
@@ -27,7 +27,11 @@ let S = {
   baseUrl: '',
   version: '',
   serverError: '',
+  pin: { enabled: false, type: 'pin' },
+  trial: { active: true, daysLeft: 30 },
+  siteUrl: 'https://printsmart.arenaai.in',
 };
+let unlocked = false;
 let orders = [];
 let seenPending = new Set();
 let firstLoad = true;
@@ -39,171 +43,87 @@ let selected = new Set();
 let batchRunning = false;
 let activeId = null;
 let pollTimer = null;
+let currentView = 'counter';
+let historyFilter = 'today';
+let lastOrdersJson = '';
 
 // ---------------- i18n ----------------
 
 const T = {
   en: {
-    setupTitle: 'Shop Setup',
-    shopName: 'Shop name',
-    rates: 'Rates (₹ per page)',
-    look: 'Shop look',
-    darkMode: 'Dark',
-    upiId: 'UPI ID (optional)',
-    upiHint: 'Customers can pay by UPI on their phone. Confirm the payment on your soundbox.',
-    printer: 'Select printer',
-    printerHint: 'Approve prints on this printer.',
-    testPrint: 'Test Print',
-    qrTitle: 'Your Shop QR',
-    qrHint: 'Stick it on the counter. Customers scan it to send files.',
-    copy: 'Copy',
-    poster: 'Print QR Poster',
-    back: '← Back',
-    next: 'Next →',
-    finish: 'Start',
-    pending: 'New Orders',
-    waitingPrint: 'Waiting to Print',
-    doneToday: 'Printed Today',
-    collected: 'Collected',
-    settings: 'Settings',
-    myQr: 'My QR',
-    nowServing: 'ACTIVE JOB',
-    queue: 'Orders',
-    selectMode: 'Batch',
+    navCounter: 'Counter', navHistory: 'History', navSettings: 'Settings', navHelp: 'Help',
+    welcomeTitle: 'Bring your print shop online', welcomeSub: 'The customer scans a QR, sends the file, you press Approve and it prints. Three short steps first.',
+    welcomeStep1: 'Shop details and rates', welcomeStep2: 'Choose printer, test print', welcomeStep3: 'Print the QR poster',
+    welcomeStart: 'Start (2 minutes)', welcomeHelp: 'Read the guide first', welcomeNote: '30-day free trial. Small monthly plan after that.',
+    setupTitle: 'Shop Setup', shopName: 'Shop name', rates: 'Rates (₹ per page)', look: 'Shop look', darkMode: 'Dark',
+    upiId: 'UPI ID (optional)', upiHint: 'Customers can pay by UPI on their phone. Confirm the payment on your soundbox.',
+    printer: 'Select printer', selectPrinter: 'Printer', printerHint: 'Approve prints on this printer.', testPrint: 'Test Print',
+    qrTitle: 'Your Shop QR', qrHint: 'Stick it on the counter. Customers scan it to send files.', copy: 'Copy', poster: 'Print QR Poster',
+    back: '← Back', next: 'Next →', finish: 'Start',
+    pending: 'New Orders', waitingPrint: 'Waiting to Print', doneToday: 'Printed Today', collected: 'Collected',
+    settings: 'Settings', myQr: 'My QR', nowServing: 'ACTIVE JOB', queue: 'Orders', selectMode: 'Batch',
     empty: 'No orders yet. A customer scans the QR and uploads a file.',
-    cancel: 'Cancel',
-    ok: 'OK',
-    approve: 'Approve = Print',
-    reject: 'Reject',
-    printNow: 'Print now',
-    retry: 'Retry print',
-    markDone: 'Mark done',
-    done: 'Done',
-    newOrders: 'New orders',
-    printing: 'Printing',
-    printOk: 'Printed',
-    printFail: 'Print failed',
-    noPrinter: 'No printer found in Windows.',
-    testOk: 'Test page sent to printer.',
-    testFail: 'Test print failed',
-    confirmReject: 'Reject this order?',
-    rejectBody: 'The customer will not be printed. This cannot be undone.',
-    yesReject: 'Yes, reject',
-    copied: 'Link copied',
-    offline: 'Local server is not running.',
-    updateReady: 'Update ready',
-    install: 'Install update',
-    noOrdersSelected: 'Select at least one order',
-    batchDone: 'Batch finished',
-    rate: 'rate',
-    pages: 'pages',
-    copies: 'copies',
+    cancel: 'Cancel', ok: 'OK', approve: 'Approve = Print', reject: 'Reject', printNow: 'Print now', retry: 'Retry print', markDone: 'Mark done', done: 'Done',
+    newOrders: 'New orders', printing: 'Printing', printOk: 'Printed', printFail: 'Print failed',
+    noPrinter: 'No printer found in Windows.', testOk: 'Test page sent to printer.', testFail: 'Test print failed',
+    confirmReject: 'Reject this order?', rejectBody: 'The customer will not be printed. This cannot be undone.', yesReject: 'Yes, reject',
+    copied: 'Link copied', offline: 'Local server is not running.', updateReady: 'Update ready', install: 'Install update',
+    noOrdersSelected: 'Select at least one order', batchDone: 'Batch finished',
     paidHint: 'Take payment first, then press Approve.',
-    serverOffline: 'Server offline',
-    restartApp: 'Restart the app. If it still fails, call support.',
+    serverOffline: 'Server offline', restartApp: 'Restart the app. If it still fails, call support.',
     printerMissing: 'Printer not found. Choose it again in Settings.',
-    soundOn: 'Sound on',
-    soundOff: 'Sound off',
-    noOrderTitle: 'No order selected',
-    noOrderText: 'New orders appear here automatically.',
-    file: 'File',
-    bill: 'Bill',
-    time: 'Time',
-    statusPending: 'New',
-    statusApproved: 'Ready to print',
-    statusFailed: 'Print failed',
-    statusPrinted: 'Printed',
-    statusDone: 'Done',
-    statusRejected: 'Rejected',
-    localServer: 'Local server',
-    version: 'Version',
+    soundOn: 'Sound on', soundOff: 'Sound off',
+    noOrderTitle: 'No order selected', noOrderText: 'New orders appear here automatically.',
+    file: 'File', bill: 'Bill', time: 'Time', customer: 'Customer', token: 'Token', type: 'Type', price: 'Price', status: 'Status', pages: 'Pages', orders: 'Orders',
+    statusPending: 'New', statusApproved: 'Ready to print', statusFailed: 'Print failed', statusPrinted: 'Printed', statusDone: 'Done', statusRejected: 'Rejected',
+    localServer: 'Local server', version: 'Version',
+    today: 'Today', week: '7 days', all: 'All', historyEmpty: 'No orders in this period.',
+    shopDetails: 'Shop details', save: 'Save', saved: 'Saved', lookHint: 'Theme and dark/light only change how it looks. Orders are not affected.',
+    appInfo: 'App info', checkUpdate: 'Check update', updateNone: 'App is up to date.', updateOffline: 'Updates work in the installed app only.',
+    helpSetup: 'Setup (first time)', helpSetup1: 'Settings → shop name and rates → Save.', helpSetup2: 'Choose printer → Test Print. A test page must print.', helpSetup3: 'My QR → Print QR Poster. Stick it on the counter.', helpSetup4: 'Customer scans it from a phone on the same Wi-Fi.',
+    helpDaily: 'Daily work', helpDaily1: 'A new order beeps and appears with a token number.', helpDaily2: 'Take the money. Then press the big Approve = Print.', helpDaily3: 'If printing fails, press Retry print. The file stays safe.',
+    helpProblems: 'If something goes wrong', helpProb1: 'Phone page does not open? Same Wi-Fi + allow the app in Windows Firewall.', helpProb2: 'Printer not working? Settings → Test Print, reinstall the driver.', helpProb3: 'Order did not print? Retry print; the file opens as fallback.', helpProb4: 'Everything failing? Restart the app. Orders are saved.',
+    helpSupport: 'Support', helpSupportText: 'WhatsApp support Hindi/English. Remote setup help available.',
   },
   hi: {
-    setupTitle: 'Dukaan Setup',
-    shopName: 'Dukaan ka naam',
-    rates: 'Rate (₹ per page)',
-    look: 'Dukaan ka look',
-    darkMode: 'Dark',
-    upiId: 'UPI ID (optional)',
-    upiHint: 'Customer phone par UPI se paisa bhej sakta hai. Paisa aaya ya nahi, soundbox par confirm karo.',
-    printer: 'Printer chuno',
-    printerHint: 'Approve dabate hi isi printer par print hoga.',
-    testPrint: 'Test Print',
-    qrTitle: 'Aapka Shop QR',
-    qrHint: 'Counter par lagao. Customer scan karke file bhejega.',
-    copy: 'Copy',
-    poster: 'QR Poster Print Karo',
-    back: '← Peeche',
-    next: 'Aage →',
-    finish: 'Shuru Karo',
-    pending: 'Naye Order',
-    waitingPrint: 'Print Baaki',
-    doneToday: 'Aaj Print Hue',
-    collected: 'Paisa Aaya',
-    settings: 'Settings',
-    myQr: 'Mera QR',
-    nowServing: 'ABHI KA ORDER',
-    queue: 'Saare Order',
-    selectMode: 'Batch',
+    navCounter: 'Counter', navHistory: 'History', navSettings: 'Settings', navHelp: 'Madad',
+    welcomeTitle: 'Dukaan ko digital banao', welcomeSub: 'Customer QR scan karega, file bhejega, aap Approve dabao aur print. Pehle 3 chhote steps.',
+    welcomeStep1: 'Dukaan details aur rate', welcomeStep2: 'Printer chuno, test print', welcomeStep3: 'QR poster print karo',
+    welcomeStart: 'Shuru karo (2 minute)', welcomeHelp: 'Pehle guide padho', welcomeNote: '30 din free trial. Uske baad chhota monthly plan.',
+    setupTitle: 'Dukaan Setup', shopName: 'Dukaan ka naam', rates: 'Rate (₹ per page)', look: 'Dukaan ka look', darkMode: 'Dark',
+    upiId: 'UPI ID (optional)', upiHint: 'Customer phone par UPI se paisa bhej sakta hai. Paisa aaya ya nahi, soundbox par confirm karo.',
+    printer: 'Printer chuno', selectPrinter: 'Printer', printerHint: 'Approve dabate hi isi printer par print hoga.', testPrint: 'Test Print',
+    qrTitle: 'Aapka Shop QR', qrHint: 'Counter par lagao. Customer scan karke file bhejega.', copy: 'Copy', poster: 'QR Poster Print Karo',
+    back: '← Peeche', next: 'Aage →', finish: 'Shuru Karo',
+    pending: 'Naye Order', waitingPrint: 'Print Baaki', doneToday: 'Aaj Print Hue', collected: 'Paisa Aaya',
+    settings: 'Settings', myQr: 'Mera QR', nowServing: 'ABHI KA ORDER', queue: 'Saare Order', selectMode: 'Batch',
     empty: 'Abhi koi order nahi. Customer QR scan karke file bhejega.',
-    cancel: 'Cancel',
-    ok: 'OK',
-    approve: 'Approve = Print',
-    reject: 'Mana Karo',
-    printNow: 'Print karo',
-    retry: 'Dobara print',
-    markDone: 'Ho gaya',
-    done: 'Ho gaya',
-    newOrders: 'Naye order',
-    printing: 'Print ho raha',
-    printOk: 'Print ho gaya',
-    printFail: 'Print nahi hua',
-    noPrinter: 'Windows me koi printer nahi mila.',
-    testOk: 'Test page printer ko bheja.',
-    testFail: 'Test print fail',
-    confirmReject: 'Is order ko mana karein?',
-    rejectBody: 'Customer ka print nahi hoga. Wapas nahi hoga.',
-    yesReject: 'Haan, mana karo',
-    copied: 'Link copy ho gaya',
-    offline: 'Local server band hai.',
-    updateReady: 'Update taiyar hai',
-    install: 'Update install karo',
-    noOrdersSelected: 'Kam se kam ek order chuno',
-    batchDone: 'Batch poora hua',
-    rate: 'rate',
-    pages: 'pages',
-    copies: 'copies',
+    cancel: 'Cancel', ok: 'OK', approve: 'Approve = Print', reject: 'Mana Karo', printNow: 'Print karo', retry: 'Dobara print', markDone: 'Ho gaya', done: 'Ho gaya',
+    newOrders: 'Naye order', printing: 'Print ho raha', printOk: 'Print ho gaya', printFail: 'Print nahi hua',
+    noPrinter: 'Windows me koi printer nahi mila.', testOk: 'Test page printer ko bheja.', testFail: 'Test print fail',
+    confirmReject: 'Is order ko mana karein?', rejectBody: 'Customer ka print nahi hoga. Wapas nahi hoga.', yesReject: 'Haan, mana karo',
+    copied: 'Link copy ho gaya', offline: 'Local server band hai.', updateReady: 'Update taiyar hai', install: 'Update install karo',
+    noOrdersSelected: 'Kam se kam ek order chuno', batchDone: 'Batch poora hua',
     paidHint: 'Pehle paisa lo, phir Approve dabao.',
-    serverOffline: 'Server band hai',
-    restartApp: 'App restart karo. Phir bhi na chale to support ko call karo.',
+    serverOffline: 'Server band hai', restartApp: 'App restart karo. Phir bhi na chale to support ko call karo.',
     printerMissing: 'Printer nahi mila. Settings me dobara chuno.',
-    soundOn: 'Sound on',
-    soundOff: 'Sound off',
-    noOrderTitle: 'Koi order select nahi',
-    noOrderText: 'Naye order yahan aapne aap aate hain.',
-    file: 'File',
-    bill: 'Bill',
-    time: 'Time',
-    statusPending: 'Naya',
-    statusApproved: 'Print baaki',
-    statusFailed: 'Print fail',
-    statusPrinted: 'Print hua',
-    statusDone: 'Ho gaya',
-    statusRejected: 'Mana kiya',
-    localServer: 'Local server',
-    version: 'Version',
+    soundOn: 'Sound on', soundOff: 'Sound off',
+    noOrderTitle: 'Koi order select nahi', noOrderText: 'Naye order yahan aapne aap aate hain.',
+    file: 'File', bill: 'Bill', time: 'Time', customer: 'Customer', token: 'Token', type: 'Type', price: 'Price', status: 'Status', pages: 'Pages', orders: 'Orders',
+    statusPending: 'Naya', statusApproved: 'Print baaki', statusFailed: 'Print fail', statusPrinted: 'Print hua', statusDone: 'Ho gaya', statusRejected: 'Mana kiya',
+    localServer: 'Local server', version: 'Version',
+    today: 'Aaj', week: '7 din', all: 'Sab', historyEmpty: 'Is time me koi order nahi.',
+    shopDetails: 'Dukaan details', save: 'Save karo', saved: 'Save ho gaya', lookHint: 'Theme aur dark/light sirf dikhne ke liye hai. Order par asar nahi.',
+    appInfo: 'App info', checkUpdate: 'Update check karo', updateNone: 'App latest hai.', updateOffline: 'Update sirf installed app me chalta hai.',
+    helpSetup: 'Setup (pehli baar)', helpSetup1: 'Settings → dukaan ka naam aur rate → Save.', helpSetup2: 'Printer chuno → Test Print. Test page print hona chahiye.', helpSetup3: 'My QR → Print QR Poster. Counter par chipkao.', helpSetup4: 'Customer usi Wi-Fi ke phone se scan kare.',
+    helpDaily: 'Roz ka kaam', helpDaily1: 'Naya order sound ke saath token number ke saath aata hai.', helpDaily2: 'Paisa lo. Phir bada Approve = Print dabao.', helpDaily3: 'Print fail ho to Dobara print. File safe rehti hai.',
+    helpProblems: 'Problem aaye to', helpProb1: 'Phone par page nahi khulta? Same Wi-Fi + Windows Firewall me Allow.', helpProb2: 'Printer nahi chalta? Settings → Test Print, driver reinstall karo.', helpProb3: 'Order print nahi hua? Dobara print dabao, file khul jayegi.', helpProb4: 'Sab fail? App restart karo. Orders saved rehte hain.',
+    helpSupport: 'Support', helpSupportText: 'WhatsApp support Hindi/English. Remote setup help available.',
   },
 };
 const t = (key) => (T[S.language] || T.en)[key] || T.en[key] || key;
 
-const STATUS_KEYS = {
-  Pending: 'statusPending',
-  Approved: 'statusApproved',
-  PrintFailed: 'statusFailed',
-  Printed: 'statusPrinted',
-  Done: 'statusDone',
-  Rejected: 'statusRejected',
-};
+const STATUS_KEYS = { Pending: 'statusPending', Approved: 'statusApproved', PrintFailed: 'statusFailed', Printed: 'statusPrinted', Done: 'statusDone', Rejected: 'statusRejected' };
 const statusLabel = (status) => t(STATUS_KEYS[status] || 'statusPending');
 
 // ---------------- basics ----------------
@@ -278,9 +198,10 @@ function applyTheme() {
 }
 
 function applyLang() {
+  document.documentElement.lang = S.language === 'hi' ? 'hi' : 'en';
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.dataset.i18n;
-    if (key) el.textContent = t(key);
+    if (key && t(key)) el.textContent = t(key);
   });
   $('langBtn').textContent = S.language === 'en' ? 'हिंदी' : 'English';
   $('soundBtn').textContent = soundOn ? t('soundOn') : t('soundOff');
@@ -294,10 +215,27 @@ async function loadSettings() {
   applyTheme();
   applyLang();
   $('shopLabel').textContent = S.shopName;
+  $('railShop').textContent = S.shopName;
+  $('railVersion').textContent = 'v' + (S.version || '1.0.0');
   updatePrinterChip();
   updateLinkChip();
   updateStatusbar();
-  if (!S.setupDone) openWizard('setup');
+  applyTrialBanner();
+  if (!S.setupDone) setView('welcome');
+  else if (S.trial && S.trial.active === false) setView('plan', true);
+  else setView('counter');
+}
+
+function applyTrialBanner() {
+  const trial = S.trial || { active: true, daysLeft: 30 };
+  $('navPlan').classList.toggle('hidden', !!trial.active);
+  if (trial.active === false) {
+    banner(`${esc(t('trialExpired'))} <button id="goPlan" class="pill">${esc(t('navPlan'))}</button>`, 'info');
+    const b = $('goPlan');
+    if (b) b.onclick = () => setView('plan', true);
+  } else if (trial.daysLeft <= 7) {
+    banner(`${esc(t('trialLeft'))}: ${trial.daysLeft}`, 'info');
+  }
 }
 
 async function saveSettings(patch) {
@@ -306,6 +244,7 @@ async function saveSettings(patch) {
   applyTheme();
   applyLang();
   $('shopLabel').textContent = S.shopName;
+  $('railShop').textContent = S.shopName;
   updatePrinterChip();
   updateLinkChip();
   return S;
@@ -314,23 +253,89 @@ async function saveSettings(patch) {
 function updatePrinterChip() {
   $('printerName').textContent = S.printer ? S.printer.slice(0, 32) : 'Default printer';
 }
-
 function updateLinkChip() {
-  const short = S.baseUrl ? S.baseUrl.replace(/^https?:\/\//, '') : t('serverOffline');
-  $('linkText').textContent = short;
+  $('linkText').textContent = S.baseUrl ? S.baseUrl.replace(/^https?:\/\//, '') : t('serverOffline');
   $('sbLink').textContent = S.baseUrl || '';
 }
-
 function updateStatusbar() {
   $('sbServer').textContent = S.serverError ? `${t('localServer')}: ${t('serverOffline')}` : `${t('localServer')}: online`;
   $('sbVersion').textContent = `${t('version')} ${S.version || '1.0.0'}`;
 }
-
 function banner(html, kind = '') {
   const el = $('banner');
   el.className = 'banner ' + kind;
   el.innerHTML = html;
   el.classList.remove('hidden');
+}
+
+// ---------------- views ----------------
+
+async function setView(view, force = false) {
+  if (!force && (view === 'settings' || view === 'history') && S.pin && S.pin.enabled && !unlocked) {
+    const ok = await askUnlock();
+    if (!ok) return;
+  }
+  currentView = view;
+  document.querySelectorAll('.view').forEach((el) => el.classList.toggle('hidden', el.id !== 'view-' + view));
+  document.querySelectorAll('.nav-item').forEach((el) => el.classList.toggle('active', el.dataset.view === view));
+  if (view === 'history') renderHistory();
+  if (view === 'settings') refreshSettingsPage();
+  if (view === 'counter') renderCounter();
+}
+
+function askSecret(title) {
+  return new Promise((resolve) => {
+    $('modalTitle').textContent = title;
+    $('modalBody').innerHTML = '<input id="askSecretInput" type="password" class="modal-input" maxlength="64" autocomplete="off">';
+    $('modalOk').textContent = t('ok');
+    $('modal').classList.remove('hidden');
+    setTimeout(() => {
+      const el = $('askSecretInput');
+      if (el) el.focus();
+    }, 50);
+    const close = (val) => {
+      $('modal').classList.add('hidden');
+      $('modalOk').onclick = null;
+      $('modalCancel').onclick = null;
+      resolve(val);
+    };
+    $('modalOk').onclick = () => close($('askSecretInput').value);
+    $('modalCancel').onclick = () => close(null);
+    $('askSecretInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') $('modalOk').click();
+    });
+  });
+}
+
+async function askUnlock() {
+  let wrong = false;
+  for (;;) {
+    const secret = await askSecret(wrong ? t('wrongPin') : t('enterPin'));
+    if (secret === null) return false;
+    const ok = await api.pin.unlock(secret);
+    if (ok) {
+      unlocked = true;
+      return true;
+    }
+    wrong = true;
+  }
+}
+
+async function refreshSettingsPage() {
+  $('wShopName').value = S.shopName;
+  $('wBw').value = S.bw;
+  $('wColour').value = S.colour;
+  $('wUpiId').value = S.upiId || '';
+  $('wDark').checked = !!S.darkMode;
+  $('pinType').value = (S.pin && S.pin.type) || 'pin';
+  $('posterLang').value = S.posterLang || 'hi';
+  $('posterSize').value = S.posterSize || 'A4';
+  $('posterRates').checked = S.posterShowRates !== false;
+  $('posterUpi').checked = S.posterShowUpi !== false;
+  $('appInfoLine').textContent = `PrintSmart Arena v${S.version || '1.0.0'}`;
+  renderSwatches();
+  await loadPrinters();
+  await loadQr();
 }
 
 // ---------------- orders ----------------
@@ -352,7 +357,12 @@ function activeOrder() {
 async function refreshOrders() {
   if (!api) return;
   try {
-    orders = await api.orders.list();
+    const list = await api.orders.list();
+    const json = JSON.stringify(list);
+    // Render only when something actually changed: keeps the UI snappy.
+    if (json === lastOrdersJson) return;
+    lastOrdersJson = json;
+    orders = list;
     const pending = pendingOrders();
     const fresh = pending.filter((o) => !seenPending.has(o.id));
     if (fresh.length && !firstLoad) {
@@ -365,6 +375,7 @@ async function refreshOrders() {
     pending.forEach((o) => seenPending.add(o.id));
     firstLoad = false;
     document.title = pending.length ? `(${pending.length}) PrintSmart Arena` : 'PrintSmart Arena';
+    $('navPending').textContent = pending.length;
     render();
   } catch (err) {
     banner(`${esc(t('offline'))} ${esc(err.message || '')}`, '');
@@ -374,9 +385,7 @@ async function refreshOrders() {
 function renderStats() {
   const pending = pendingOrders();
   const waiting = waitingOrders();
-  const printedToday = orders.filter(
-    (o) => (o.printedAt || o.finishedAt) && isToday(o.printedAt || o.finishedAt) && (o.status === 'Printed' || o.status === 'Done')
-  );
+  const printedToday = orders.filter((o) => (o.printedAt || o.finishedAt) && isToday(o.printedAt || o.finishedAt) && (o.status === 'Printed' || o.status === 'Done'));
   $('stPending').textContent = pending.length;
   $('stWaiting').textContent = waiting.length;
   $('stDone').textContent = printedToday.length;
@@ -387,7 +396,9 @@ function renderStats() {
 function renderQueue() {
   $('empty').classList.toggle('hidden', orders.length > 0);
   const active = activeOrder();
+  // Cap the DOM rows; a long history lives in the History tab.
   $('orders').innerHTML = orders
+    .slice(0, 200)
     .map(
       (o) => `<div class="qrow ${o.status} ${active && o.id === active.id ? 'active' : ''}" data-open="${o.id}">
         ${batchMode && o.status === 'Pending' ? `<input type="checkbox" class="check" data-check="${o.id}" ${selected.has(o.id) ? 'checked' : ''}>` : ''}
@@ -413,9 +424,7 @@ function detailActions(o) {
     return `<button class="btn-approve" data-action="print" data-id="${o.id}">${t('retry')}</button>
             <button class="btn-quiet" data-action="done" data-id="${o.id}">${t('markDone')}</button>`;
   }
-  if (o.status === 'Printed') {
-    return `<button class="btn-quiet" data-action="done" data-id="${o.id}">${t('done')}</button>`;
-  }
+  if (o.status === 'Printed') return `<button class="btn-quiet" data-action="done" data-id="${o.id}">${t('done')}</button>`;
   return '';
 }
 
@@ -444,11 +453,47 @@ function renderDetail() {
     ${o.status === 'Pending' ? `<p class="detail-hint">${t('paidHint')}</p>` : ''}`;
 }
 
-function render() {
+function renderBatchBar() {
+  $('batchBar').classList.toggle('hidden', !batchMode);
+  $('batchInfo').textContent = `${selected.size} selected`;
+  $('batchPrint').disabled = !selected.size || batchRunning;
+}
+
+function renderCounter() {
   renderStats();
   renderQueue();
   renderDetail();
   renderBatchBar();
+}
+
+function renderHistory() {
+  const now = Date.now();
+  const cutoff = historyFilter === 'today' ? new Date(new Date().setHours(0, 0, 0, 0)).getTime() : historyFilter === 'week' ? now - 7 * 24 * 60 * 60 * 1000 : 0;
+  const list = orders.filter((o) => (Date.parse(o.created) || 0) >= cutoff);
+  const paid = list.filter((o) => o.status === 'Printed' || o.status === 'Done');
+  $('hCount').textContent = list.length;
+  $('hPages').textContent = list.reduce((a, o) => a + (o.copies || 1) * (o.pages || 1), 0);
+  $('hMoney').textContent = '₹' + paid.reduce((a, o) => a + (o.price || 0), 0);
+  $('historyEmpty').classList.toggle('hidden', list.length > 0);
+  $('historyBody').innerHTML = list
+    .map(
+      (o) => `<tr>
+        <td class="num">${tokenNo(o.tokenNo)}</td>
+        <td>${esc(o.customer)}</td>
+        <td class="file-cell" title="${esc(o.file)}">${esc(o.file)}</td>
+        <td class="num">${(o.copies || 1) * (o.pages || 1)}</td>
+        <td>${esc(o.colour)}</td>
+        <td class="num money">₹${esc(o.price)}</td>
+        <td><span class="status ${o.status}"><i></i>${statusLabel(o.status)}</span></td>
+        <td class="num time">${new Date(o.created).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+      </tr>`
+    )
+    .join('');
+}
+
+function render() {
+  if (currentView === 'counter') renderCounter();
+  else if (currentView === 'history') renderHistory();
 }
 
 // ---------------- actions ----------------
@@ -476,10 +521,8 @@ async function approveAndPrint(id) {
     if (result.ok) toast(t('printOk'), 'good');
     else if (result.needsPrinter) {
       toast(t('printerMissing'), 'bad');
-      openWizard('printer');
-    } else {
-      toast(`${t('printFail')}: ${result.reason || ''}${result.fallbackOpened ? ' (file opened — press Ctrl+P)' : ''}`, 'bad');
-    }
+      setView('settings');
+    } else toast(`${t('printFail')}: ${result.reason || ''}${result.fallbackOpened ? ' (file opened — press Ctrl+P)' : ''}`, 'bad');
   } catch (err) {
     toast(err.message || 'Error', 'bad');
   } finally {
@@ -497,7 +540,7 @@ async function printExisting(id) {
     if (result.ok) toast(t('printOk'), 'good');
     else if (result.needsPrinter) {
       toast(t('printerMissing'), 'bad');
-      openWizard('printer');
+      setView('settings');
     } else toast(`${t('printFail')}: ${result.reason || ''}`, 'bad');
   } finally {
     batchRunning = false;
@@ -507,12 +550,6 @@ async function printExisting(id) {
 async function rejectOrder(id) {
   const yes = await modal(t('confirmReject'), t('rejectBody'), t('yesReject'));
   if (yes) act(id, 'reject');
-}
-
-function renderBatchBar() {
-  $('batchBar').classList.toggle('hidden', !batchMode);
-  $('batchInfo').textContent = `${selected.size} selected`;
-  $('batchPrint').disabled = !selected.size || batchRunning;
 }
 
 async function runBatch() {
@@ -549,42 +586,35 @@ async function runBatch() {
 // ---------------- wizard ----------------
 
 async function loadPrinters() {
-  const sel = $('wPrinter');
-  sel.innerHTML = '<option value="">Windows default printer</option>';
   if (!api) return;
   const printers = await api.listPrinters();
-  printers.forEach((p) => {
-    const opt = document.createElement('option');
-    opt.value = p.name;
-    opt.textContent = p.displayName + (p.isDefault ? ' (default)' : '');
-    if (p.name === S.printer) opt.selected = true;
-    sel.appendChild(opt);
-  });
-  if (!printers.length) {
-    const opt = document.createElement('option');
-    opt.value = '';
-    opt.textContent = t('noPrinter');
-    sel.appendChild(opt);
+  for (const sel of [$('wPrinter'), $('zPrinter')]) {
+    if (!sel) continue;
+    sel.innerHTML = '<option value="">Windows default printer</option>';
+    printers.forEach((p) => {
+      const opt = document.createElement('option');
+      opt.value = p.name;
+      opt.textContent = p.displayName + (p.isDefault ? ' (default)' : '');
+      if (p.name === S.printer) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    if (!printers.length) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = t('noPrinter');
+      sel.appendChild(opt);
+    }
   }
 }
 
 function renderSwatches() {
-  const box = $('themeSwatches');
-  box.innerHTML = '';
-  Object.entries(THEME_META).forEach(([theme, meta]) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'swatch ' + (S.theme === theme ? 'selected' : '');
-    b.dataset.theme = theme;
-    b.style.background = `linear-gradient(135deg, ${meta.trio[0]} 0 40%, ${meta.trio[1]} 40% 70%, ${meta.trio[2]} 70% 100%)`;
-    b.title = meta.label;
-    b.onclick = () => {
-      S.theme = theme;
-      applyTheme();
-      renderSwatches();
-    };
-    box.appendChild(b);
-  });
+  const html = Object.entries(THEME_META)
+    .map(
+      ([theme, meta]) =>
+        `<button type="button" class="swatch ${S.theme === theme ? 'selected' : ''}" data-theme="${theme}" title="${meta.label}" style="background:linear-gradient(135deg, ${meta.trio[0]} 0 40%, ${meta.trio[1]} 40% 70%, ${meta.trio[2]} 70% 100%)"></button>`
+    )
+    .join('');
+  for (const box of [$('themeSwatches'), $('zSwatches')]) if (box) box.innerHTML = html;
 }
 
 function setStep(n) {
@@ -595,48 +625,50 @@ function setStep(n) {
   applyLang();
 }
 
-async function openWizard(from = 'settings') {
+async function openWizard(from = 'setup') {
   wizardFrom = from;
   $('wizard').classList.remove('hidden');
-  $('main').classList.add('hidden');
   $('wClose').classList.toggle('hidden', from === 'setup');
-  $('wShopName').value = S.shopName;
-  $('wBw').value = S.bw;
-  $('wColour').value = S.colour;
-  $('wUpiId').value = S.upiId || '';
-  $('wDark').checked = !!S.darkMode;
-  $('testResult').textContent = '';
+  $('zShopName').value = S.shopName;
+  $('zBw').value = S.bw;
+  $('zColour').value = S.colour;
+  $('zUpiId').value = S.upiId || '';
+  $('zDark').checked = !!S.darkMode;
+  $('zTestResult').textContent = '';
   renderSwatches();
   await loadPrinters();
   await loadQr();
-  setStep(from === 'printer' ? 2 : from === 'qr' ? 3 : 1);
+  setStep(1);
 }
 
 function closeWizard() {
   if (wizardFrom === 'setup') return;
   $('wizard').classList.add('hidden');
-  $('main').classList.remove('hidden');
 }
 
 async function loadQr() {
   if (!api) return;
   try {
-    const { dataUrl, url } = await api.getQr();
-    $('wQr').src = dataUrl;
-    $('wLink').textContent = url;
+    const info = await api.getQr();
+    for (const id of ['wLink', 'zLink']) if ($(id)) $(id).textContent = info.url;
   } catch {
-    $('wLink').textContent = S.baseUrl || 'offline';
+    for (const id of ['wLink', 'zLink']) if ($(id)) $(id).textContent = S.baseUrl || 'offline';
   }
+  try {
+    const p = await api.poster.preview();
+    if (p && p.ok) for (const id of ['wQr', 'zQr']) if ($(id)) $(id).src = p.dataUrl;
+  } catch {}
 }
 
-async function copyLink() {
-  const text = $('wLink').textContent || S.baseUrl;
+async function copyLink(which) {
+  const el = $(which === 'wizard' ? 'zLink' : 'wLink');
+  const text = (el && el.textContent) || S.baseUrl;
   try {
     await navigator.clipboard.writeText(text);
     toast(t('copied'), 'good');
   } catch {
     const range = document.createRange();
-    range.selectNodeContents($('wLink'));
+    range.selectNodeContents(el);
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
@@ -646,34 +678,25 @@ async function copyLink() {
 }
 
 async function printPoster() {
-  const qr = $('wQr').src;
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-    @page { size: A4; margin: 12mm; }
-    body { font-family: 'Segoe UI', Arial, sans-serif; text-align: center; color: #171126; }
-    .brand { font-size: 28px; font-weight: 900; letter-spacing: .5px; }
-    .brand span { color: #7E03FC; }
-    h1 { font-size: 40px; margin: 10px 0 2px; }
-    .sub { font-size: 22px; color: #444; margin-bottom: 10px; }
-    .qr { width: 330px; height: 330px; margin: 10px auto; padding: 14px; background: #fff; border: 4px solid #5314E7; border-radius: 18px; }
-    .steps { font-size: 21px; margin: 12px 0; line-height: 1.7; }
-    .rates { display: inline-block; background: #f1eaff; border-radius: 14px; padding: 12px 24px; font-size: 20px; margin-top: 8px; }
-    .note { color: #666; font-size: 15px; margin-top: 14px; }
-  </style></head><body>
-    <div class="brand">Print<span>Smart</span> Arena</div>
-    <h1>Scan karo, print karwao</h1>
-    <div class="sub">${esc(S.shopName)}</div>
-    <img class="qr" src="${qr}">
-    <div class="steps">1. Phone se QR scan karo<br>2. File upload karo (PDF / Photo)<br>3. Counter par paisa do aur print lo</div>
-    <div class="rates">B/W ₹${esc(S.bw)}/page · Colour ₹${esc(S.colour)}/page</div>
-    <div class="note">WhatsApp par file mat bhejo — QR scan karo. Aapka number private rahega.</div>
-  </body></html>`;
-  const r = await api.printPoster(html);
+  const r = await api.poster.print();
   if (!r.ok) toast(`${t('printFail')}: ${r.reason || ''}`, 'bad');
 }
 
 // ---------------- events ----------------
 
+$('railNav').addEventListener('click', (e) => {
+  const btn = e.target.closest('.nav-item');
+  if (btn) setView(btn.dataset.view);
+});
+
 document.addEventListener('click', async (e) => {
+  const swatch = e.target.closest('.swatch');
+  if (swatch) {
+    S.theme = swatch.dataset.theme;
+    applyTheme();
+    renderSwatches();
+    return;
+  }
   const btn = e.target.closest('button[data-action]');
   if (!btn) return;
   const { action, id } = btn.dataset;
@@ -717,9 +740,17 @@ $('batchCancel').addEventListener('click', () => {
 });
 $('batchPrint').addEventListener('click', runBatch);
 
-$('settingsBtn').addEventListener('click', () => openWizard('settings'));
-$('qrBtn').addEventListener('click', () => openWizard('qr'));
-$('printerChip').addEventListener('click', () => openWizard('printer'));
+$('historyFilters').addEventListener('click', (e) => {
+  const f = e.target.closest('.filter');
+  if (!f) return;
+  historyFilter = f.dataset.filter;
+  document.querySelectorAll('#historyFilters .filter').forEach((b) => b.classList.toggle('active', b === f));
+  renderHistory();
+});
+
+$('settingsBtn').addEventListener('click', () => setView('settings'));
+$('qrBtn').addEventListener('click', () => setView('settings'));
+$('printerChip').addEventListener('click', () => setView('settings'));
 $('linkChip').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(S.baseUrl);
@@ -740,37 +771,102 @@ $('soundBtn').addEventListener('click', async () => {
   applyLang();
 });
 
-$('wClose').addEventListener('click', closeWizard);
-$('wBack').addEventListener('click', () => setStep(Math.max(1, wStep - 1)));
-$('wNext').addEventListener('click', async () => {
-  if (wStep === 1) {
-    if (!$('wShopName').value.trim()) return toast(t('shopName') + '?', 'bad');
-    await saveSettings({
-      shopName: $('wShopName').value.trim(),
-      bw: Number($('wBw').value) || 0,
-      colour: Number($('wColour').value) || 0,
-      upiId: $('wUpiId').value.trim(),
-      theme: S.theme,
-      darkMode: $('wDark').checked,
-    });
-    setStep(2);
-  } else if (wStep === 2) {
-    await saveSettings({ printer: $('wPrinter').value });
-    await loadQr();
-    setStep(3);
-  } else {
-    await saveSettings({ setupDone: true });
-    closeWizard();
-    await refreshOrders();
-  }
+$('welcomeStart').addEventListener('click', () => openWizard('setup'));
+$('welcomeHelp').addEventListener('click', () => setView('help'));
+
+$('saveShop').addEventListener('click', async () => {
+  await saveSettings({
+    shopName: $('wShopName').value.trim() || S.shopName,
+    bw: Number($('wBw').value) || 0,
+    colour: Number($('wColour').value) || 0,
+    upiId: $('wUpiId').value.trim(),
+    theme: S.theme,
+    darkMode: $('wDark').checked,
+  });
+  $('saveShopMsg').textContent = t('saved');
+  setTimeout(() => ($('saveShopMsg').textContent = ''), 2500);
 });
 $('testPrint').addEventListener('click', async () => {
   $('testResult').textContent = '…';
   const r = await api.printTest();
   $('testResult').textContent = r.ok ? t('testOk') : `${t('testFail')}: ${r.reason || ''}`;
 });
-$('copyLink').addEventListener('click', copyLink);
+$('wPrinter').addEventListener('change', () => saveSettings({ printer: $('wPrinter').value }));
+$('copyLink').addEventListener('click', () => copyLink('settings'));
 $('posterBtn').addEventListener('click', printPoster);
+for (const [id, key] of Object.entries({ posterLang: 'posterLang', posterSize: 'posterSize', posterRates: 'posterShowRates', posterUpi: 'posterShowUpi' })) {
+  $(id).addEventListener('change', async () => {
+    const el = $(id);
+    await saveSettings({ [key]: el.type === 'checkbox' ? el.checked : el.value });
+    await loadQr();
+  });
+}
+$('savePin').addEventListener('click', async () => {
+  const secret = $('pinSecret').value;
+  if (secret !== $('pinConfirm').value) return pinMsg(t('mismatch'), true);
+  const r = await api.pin.set({ type: $('pinType').value, secret });
+  if (r.ok) {
+    unlocked = true;
+    S.pin = { enabled: true, type: $('pinType').value };
+    $('pinSecret').value = '';
+    $('pinConfirm').value = '';
+    pinMsg(t('saved'), false);
+  } else pinMsg(r.reason || 'Error', true);
+});
+$('removePin').addEventListener('click', async () => {
+  const current = await askSecret(t('enterPin'));
+  if (current === null) return;
+  const r = await api.pin.clear(current);
+  if (r.ok) {
+    S.pin = { enabled: false, type: 'pin' };
+    pinMsg(t('saved'), false);
+  } else pinMsg(r.reason || 'Error', true);
+});
+$('buyPlan').addEventListener('click', () => api.openSite());
+$('openCounter').addEventListener('click', () => setView('counter', true));
+function pinMsg(text, bad) {
+  const el = $('pinMsg');
+  el.textContent = text;
+  el.style.color = bad ? 'var(--bad)' : 'var(--ok)';
+  setTimeout(() => (el.textContent = ''), 3000);
+}
+$('checkUpdate').addEventListener('click', async () => {
+  const r = await api.update.check();
+  $('updateMsg').textContent = r.ok ? `${t('version')} ${r.version}` : r.reason || t('updateOffline');
+});
+
+$('wClose').addEventListener('click', closeWizard);
+$('wBack').addEventListener('click', () => setStep(Math.max(1, wStep - 1)));
+$('wNext').addEventListener('click', async () => {
+  if (wStep === 1) {
+    if (!$('zShopName').value.trim()) return toast(t('shopName') + '?', 'bad');
+    await saveSettings({
+      shopName: $('zShopName').value.trim(),
+      bw: Number($('zBw').value) || 0,
+      colour: Number($('zColour').value) || 0,
+      upiId: $('zUpiId').value.trim(),
+      theme: S.theme,
+      darkMode: $('zDark').checked,
+    });
+    setStep(2);
+  } else if (wStep === 2) {
+    await saveSettings({ printer: $('zPrinter').value });
+    await loadQr();
+    setStep(3);
+  } else {
+    await saveSettings({ setupDone: true });
+    closeWizard();
+    setView('counter');
+    await refreshOrders();
+  }
+});
+$('zTestPrint').addEventListener('click', async () => {
+  $('zTestResult').textContent = '…';
+  const r = await api.printTest();
+  $('zTestResult').textContent = r.ok ? t('testOk') : `${t('testFail')}: ${r.reason || ''}`;
+});
+$('zCopyLink').addEventListener('click', () => copyLink('wizard'));
+$('zPoster').addEventListener('click', printPoster);
 
 if (api)
   api.update.onReady((version) => {

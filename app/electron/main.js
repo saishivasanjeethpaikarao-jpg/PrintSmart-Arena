@@ -8,7 +8,8 @@ const fs = require('fs');
 const crypto = require('crypto');
 
 const { PrintServer } = require('../server/index.js');
-const { printOrderFile, printHtmlToWindow, createPrintQueue, openFileForManualPrint } = require('./print.js');
+const { printOrderFile, printHtmlToWindow, captureHtmlPage, createPrintQueue, openFileForManualPrint } = require('./print.js');
+const { buildPosterHtml } = require('./poster.js');
 const QRCode = require('qrcode');
 
 const enqueuePrint = createPrintQueue();
@@ -21,6 +22,7 @@ let serverError = '';
 let quitting = false;
 let updateReady = null;
 let autoUpdaterRef = null;
+let adminUnlocked = false;
 
 const userData = app.getPath('userData');
 const SELFTEST = process.argv.includes('--selftest');
@@ -247,6 +249,28 @@ function setupUpdater() {
   }
 }
 
+async function posterData() {
+  const s = server.store.getSettings();
+  const shopUrl = `${server.baseUrl()}/?shop=${encodeURIComponent(s.shopId)}`;
+  const shopQr = await QRCode.toDataURL(shopUrl, { width: 640, margin: 1, errorCorrectionLevel: 'M' });
+  let upiQr = '';
+  if (s.upiId && s.posterShowUpi !== false) {
+    const params = new URLSearchParams({ pa: s.upiId, pn: s.shopName || 'Print Shop', cu: 'INR' });
+    upiQr = await QRCode.toDataURL('upi://pay?' + params.toString(), { width: 420, margin: 1, errorCorrectionLevel: 'M' });
+  }
+  const html = buildPosterHtml({
+    shopName: s.shopName,
+    shopQr,
+    upiQr,
+    bw: s.bwRate,
+    colour: s.colourRate,
+    lang: s.posterLang,
+    showRates: s.posterShowRates !== false,
+    size: s.posterSize,
+  });
+  return { html, shopUrl };
+}
+
 // ---------------- IPC ----------------
 
 function settingsPayload() {
@@ -266,6 +290,13 @@ function settingsPayload() {
     baseUrl: server ? server.baseUrl() : '',
     version: app.getVersion(),
     serverError,
+    pin: server ? server.store.pinStatus() : { enabled: false, type: 'pin' },
+    trial: server ? server.store.trialStatus() : { active: true, daysLeft: 30 },
+    posterLang: shop.posterLang || 'hi',
+    posterShowRates: shop.posterShowRates !== false,
+    posterShowUpi: shop.posterShowUpi !== false,
+    posterSize: shop.posterSize || 'A4',
+    siteUrl: 'https://printsmart.arenaai.in',
   };
 }
 
@@ -284,11 +315,16 @@ function registerIpc() {
   ipcMain.handle('settings:get', () => settingsPayload());
 
   ipcMain.handle('settings:save', (_e, patch = {}) => {
+    if (server && server.store.pinStatus().enabled && !adminUnlocked) throw new Error('PIN required');
     const shopPatch = {};
     if (patch.shopName !== undefined) shopPatch.shopName = patch.shopName;
     if (patch.bw !== undefined) shopPatch.bwRate = patch.bw;
     if (patch.colour !== undefined) shopPatch.colourRate = patch.colour;
     if (patch.upiId !== undefined) shopPatch.upiId = patch.upiId;
+    if (patch.posterLang !== undefined) shopPatch.posterLang = patch.posterLang;
+    if (patch.posterSize !== undefined) shopPatch.posterSize = patch.posterSize;
+    if (patch.posterShowRates !== undefined) shopPatch.posterShowRates = !!patch.posterShowRates;
+    if (patch.posterShowUpi !== undefined) shopPatch.posterShowUpi = !!patch.posterShowUpi;
     if (patch.theme !== undefined) shopPatch.theme = patch.theme;
     if (patch.darkMode !== undefined) shopPatch.darkMode = patch.darkMode;
     if (patch.language !== undefined) shopPatch.language = patch.language;
@@ -335,6 +371,45 @@ function registerIpc() {
   ipcMain.handle('app:open-customer', () => {
     if (server) shell.openExternal(server.baseUrl());
   });
+
+  ipcMain.handle('app:open-site', () => shell.openExternal('https://printsmart.arenaai.in'));
+
+  // ---- app lock (PIN or password) ----
+  ipcMain.handle('pin:status', () => (server ? server.store.pinStatus() : { enabled: false, type: 'pin' }));
+  ipcMain.handle('pin:unlock', (_e, secret) => {
+    if (!server) return false;
+    const ok = server.store.verifyPin(String(secret || ''));
+    if (ok) adminUnlocked = true;
+    return ok;
+  });
+  ipcMain.handle('pin:lock', () => {
+    adminUnlocked = false;
+    return true;
+  });
+  ipcMain.handle('pin:set', (_e, { type, secret, current } = {}) => {
+    if (!server) return { ok: false, reason: 'Server band hai' };
+    const status = server.store.pinStatus();
+    if (status.enabled && !adminUnlocked && !server.store.verifyPin(String(current || ''))) {
+      return { ok: false, reason: 'Purana PIN galat hai' };
+    }
+    const s = String(secret || '');
+    const isPin = type !== 'password';
+    if (isPin && !/^\d{4,8}$/.test(s)) return { ok: false, reason: 'PIN 4–8 angka ka rakho' };
+    if (!isPin && s.length < 4) return { ok: false, reason: 'Password kam se kam 4 character' };
+    server.store.setPin(type, s);
+    adminUnlocked = true;
+    return { ok: true };
+  });
+  ipcMain.handle('pin:clear', (_e, current) => {
+    if (!server) return { ok: false, reason: 'Server band hai' };
+    if (server.store.pinStatus().enabled && !server.store.verifyPin(String(current || ''))) {
+      return { ok: false, reason: 'PIN galat hai' };
+    }
+    server.store.clearPin();
+    adminUnlocked = true;
+    return { ok: true };
+  });
+  ipcMain.handle('license:status', () => (server ? { trial: server.store.trialStatus(), pin: server.store.pinStatus() } : null));
 
   ipcMain.handle('orders:list', () => apiFetch('/api/orders'));
   ipcMain.handle('orders:act', (_e, id, action) => {
@@ -419,15 +494,28 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle('print:poster', async (_e, html) => {
+  ipcMain.handle('poster:preview', async () => {
     try {
-      if (typeof html !== 'string' || html.length > 200000) return { ok: false, reason: 'Bad poster' };
+      if (!server) return { ok: false };
+      const { html } = await posterData();
+      const png = await captureHtmlPage({ html, filePath: path.join(dataRoot, 'poster-preview.html'), width: 794, height: 1123 });
+      return { ok: true, dataUrl: 'data:image/png;base64,' + png.toString('base64') };
+    } catch (err) {
+      log('[poster:preview]', err);
+      return { ok: false, reason: err.message };
+    }
+  });
+
+  ipcMain.handle('poster:print', async () => {
+    try {
+      if (!server) return { ok: false, reason: 'Server band hai' };
+      const { html } = await posterData();
       const printers = await win.webContents.getPrintersAsync();
       const printerName = desktopSettings.printer || (printers.find((p) => p.isDefault) || printers[0] || {}).name || '';
-      const r = await printHtmlToWindow({ html, filePath: path.join(dataRoot, 'qr-poster.html'), printerName, copies: 1, silent: false });
+      const r = await printHtmlToWindow({ html, filePath: path.join(dataRoot, 'qr-poster.html'), printerName, copies: 1, pageSize: server.store.getSettings().posterSize });
       return r.ok ? { ok: true } : { ok: false, reason: r.reason };
     } catch (err) {
-      log('[print:poster]', err);
+      log('[poster:print]', err);
       return { ok: false, reason: err.message };
     }
   });
@@ -485,13 +573,13 @@ if (!app.requestSingleInstanceLock()) {
             waiting: (document.getElementById('stWaiting')||{}).textContent || '',
             bodyClass: document.body.className,
             wizardHidden: document.getElementById('wizard').classList.contains('hidden'),
-            logoLoaded: (() => { const i = document.querySelector('.brand-logo'); return !!(i && i.naturalWidth > 0); })()
+            logoLoaded: (() => { const i = document.querySelector('.rail-logo'); return !!(i && i.naturalWidth > 0); })()
           })`);
           const image = await win.webContents.capturePage();
           const out = path.join(dataRoot, 'selftest-main.png');
           fs.writeFileSync(out, image.toPNG());
 
-          // Wizard + IPC round-trip (QR generation, settings persistence).
+          // Navigation + IPC round-trip (QR, poster preview, settings persistence).
           const wiz = await win.webContents.executeJavaScript(`(async () => {
             const roundtrip = await (async () => {
               const before = await window.psa.getSettings();
@@ -501,20 +589,22 @@ if (!app.requestSingleInstanceLock()) {
               return { before: before.shopName, after: after.shopName, bw: after.bw };
             })();
             document.getElementById('settingsBtn').click();
-            await new Promise(r => setTimeout(r, 900));
+            await new Promise(r => setTimeout(r, 1400));
             const qr = await window.psa.getQr();
+            const poster = await window.psa.poster.preview();
             return {
               roundtrip,
-              wizardVisible: !document.getElementById('wizard').classList.contains('hidden'),
-              step: (document.querySelector('.wstep:not(.hidden)')||{}).dataset && document.querySelector('.wstep:not(.hidden)').dataset.step,
+              settingsVisible: !document.getElementById('view-settings').classList.contains('hidden'),
+              counterHidden: document.getElementById('view-counter').classList.contains('hidden'),
               qrOk: !!(qr && qr.dataUrl && qr.dataUrl.startsWith('data:image/png')),
               qrUrl: (qr && qr.url) || '',
-              swatches: document.querySelectorAll('.swatch').length,
+              posterOk: !!(poster && poster.ok && poster.dataUrl && poster.dataUrl.startsWith('data:image/png')),
+              swatches: document.querySelectorAll('#themeSwatches .swatch').length,
               link: (document.getElementById('wLink')||{}).textContent || ''
             };
           })()`);
           const image2 = await win.webContents.capturePage();
-          fs.writeFileSync(path.join(dataRoot, 'selftest-wizard.png'), image2.toPNG());
+          fs.writeFileSync(path.join(dataRoot, 'selftest-settings.png'), image2.toPNG());
 
           const problems = [];
           if (dom.heroButtons < 2) problems.push('hero order missing buttons');
@@ -524,9 +614,10 @@ if (!app.requestSingleInstanceLock()) {
           if (dom.waiting !== '2') problems.push('waiting stat wrong: ' + dom.waiting);
           if (!dom.wizardHidden) problems.push('wizard should be hidden after setup');
           if (!dom.logoLoaded) problems.push('brand logo failed to load (CSP or path)');
-          if (!wiz.wizardVisible) problems.push('wizard did not open');
-          if (wiz.step !== '1') problems.push('wizard step wrong: ' + wiz.step);
+          if (!wiz.settingsVisible) problems.push('settings view did not open');
+          if (!wiz.counterHidden) problems.push('counter view still visible');
           if (!wiz.qrOk) problems.push('QR data URL failed');
+          if (!wiz.posterOk) problems.push('poster preview failed');
           if (wiz.swatches !== 5) problems.push('theme swatches missing');
           if (wiz.roundtrip.after !== 'Roundtrip Shop' || wiz.roundtrip.bw !== 3) problems.push('settings IPC round-trip failed: ' + JSON.stringify(wiz.roundtrip));
           if (problems.length) {

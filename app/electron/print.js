@@ -195,4 +195,24 @@ function createPrintQueue() {
   };
 }
 
-module.exports = { printOrderFile, printHtmlToWindow, openFileForManualPrint, createPrintQueue, httpGetBuffer, sniff };
+/** Render an HTML page in a hidden window and return a PNG buffer (for exact previews). */
+async function captureHtmlPage({ html, filePath, width = 794, height = 1123 }) {
+  const win = new BrowserWindow({ show: false, width, height, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, html, 'utf8');
+    await win.loadURL(pathToFileURL(filePath).href);
+    await new Promise((r) => setTimeout(r, 350));
+    const image = await win.webContents.capturePage();
+    return image.toPNG();
+  } finally {
+    try {
+      if (!win.isDestroyed()) win.destroy();
+    } catch {}
+    try {
+      fs.unlinkSync(filePath);
+    } catch {}
+  }
+}
+
+module.exports = { printOrderFile, printHtmlToWindow, captureHtmlPage, openFileForManualPrint, createPrintQueue, httpGetBuffer, sniff };

@@ -10,7 +10,10 @@ contextBridge.exposeInMainWorld('psa', {
   notify: (title, body) => ipcRenderer.invoke('notify', { title, body }),
   printOrder: (id) => ipcRenderer.invoke('print:order', id),
   printTest: () => ipcRenderer.invoke('print:test'),
-  printPoster: (html) => ipcRenderer.invoke('print:poster', html),
+  poster: {
+    preview: () => ipcRenderer.invoke('poster:preview'),
+    print: () => ipcRenderer.invoke('poster:print'),
+  },
   orders: {
     list: () => ipcRenderer.invoke('orders:list'),
     act: (id, action) => ipcRenderer.invoke('orders:act', id, action),
@@ -18,6 +21,17 @@ contextBridge.exposeInMainWorld('psa', {
   serverInfo: () => ipcRenderer.invoke('server:info'),
   getQr: () => ipcRenderer.invoke('qr:get'),
   openCustomerPage: () => ipcRenderer.invoke('app:open-customer'),
+  openSite: () => ipcRenderer.invoke('app:open-site'),
+  pin: {
+    status: () => ipcRenderer.invoke('pin:status'),
+    unlock: (secret) => ipcRenderer.invoke('pin:unlock', secret),
+    lock: () => ipcRenderer.invoke('pin:lock'),
+    set: (payload) => ipcRenderer.invoke('pin:set', payload),
+    clear: (current) => ipcRenderer.invoke('pin:clear', current),
+  },
+  license: {
+    status: () => ipcRenderer.invoke('license:status'),
+  },
   update: {
     check: () => ipcRenderer.invoke('update:check'),
     install: () => ipcRenderer.invoke('update:install'),

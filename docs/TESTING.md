@@ -33,7 +33,7 @@
 - [ ] Phone on shop Wi-Fi (internet off) → upload still works (LAN)
 - [ ] Two-shop isolation (after cloud phase)
 - [ ] Slow 4G upload with a large PDF
-- [ ] Update from an older installed version via the print.arenaai.in feed
+- [ ] Update from an older installed version via the printsmart.arenaai.in feed
 - [ ] Low-RAM old PC test
 
 ## Pilot

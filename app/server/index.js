@@ -258,8 +258,7 @@ class PrintServer {
     if (p === '/api/settings') {
       if (!this._requireShop(req, res)) return;
       if (req.method === 'GET') {
-        const { shopToken, ...rest } = this.store.getSettings();
-        return this._json(res, 200, rest);
+        return this._json(res, 200, this.store.getSafeSettings());
       }
       if (req.method === 'PUT') {
         const body = await this._readBody(req, 16 * 1024);
@@ -270,10 +269,14 @@ class PrintServer {
           return this._json(res, 400, { error: 'Invalid settings' });
         }
         this.store.updateSettings(patch);
-        const { shopToken, ...rest } = this.store.getSettings();
-        return this._json(res, 200, rest);
+        return this._json(res, 200, this.store.getSafeSettings());
       }
       return this._json(res, 405, { error: 'Method not allowed' });
+    }
+
+    if (p === '/api/license') {
+      if (!this._requireShop(req, res)) return;
+      return this._json(res, 200, { trial: this.store.trialStatus(), pin: this.store.pinStatus() });
     }
 
     if (p === '/api/orders' && req.method === 'GET') {
@@ -323,6 +326,9 @@ class PrintServer {
   }
 
   async _createOrder(req, res) {
+    if (!this.store.trialStatus().active) {
+      return this._json(res, 402, { error: 'Shop ka plan khatam hai. Counter par contact karo.' });
+    }
     const ct = req.headers['content-type'] || '';
     if (!ct.toLowerCase().startsWith('multipart/form-data')) {
       return this._json(res, 415, { error: 'File upload expected' });

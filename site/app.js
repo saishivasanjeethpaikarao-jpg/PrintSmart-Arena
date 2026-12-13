@@ -1,4 +1,4 @@
-// print.arenaai.in download page: read the latest.yml feed and show real version/size.
+// printsmart.arenaai.in download page: read the latest.yml feed and show real version/size.
 'use strict';
 
 const FEED = 'updates/printsmart-arena/latest.yml';
@@ -38,7 +38,7 @@ async function loadRelease() {
     relVersion.textContent = 'coming soon';
     btn.setAttribute('aria-disabled', 'true');
     btn.href = '#';
-    note.textContent = 'Installer abhi publish nahi hua. Trial ke liye shop par contact karo ya print.arenaai.in check karte raho.';
+    note.textContent = 'Installer abhi publish nahi hua. Trial ke liye shop par contact karo ya printsmart.arenaai.in check karte raho.';
   }
 }
 

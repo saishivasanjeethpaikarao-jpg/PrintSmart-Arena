@@ -2,7 +2,7 @@
 
 Windows desktop software for Xerox/print shops: customer scans the shop QR, uploads a PDF/photo from their phone, the order appears on the shop PC with sound + a daily token number, and the shop collects payment and presses **Approve = Print**.
 
-Arena original product. Brand: PrintSmart Arena (Arena A logo + wordmark). Site: print.arenaai.in.
+Arena original product. Brand: PrintSmart Arena (Arena A logo + wordmark). Site: printsmart.arenaai.in.
 
 ## Stack
 - Electron 33 + plain HTML/CSS/JS renderer (no build step for the UI).

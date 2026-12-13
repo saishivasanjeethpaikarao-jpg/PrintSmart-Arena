@@ -30,6 +30,7 @@ const LIMITS = Object.freeze({
 const ALLOWED_EXT = Object.freeze(['.pdf', '.png', '.jpg', '.jpeg']);
 const DEFAULT_PORT = 4180;
 const PORT_RANGE = 20; // 4180..4199
+const TRIAL_DAYS = 30;
 
 const SHOP_THEMES = Object.freeze({
   violet: { name: 'Violet', accent: '#BD62FD', primary: '#7E03FC', deep: '#5314E7' },
@@ -46,5 +47,6 @@ module.exports = {
   ALLOWED_EXT,
   DEFAULT_PORT,
   PORT_RANGE,
+  TRIAL_DAYS,
   SHOP_THEMES,
 };

@@ -49,8 +49,8 @@ async function expectStatus(promise, status, label) {
     ok('customer page logo served');
     const dl = await fetch(`${base}/download.html`);
     assert.strictEqual(dl.status, 200);
-    assert.ok((await dl.text()).includes('print.arenaai.in'));
-    ok('download page points to print.arenaai.in');
+    assert.ok((await dl.text()).includes('printsmart.arenaai.in'));
+    ok('download page points to printsmart.arenaai.in');
 
     const shop = await (await fetch(`${base}/api/shop`)).json();
     assert.strictEqual(shop.name, 'My Print Shop');
@@ -149,6 +149,29 @@ async function expectStatus(promise, status, label) {
     const trav = await fetch(`${base}/..%2f..%2fserver.js`, { redirect: 'manual' });
     assert.notStrictEqual(trav.status, 200);
     ok('path traversal blocked');
+
+    // Trial gate: after 30 days the shop can still print queued orders, but new uploads stop.
+    server.store.settings.trialStartedAt = new Date(Date.now() - 31 * 86400000).toISOString();
+    server.store._flushSettings();
+    const expiredUpload = new FormData();
+    expiredUpload.append('copies', '1');
+    expiredUpload.append('pages', '1');
+    expiredUpload.append('file', new Blob([pdfBytes], { type: 'application/pdf' }), 'late.pdf');
+    await expectStatus(fetch(`${base}/api/orders`, { method: 'POST', body: expiredUpload }), 402, 'expired upload');
+    const lic = await (await fetch(`${base}/api/license`, { headers: shopHeaders })).json();
+    assert.strictEqual(lic.trial.active, false);
+    ok('new uploads blocked after 30-day trial expiry');
+    server.store.settings.trialStartedAt = new Date().toISOString();
+    server.store._flushSettings();
+
+    // App lock: hashed PIN verify.
+    server.store.setPin('pin', '1234');
+    assert.strictEqual(server.store.verifyPin('1234'), true);
+    assert.strictEqual(server.store.verifyPin('0000'), false);
+    const settingsRes = await (await fetch(`${base}/api/settings`, { headers: shopHeaders })).json();
+    assert.ok(!('pinHash' in settingsRes) && !('pinSalt' in settingsRes) && !('shopToken' in settingsRes));
+    server.store.clearPin();
+    ok('PIN hashing, verification and no secret leakage');
 
     // Abuse protection: the 11th upload inside a minute must be rate limited.
     let got429 = false;

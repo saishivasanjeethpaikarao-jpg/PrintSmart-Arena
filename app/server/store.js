@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { ORDER_STATUS, FINISHED_STATUSES, LIMITS } = require('../shared/constants');
+const { ORDER_STATUS, FINISHED_STATUSES, LIMITS, TRIAL_DAYS } = require('../shared/constants');
 
 const DEFAULTS = {
   shopId: 'shop',
@@ -17,6 +17,15 @@ const DEFAULTS = {
   theme: 'violet',
   darkMode: true,
   language: 'en',
+  pinType: 'pin',
+  pinHash: '',
+  pinSalt: '',
+  trialStartedAt: '',
+  licenseKey: '',
+  posterLang: 'hi',
+  posterShowRates: true,
+  posterShowUpi: true,
+  posterSize: 'A4',
 };
 
 function atomicWriteJson(file, value) {
@@ -55,6 +64,7 @@ class Store {
 
     this.settings = { ...DEFAULTS, ...readJsonSafe(this.settingsFile, {}) };
     if (!this.settings.shopToken) this.settings.shopToken = crypto.randomBytes(24).toString('hex');
+    if (!this.settings.trialStartedAt) this.settings.trialStartedAt = new Date().toISOString();
     this.orders = readJsonSafe(this.ordersFile, []);
     if (!Array.isArray(this.orders)) this.orders = [];
     this._flushSettings();
@@ -73,6 +83,49 @@ class Store {
     return { ...this.settings };
   }
 
+  /** Settings that are safe to send to a UI/API (never hashes or tokens). */
+  getSafeSettings() {
+    const { shopToken, pinHash, pinSalt, licenseKey, ...safe } = this.settings;
+    return safe;
+  }
+
+  // ---- app lock (PIN or password chosen by the shop) ----
+  pinStatus() {
+    return { enabled: !!this.settings.pinHash, type: this.settings.pinType || 'pin' };
+  }
+
+  setPin(type, secret) {
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = crypto.scryptSync(String(secret), salt, 32).toString('hex');
+    this.settings.pinType = type === 'password' ? 'password' : 'pin';
+    this.settings.pinSalt = salt;
+    this.settings.pinHash = hash;
+    this._flushSettings();
+  }
+
+  verifyPin(secret) {
+    if (!this.settings.pinHash || !this.settings.pinSalt) return false;
+    const hash = crypto.scryptSync(String(secret), this.settings.pinSalt, 32);
+    const known = Buffer.from(this.settings.pinHash, 'hex');
+    return hash.length === known.length && crypto.timingSafeEqual(hash, known);
+  }
+
+  clearPin() {
+    this.settings.pinHash = '';
+    this.settings.pinSalt = '';
+    this.settings.pinType = 'pin';
+    this._flushSettings();
+  }
+
+  // ---- trial / licence ----
+  trialStatus() {
+    const start = Date.parse(this.settings.trialStartedAt) || Date.now();
+    const end = start + TRIAL_DAYS * 24 * 60 * 60 * 1000;
+    const msLeft = end - Date.now();
+    const daysLeft = Math.max(0, Math.ceil(msLeft / (24 * 60 * 60 * 1000)));
+    return { active: msLeft > 0, daysLeft, expired: msLeft <= 0, startedAt: this.settings.trialStartedAt, trialDays: TRIAL_DAYS };
+  }
+
   /** Public shop info for the customer page (never includes the shop token). */
   getPublicShop() {
     const s = this.settings;
@@ -80,13 +133,13 @@ class Store {
   }
 
   updateSettings(patch = {}) {
-    const allowed = ['shopName', 'bwRate', 'colourRate', 'upiId', 'publicBaseUrl', 'theme', 'darkMode', 'language'];
+    const allowed = ['shopName', 'bwRate', 'colourRate', 'upiId', 'publicBaseUrl', 'theme', 'darkMode', 'language', 'posterLang', 'posterShowRates', 'posterShowUpi', 'posterSize'];
     for (const key of allowed) {
       if (patch[key] === undefined) continue;
       if (key === 'bwRate' || key === 'colourRate') {
         const n = Number(patch[key]);
         if (Number.isFinite(n) && n >= 0 && n <= 1000) this.settings[key] = n;
-      } else if (key === 'darkMode') {
+      } else if (key === 'darkMode' || key === 'posterShowRates' || key === 'posterShowUpi') {
         this.settings[key] = !!patch[key];
       } else if (key === 'upiId') {
         const v = String(patch[key] || '').trim();
