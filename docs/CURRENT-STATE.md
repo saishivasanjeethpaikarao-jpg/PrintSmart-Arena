@@ -1,43 +1,72 @@
-# Current State — 2026-12-14
+# Current State — 2026-12-16
 
-## Done and verified (automatic)
-- Server integration suite: `npm test` in `app/` → **25/25 green**
+## Done and verified (P0–P6 + P7 Large-File Routing v1.6.0)
+- Server + P1–P7 integration suite: `npm test` in `app/` (`test/smoke.js` + `test/p1.js`..`p6.js` + `test/large-files.js`) → **84/84 green**
   - health/service pages + CSP + logo + download-page branding
   - public shop info (no token leak)
-  - QR PNG + wizard rate flow drives pricing + UPI id validation/publication
+  - QR PNG + wizard/shop rate flow (including decimals) drives pricing + counter bill adjustment + UPI id validation/publication
+  - multi-file upload (PDF + PNG + PPTX + DOCX + WEBP in one order) + per-item adjust + per-file access + fake PPTX/ZIP (incl. missing `[Content_Types].xml`) rejected
   - fake PDF rejected, extension/type mismatch rejected, path traversal blocked
   - token-gated list/file/status; approve/invalid transition; printed; done
-  - admin token auth, rate limit, persistence across restart
+  - CORS `Origin: null` and invalid `Host` header rejection; `/files/*` inline `Content-Security-Policy: default-src 'none'; sandbox`, `X-Frame-Options: DENY`, and `Referrer-Policy: no-referrer`
+  - multipart `__proto__` null-prototype safety, zero-copy file buffer view, RFC 5987 `filename*=`, and escaped quotes
+  - admin token auth, upload + `/api/orders/:id` + `/files/*` + `/api/qr` rate limits, `413` `Connection: close` + keep-alive `stop()`
+  - file auto-delete TTL sweep (single + multi-file; deletes finished & stale `Pending`, preserves `Approved`/`PrintFailed`), `fsyncSync` persistence across restart, `.corrupt-<ts>` preservation on unrecoverable JSON corruption
   - 30-day trial gate (upload 402 after expiry)
   - PIN hashing/verification/no secret leak
-- Electron self-test (`npm run test:ui`): boots the app, renders counter UI with 5 seeded orders (2 new / 2 waiting), checks navigation to Settings/History/Welcome, settings IPC round-trip, QR generation, poster preview, 5 theme swatches.
-- Windows installer: `dist/PrintSmart-Arena-Setup-1.0.0.exe` + `latest.yml` (unsigned; SmartScreen warning expected).
-- Site build: printsmart.arenaai.in landing + download + setup + releases page (feed-driven). Not deployed.
+  - P1 offline cloud & resilience tests (`test/p1.js`): `SyncOutbox` key coalescing/backoff/reload, startup crash recovery (`Approved` -> `PrintFailed` with `crashRecoveredAt`), deterministic 16-hex `cloudIdToLocalId` + `upsertCloudOrder` (preserves cloud `tokenNo` without mutating LAN `tokenSeq`), mocked `CloudClient` (`Uploading` skip, signed-URL pre-fetch magic-byte check, pending outbox overwrite guard, fake-PDF rejection), `qrMode` (`cloud` vs `lan`), `safeStorage`-encrypted `cloud-session.bin` + fallback, and `site/s/app.js` `branchId` parsing + `/s/*` rewrites
+  - P2 Upload Pro tests (`test/p2.js`): `parsePageRange` & `calculatePrice` (1-page, 50-page, `1-10, 21-30`, 2-up/4-up, duplex, invalid throws), real `pdfjs-dist` (`6.5.438`) 1-page & 50-page detection + corrupt PDF rejection, `/vendor/pdf.min.mjs` served (`200`), 1-page & 50-page PDF upload (`pageRange`, `duplex`, `2-up`, `detectedPages`, `fitA4`), invalid `pageRange` (`400`), >25 MB payload (`413` `Connection: close`), `/adjust` P2 updates, and `node --check` on `public/app.js`, `site/s/app.js`, `renderer/app.js`
+  - P3 Desktop Pro & Gen-Z QR Studio tests (`test/p3.js`): `qr.js` (`QR_STYLES`, `QR_EYES`, `buildQrSvg`, `qrToSvgDataUrl` with center badge & invalid hex fallback), `poster.js` (all 9 templates incl. `neon`, `brutal`, `campus`, `hologram`, Telugu `te` copy, A4/A5/A6), `KhataStore` (`khata.json` atomic persistence, `.corrupt-<ts>` quarantine, charge/payment math, search, dedupe & 200-entry cap), P3 server routes (`GET/POST/DELETE /api/khata*` + `x-shop-token` auth, `POST /api/orders/:id/payment` Khata dedupe, `GET /api/reports?range=today|week|month|all`, `/display` + `/display.js` + `/api/display` zero-leak privacy, `photoEnhance` & `printerTarget` persistence + `/adjust`), `print.js` (`pickPrinterForOrder` B/W vs Colour routing + `classifyPrinterStatus`), UI i18n key parity (`T.en`/`T.hi`/`T.te` across `renderer/app.js`, `public/app.js`, `site/s/app.js`), `renderer/index.html` unique IDs (`197` IDs, `1` cloud pane), and `node --check` across all non-vendor JS files
+  - P4 Packaging, Auto-Update, Download Portal & Release Staging tests (`test/p4.js`): `app/package.json` `>=1.4.0` NSIS invariants (`oneClick: true`, `deleteAppDataOnUninstall: false`, Desktop/Start shortcuts, `artifactName`, generic publish feed, `stage:release` script), `site/vercel.json` + `site/_redirects` (`/s/*` and `/desktop/x64/*` -> `/updates/printsmart-arena/*`), `site/app.js` `parseFeedYaml` & `fmtSize` (parses `latest.yml`/`beta.yml`, rejects missing fields & `../` traversal), `site/download.html` / `site/index.html` / `app/public/download.html` (unique IDs, zero `"aanewala"` stale badges, 4 SmartScreen/Defender/Firewall SVG mockups, `#setupVideo` slot, 5-item `#installChecklist`, Stable/Beta channel selector, 65-key EN/HI/TE parity), and `stage-release.js` (`stageRelease` temp-dir tests for full stage, `beta` + `--meta-only`, `--dry-run`, and missing/tampered `.exe` / `.blockmap` rejection)
+  - P5 Zero-Cost Anti-Crack Licensing, Plans & Hard Gates tests (`test/p5.js`): `OWNER_WHATSAPP` (`+917842076378`) & `PLAN_CATALOG` (`1m: ₹149`, `3m: ₹399`, `6m: ₹699`, `1y: ₹1,199`, `lifetime_offline`, `custom`), `license.js` & `issue-license.js` Ed25519 `PUBLIC_KEY_PEM` parity + `>=1.5.0` + `afterPack.js` fuses, 48h `TRIAL_STARTER` -> `NEEDS_ONLINE` + `lic.bin` deletion blocked by Registry watermark, `CLOCK_ROLLBACK` (`< lastSeen - 5m`) & `CLOCK_WRONG` (`±30m` tolerance without wiping existing valid lease), online Ed25519 leases (`14d` trial, `30d` paid, `TRIAL_EXPIRED`, `SUBSCRIPTION_EXPIRED`, `REVOKED`, `DEVICE_LIMIT`), offline `PSA1.*` keys (`*`, 64-hex `machineHash`, 12-char `machineCode` prefix, tampered signature rejected, `lifetime_offline` `allowed: true` + `cloudAllowed` gating), `PrintServer` `402` gates on `POST /api/orders` & `POST /api/orders/:id/approve` while `GET /api/orders`, `/api/reports`, `/api/khata`, `/api/license` stay `200`, Plan & Activation Studio UI cards/prices/WhatsApp links, `381`-key `T.en`/`T.hi`/`T.te` parity, `232` unique HTML IDs, and `node --check` on non-vendor JS files
+  - P6 Auto-Update UX, Arena Branding/Favicons, Trilingual `/display`, Legacy Win7 Config & `1366×768` Polish tests (`test/p6.js`): `app/package.legacy.json` (`electronVersion: "22.3.27"`, `x64`+`ia32` NSIS, `deleteAppDataOnUninstall: false`, `afterPack`) & `package.json` `v1.6.0` + `dist:win7` script, `main.js` & `preload.js` & `renderer/` auto-update recommendation hooks (`update:checking`, `update:available`, `update:progress`, `update:none`, `update:ready`, `update:ready-meta`, `update:error`, `isNewerVersion`, `#updatePill`, `#updateCard`, `#updateProgressFill`, `openArena`), Arena (`arenaai.in`) brand marks (`ARENA_BADGE_SVG` across all 9 poster templates in `poster.js`, `#helpArenaCard`/`#railArenaChip`, `<link rel="icon"` across `app/public/*.html` and `site/**/*.html`, `by Arena` links in `site/`), trilingual `/display` (`DISPLAY_T` 20-key EN/HI/TE parity + `1366×768` CSS rules), `381`-key `T.en`/`T.hi`/`T.te` parity, unique HTML IDs, and `node --check` on all non-vendor JS files
+  - P7 Large-File Routing tests (`test/large-files.js`): `/api/shop` `1 GB` LAN / `100 MB` Cloud / `4 MB` chunk limits, Cloud/4G simulation (`5`/`45`/`100 MB` allowed; `101 MB` blocked pre-upload & `413 FILE_TOO_LARGE_CLOUD` with EN/HI/TE Shop Wi-Fi + QR prompt), LAN `>1 GB` block (`413`), streaming browser SHA-256 parity, real `500 MB` LAN chunked upload + Wi-Fi disconnect `409` offset resume + `Idempotency-Key` dedupe + `downloadToFileStream` print download + immediate `/done` auto-delete, real `1 GB` LAN upload + immediate `/reject` auto-delete, checksum mismatch (`422`), mid-upload Cancel (`DELETE -> 404`), HMAC `401` guard, zero `PDFtoPrinter`/shell exec, and Shop PC offline (`ECONNREFUSED`) handling.
+- Electron self-test & `1366×768` audit (`npm run test:ui`): boots the app, renders the P3–P6 counter UI with 5 seeded orders (2 new / 2 waiting), checks navigation to Settings tabs (incl. single Cloud Account pane) & Gen-Z QR Poster Studio, settings IPC round-trip, QR generation, uncropped poster preview, 5 theme swatches (`SELFTEST OK`), and captures 13 screenshots at `1366×768` across Counter, History, Khata, all 5 Settings tabs, Plan, and Help in Dark & Light modes (`AUDIT_SCREENS_OK`, `"overflows":[]`).
+- Electron P0 + P1 + P2 + P3 hardening: per-order duplicate-print guard (`printingOrders`), `fsyncSync` + `.bak` durability for desktop settings (`printerBw`, `printerColour`, `autoStart`, `updateChannel`, `rushMode`, `voiceAlert`, `ownerWhatsapp`), `pin:unlock` 30s cooldown after 5 wrong attempts, `before-quit` server stop, `sweepPrintQueue` `Approved`/`PrintFailed` file preservation, unique `crypto.randomUUID()` temp HTML paths, startup crash recovery (`Approved` -> `PrintFailed` + `crashRecoveredCount` banner), 1h `Reprint` (`print:reprint`) on `Printed` orders, P2 silent `duplexMode` (`longEdge`/`simplex`) + `pdf.js` N-up (`1`/`2`/`4`) & page-range sheet rendering, and P3 `photoEnhance` image cleanup CSS, `pickPrinterForOrder` B/W vs Colour routing, `classifyPrinterStatus` health badges, Exam Rush Mode + keyboard shortcuts (`Enter`/`K`/`R`/`W`), Voice Token Announcer (`en-IN`/`hi-IN`/`te-IN`), WhatsApp alerts, Live Queue Display (`/display`), Khata credit book (`#view-khata`), and 30d/all Reports + CSV export.
+- P1 + P2 Cloud & Auth live-verified on Supabase (`mehvmxjpwxhechmcqixu`):
+  - Schema + strict per-shop RLS across 6 tables (`shops`, `branches`, `printers`, `orders`, `order_items`, `subscriptions`) + `print-files` Storage RLS (`supabase/migrations/001_p1_init.sql` + `002_p2_print_options.sql`)
+  - 4 Edge Functions deployed & verified (`create-order`, `confirm-order`, `get-order`, `sweep-files`) with P2 `pageRange`/`duplex`/`pagesPerSheet`/`fitA4`/`detectedPages` support
+  - Email+Password & Google OAuth PKCE loopback (`127.0.0.1`), zero-dep `NodeWebSocket` Realtime + adaptive 15s/5s delta poll, pre-fetch cache, offline `sync-outbox.json`
+  - Verified two-shop RLS isolation test on live Supabase
+- P5 Zero-Cost Licensing, Plan & Activation Studio, and Keepalive infra (code + offline tests complete; Supabase/Cloudflare deploy pending):
+  - `supabase/migrations/003_p5_licensing.sql`: `subscriptions` plan constraint (`trial`/`1m`/`3m`/`6m`/`1y`/`lifetime_offline`/`custom`), `paid_until`/`cloud_until`/`revoked`/`last_machine_hash`/`device_resets`/`phone`, RLS-locked `public.trial_machines`, 5-arg `bootstrap_shop`, and `get_public_branch` `cloudPlanRequired` gating
+  - `supabase/functions/lease/index.ts` & `ping/index.ts` + `create-order/index.ts` (`402` `CLOUD_PLAN_REQUIRED`/`TRIAL_EXPIRED`) + `infra/keepalive-worker/` (Cloudflare Cron Worker `0 6 */2 * *`) + `app/scripts/issue-license.js` (`PSA1.*` offline key issuer, `--apply`, `--export-csv`)
+  - Desktop anti-crack engine (`app/electron/license.js`, `HKCU\Software\PrintSmartArena`, `safeStorage` `lic.bin`), `@electron/fuses` (`app/electron/afterPack.js`), hard `402` server & Electron gates (`PrintServer`, `executePrintOrder`, `poster:print`, `display:open`), immediate cloud file cleanup (`deleteOrderStorageFiles`), and `#view-plan` + `site/index.html` WhatsApp (`+91 7842076378`) pricing (`₹149` / `₹399` / `₹699` / `₹1,199` / `Lifetime Offline`)
+- Windows installer & local release staging (`v1.6.0`):
+  - `npm run dist:win`: built `app/dist/PrintSmart-Arena-Setup-1.6.0.exe`, `.blockmap`, and `app/dist/latest.yml` (`version: 1.6.0`); `afterPack.js` logged `[afterPack] Electron fuses applied`.
+  - 2026-12-16 fix: `signAndEditExecutable` restored to `true` so the exe carries the Arena icon and metadata (`ProductName: PrintSmart Arena`, `CompanyName: Arena`) instead of Electron's stock icon; `winCodeSign-2.6.0` cache pre-seeded at `%LOCALAPPDATA%\electron-builder\Cache\winCodeSign` (no Developer Mode needed). Installer rebuilt and re-staged.
+  - `npm run stage:release`: staged `PrintSmart-Arena-Setup-1.6.0.exe`, `.blockmap`, `latest.yml`, and `release-info.json` into `site/updates/printsmart-arena/`.
+  - `app/package.legacy.json` + `npm run dist:win7`: Windows 7/8 Electron `22.3.27` (`x64` + `ia32` NSIS) config verified structurally (not compiled/run on a Win7 machine).
+- Site build: `print.arenaai.in` landing (with P5 `₹149`–`₹1,199` + `Lifetime Offline` pricing, WhatsApp `+91 7842076378` CTAs, and `by Arena (arenaai.in)` badges/favicons) + trilingual download portal (`EN | हिंदी | తెలుగు`, Stable/Beta switcher, SHA-512 preview, 4 SmartScreen/Defender/Firewall SVG mockups, `#setupVideo` placeholder, `#installChecklist`, P0–P4 releases) + `/desktop/x64/*` rewrites + low-signal `/s/:branchId` resumable upload (`site/s/`). Staged locally, NOT deployed.
+- Shop install-test checklist: `docs/INSTALL-TEST-CHECKLIST.md` (Hinglish/English step-by-step checklist from download & SmartScreen through uninstall data survival & auto-update).
 
 ## Verified manually (dev)
 - App shell navigation, welcome screen, counter layout, settings page, poster preview/print (in-dev run).
 
 ## NOT verified yet — requires real hardware
-- Printer printing (any order): needs real printer on a real shop PC.
-- QR scan from Android + iPhone (needs phone on same Wi-Fi).
-- Paper jam / empty / printer off (expect PrintFailed + Retry).
-- PC restart mid-queue (orders recovered).
-- Internet off + upload via LAN (P3 offline mode).
-- Installer on a fresh shop PC (SmartScreen path).
-- Cloud auth/storage/RLS (P1).
+- Physical printer printing (any order) and dual-printer B/W (`printerBw`) vs Colour (`printerColour`) routing: needs real printers on a real shop PC.
+- Paper jam / out-of-paper / printer off status & recovery on real printer hardware (unit-tested bitmasks/CUPS only; needs real printer to observe `PrintFailed` + Retry end-to-end).
+- QR scan from Android + iPhone (needs phone on same Wi-Fi), plus Live Queue Display (`/display`) on a secondary TV/tablet screen.
+- PC restart mid-queue (real hardware validation of startup `Approved` → `PrintFailed` recovery).
+- Internet off + upload via LAN (real Wi-Fi toggle).
+- Installer on a fresh shop PC (SmartScreen `More info -> Run anyway`, Defender `Allow/Restore`, Firewall `Allow access`), `deleteAppDataOnUninstall: false` uninstall/reinstall data survival, Windows `setLoginItemSettings` auto-start after reboot, and live auto-update from `print.arenaai.in`.
+- Live Supabase `003_p5_licensing.sql` + `004_p7_large_files.sql` migrations, `lease`/`ping`/`create-order` Edge Function deploys, and Cloudflare `site/s/*` redeploy (pending owner confirmation).
+- Honest Cloud storage platform note: Supabase Free plan enforces a 50 MB single-object platform cap and 5 GB/month egress; the app/Edge limit is raised to 100 MB (`004_p7_large_files.sql` + `create-order`) and `site/s/app.js` converts any upstream `413` into the EN/HI/TE Shop Wi-Fi prompt (up to 1 GB local LAN). For >50 MB up to 100 MB over 4G in production, upgrade to Supabase Pro or swap signed upload URLs to Cloudflare R2.
+- Google OAuth real browser login once Client ID/Secret are added in Supabase Dashboard.
+- Recorded 2-minute walkthrough video (portal `#setupVideo` slot is ready for drop-in MP4/YouTube URL).
 
 ## Known limitations (honest)
 - unsigned .exe (SmartScreen warning until code signing)
-- local LAN-only: no cloud sync, no cross-device sharing
-- payment is cash/UPI deep link only; no gateway confirmations, no receipts
-- no multi-printer routing yet (P3)
-- no PDF page-count yet (P2) — customer enters page count manually, counter verifies
-- no legacy Win7 build (modern Win10/11 x64 only)
-- no Telugu UI / voice yet
+- P5 Supabase migration (`003_p5_licensing.sql`), Edge Functions (`lease`, `ping`, `create-order`), and Cloudflare keepalive worker (`infra/keepalive-worker/`) still need live deployment
+- Google OAuth Client ID/Secret still needs to be configured in Supabase Dashboard → Auth → Providers → Google
+- `site/` (including `/s/:branchId` and staged `v1.6.0` release files) still needs to be deployed to `print.arenaai.in` (owner sign-off; Cloudflare R2/object storage optional if hosting large installer binaries separately from static edge limits)
+- payment is WhatsApp activation (`PSA1.*` offline keys + Supabase `--apply`) & counter/UPI deep link/Khata recording; automated Razorpay/Cashfree webhook checkout is deferred until shop volume scales
+- Office files (`.ppt`/`.pptx`/`.doc`/`.docx`) silent print requires MS Office or LibreOffice on the shop PC (otherwise falls back to `PrintFailed` + opens file for manual print)
+- Legacy Win7/8 build (`app/package.legacy.json`, `npm run dist:win7`, Electron 22.3.27 `x64`+`ia32`) config is added, but the legacy binary has NOT been built or tested on real Windows 7 SP1 / 8 hardware
 
 ## Recommended next steps (in order)
-1. Sign .exe (get cert; electron-builder needs Developer Mode/admin on this machine).
-2. Real shop-PC + printer test pass (see docs/TESTING.md).
-3. P1 Supabase schema + shop-owner auth + cloud orders + 24h file auto-delete.
-4. Deploy printsmart.arenaai.in + publish `latest.yml` + `.exe` to the update feed.
-5. P2 upload pro (preview, page-count, duplex), P3 desktop pro, P5 payments, P6 polish.
+1. Apply `supabase/migrations/003_p5_licensing.sql`, set `ED25519_PRIVATE_PKCS8` + `SWEEP_SECRET`, and deploy `lease`, `ping`, and `create-order` Edge Functions (plus `infra/keepalive-worker/` on Cloudflare free plan).
+2. Configure Google OAuth Client ID/Secret in Supabase Dashboard → Auth → Providers → Google.
+3. Deploy `site/` (including staged `updates/printsmart-arena/PrintSmart-Arena-Setup-1.6.0.exe` + `latest.yml`, or host large binaries on R2/CDN) to `print.arenaai.in` (owner sign-off).
+4. Run the fresh shop-PC + dual-printer hardware test pass using `docs/INSTALL-TEST-CHECKLIST.md` and `docs/TESTING.md`.
+5. Optional before wider rollout: acquire a Windows code-signing cert to eliminate SmartScreen warnings, run `npm run dist:win7` + test on Win7 if needed, and drop in the 2-minute setup walkthrough video URL in `site/download.html`.
