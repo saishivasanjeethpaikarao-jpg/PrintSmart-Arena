@@ -1,0 +1,51 @@
+{
+  "appId": "in.arenaai.printsmartarena",
+  "productName": "PrintSmart Arena",
+  "electronVersion": "22.3.27",
+  "directories": {
+    "output": "dist-win7",
+    "buildResources": "assets"
+  },
+  "icon": "assets/icon.png",
+  "files": [
+    "cloud/**",
+    "electron/**",
+    "server/**",
+    "public/**",
+    "shared/**",
+    "assets/**",
+    "server.js",
+    "package.json"
+  ],
+  "asar": true,
+  "afterPack": "electron/afterPack.js",
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64",
+          "ia32"
+        ]
+      }
+    ],
+    "icon": "assets/icon.png",
+    "signAndEditExecutable": false
+  },
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "PrintSmart Arena",
+    "artifactName": "PrintSmart-Arena-Legacy-Setup-${version}.exe",
+    "runAfterFinish": true,
+    "deleteAppDataOnUninstall": false
+  },
+  "publish": [
+    {
+      "provider": "generic",
+      "url": "https://print.arenaai.in/updates/printsmart-arena"
+    }
+  ]
+}

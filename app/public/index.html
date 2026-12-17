@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07060C">
+  <meta name="theme-color" content="#0B0D11">
   <title>PrintSmart Arena — File bhejo, print karwao</title>
+  <link rel="icon" type="image/png" href="/logo.png">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -13,7 +14,11 @@
       <img src="/logo.png" alt="" class="logo-img">
       <div class="brand-text"><b>PrintSmart</b><span>Arena</span></div>
     </div>
-    <button id="langBtn" class="lang">English</button>
+    <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+      <button type="button" class="lang-pill" data-lang="en">EN</button>
+      <button type="button" class="lang-pill on" data-lang="hi">हिंदी</button>
+      <button type="button" class="lang-pill" data-lang="te">తెలుగు</button>
+    </div>
   </header>
 
   <main>
@@ -23,44 +28,65 @@
     </section>
 
     <section id="formCard" class="card">
-      <h2 data-i18n="sendTitle">File bhejo</h2>
+      <div class="card-head">
+        <h2 data-i18n="sendTitle">File bhejo</h2>
+        <button id="voiceGuideBtn" type="button" class="voice-pill" aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span id="voiceGuideLabel" data-i18n="voiceGuide">आवाज़ गाइड</span>
+        </button>
+      </div>
+      <div id="voiceToast" class="voice-toast hidden" role="status" aria-live="polite"></div>
 
-      <label for="customer" data-i18n="yourName">Aapka naam</label>
-      <input id="customer" autocomplete="name" maxlength="60" placeholder="Naam">
+      <div class="bento-fields">
+        <div>
+          <label for="customer" data-i18n="yourName">Aapka naam</label>
+          <input id="customer" autocomplete="name" maxlength="60" placeholder="Naam">
+        </div>
+        <div>
+          <label for="phone" data-i18n="phone">Phone (optional)</label>
+          <input id="phone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Sirf order ke liye">
+        </div>
+      </div>
 
-      <label for="phone" data-i18n="phone">Phone (optional)</label>
-      <input id="phone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Sirf order ke liye">
-
-      <label data-i18n="file">File (PDF / Photo)</label>
+      <label data-i18n="file">Files (PDF / PPT / Word / Photo)</label>
       <label class="filebox" id="fileBox">
-        <input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg">
+        <input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.gif,.ppt,.pptx,.doc,.docx,application/pdf,image/png,image/jpeg,image/webp,image/bmp,image/gif,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
         <svg class="ficon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>
-        <span id="fileLabel">Tap karke file chuno</span>
-        <small data-i18n="fileHint">PDF, JPG, PNG · max 25 MB</small>
+        <span id="fileLabel">Tap karke files chuno (1 ya zyada)</span>
+        <small data-i18n="fileHint">PDF, PPT/PPTX, DOC/DOCX, Photos · Shop Wi-Fi max 1 GB/file</small>
       </label>
 
-      <div class="row">
-        <label for="copies" data-i18n="copies">Copies
-          <input type="number" id="copies" value="1" min="1" max="500" inputmode="numeric">
-        </label>
-        <label for="pages" data-i18n="pages">Pages
-          <input type="number" id="pages" value="1" min="1" max="2000" inputmode="numeric">
-        </label>
-      </div>
-      <p class="hint" data-i18n="pagesHint">PDF me kitne page hain? Pata na ho to 1 rakho — counter par check ho jayega.</p>
+      <div id="fileList" class="cart-list hidden"></div>
+      <p id="officeNote" class="hint hidden" data-i18n="officeNote">Tip: PPT/Word file ko PDF bana kar bhejna sabse best hota hai.</p>
+      <p id="pagesHint" class="hint hidden" data-i18n="pagesHint">PDF/PPT me kitne page hain? Pata na ho to 1 rakho — counter par check ho jayega.</p>
 
-      <label data-i18n="type">Type</label>
-      <div class="seg" id="colourSeg">
-        <button type="button" data-colour="bw" class="on" data-i18n="bw">Black & White</button>
-        <button type="button" data-colour="colour" data-i18n="colour">Colour</button>
+      <div id="finishingBox" class="finishing-box hidden"></div>
+
+      <div class="price-bento">
+        <div class="price-line">
+          <div>
+            <span data-i18n="price">Total Price</span>
+            <small class="hint price-sub" data-i18n="priceHint">Final price counter par confirm hoga.</small>
+          </div>
+          <b id="price">₹0</b>
+        </div>
+        <div id="priceBreakdown" class="price-breakdown hidden"></div>
       </div>
 
-      <div class="price-line">
-        <span data-i18n="price">Price</span>
-        <b id="price">₹2</b>
+      <div id="progressWrap" class="progress-wrap hidden" aria-live="polite">
+        <div class="progress-head">
+          <span id="progressText">Uploading…</span>
+          <b id="progressPct">0%</b>
+        </div>
+        <div class="progress-track"><div id="progressFill" class="progress-fill" style="width:0%"></div></div>
+        <div class="progress-foot">
+          <small id="progressSpeed" class="hint"></small>
+          <div class="progress-actions">
+            <button id="cancelUploadBtn" type="button" class="ghost sm-btn hidden" data-i18n="cancelUpload">Cancel</button>
+            <button id="retryUploadBtn" type="button" class="ghost sm-btn hidden" data-i18n="retry">Retry</button>
+          </div>
+        </div>
       </div>
-      <p class="hint" data-i18n="priceHint">Final price counter par confirm hoga.</p>
-
       <button id="sendBtn" class="send" data-i18n="send">Send to shop →</button>
       <p id="msg" class="msg" role="alert"></p>
 
@@ -68,13 +94,31 @@
     </section>
 
     <section id="statusCard" class="card hidden">
-      <div class="token" id="tokenNo">#001</div>
+      <div class="token-ticket">
+        <span class="token-kicker" data-i18n="token">Token</span>
+        <div class="token" id="tokenNo">#001</div>
+      </div>
       <h2 id="statusTitle">Order bhej diya</h2>
       <p id="statusText"></p>
+      <div id="statusSteps" class="status-steps" aria-hidden="true">
+        <span class="step" data-step="1" data-i18n="stepSent">Sent</span>
+        <span class="step-line"></span>
+        <span class="step" data-step="2" data-i18n="stepPrinting">Printing</span>
+        <span class="step-line"></span>
+        <span class="step" data-step="3" data-i18n="stepReady">Ready</span>
+      </div>
       <div class="bill" id="billLine"></div>
-      <a id="upiPay" class="upi hidden" href="#">📲 UPI se paisa bhejo</a>
+      <a id="upiPay" class="upi hidden" href="#">UPI se paisa bhejo</a>
       <div class="status-row"><span id="statusBadge" class="badge">Pending</span><b id="statusPrice">₹2</b></div>
-      <button id="newOrder" class="ghost" data-i18n="newOrder">Naya order</button>
+      <div class="status-actions">
+        <button id="speakTokenBtn" type="button" class="voice-pill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span data-i18n="voiceSpeakToken">Token suno</span>
+        </button>
+        <a id="trackLink" class="ghost link-btn" href="/status.html" data-i18n="trackOrder">Live Status</a>
+        <button id="newOrder" class="ghost" data-i18n="newOrder">Naya order</button>
+      </div>
+      <div id="statusVoiceToast" class="voice-toast hidden" role="status" aria-live="polite"></div>
     </section>
   </main>
 

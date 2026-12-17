@@ -3,60 +3,77 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PrintSmart Arena Desktop — Download</title>
+  <title>PrintSmart Arena Desktop v1.6.0 — Download</title>
+  <link rel="icon" type="image/png" href="/logo.png">
   <link rel="stylesheet" href="/style.css">
   <style>
     .dl { max-width: 780px; margin: auto; padding: 24px 16px 40px; }
     .dl h1 { font-size: clamp(28px, 6vw, 44px); margin: 8px 0; }
     .dl .card { margin: 16px 0; }
-    .dl ol { font-size: 16px; line-height: 1.9; }
+    .dl ol, .dl ul { font-size: 15.5px; line-height: 1.8; padding-left: 20px; }
     .dlbtn {
-      display: inline-block; background: linear-gradient(135deg, #7E03FC, #5314E7); color: #fff;
-      font-size: 18px; font-weight: 800; padding: 15px 26px; border-radius: 14px; text-decoration: none;
-      box-shadow: 0 8px 24px #7E03FC55;
+      display: inline-block; background: linear-gradient(135deg, #4F46E5, #7E03FC); color: #fff;
+      font-size: 17px; font-weight: 800; padding: 14px 24px; border-radius: 12px; text-decoration: none;
+      box-shadow: 0 8px 24px #4F46E544;
     }
-    .meta { color: #9a90c9; font-size: 14px; }
+    .meta { color: #949BA8; font-size: 14px; }
     .badge { background: #16a34a; color: #fff; border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 700; }
-    .badge.off { background: #555; }
+    .badge.off { background: #252A36; color: #F1F3F7; border: 1px solid #384152; }
+    .tip-box { background: #0E1117; border: 1px solid #F59E0B66; border-radius: 10px; padding: 12px 14px; font-size: 14px; margin-top: 12px; }
   </style>
 </head>
 <body>
   <header class="top">
     <div class="brand">
-      <img src="/logo.png" alt="" class="logo-img">
+      <img src="/logo.png" alt="PrintSmart Arena logo" class="logo-img">
       <div class="brand-text"><b>PrintSmart</b><span>Arena</span></div>
     </div>
   </header>
   <div class="dl">
-    <p><span class="badge off">Official site: printsmart.arenaai.in</span> <span class="meta">by Arena</span></p>
+    <p><span class="badge">v1.6.0</span> <span class="badge off">Official site: print.arenaai.in</span> <span class="meta">by Arena</span></p>
     <h1>PrintSmart Arena Desktop</h1>
-    <p style="font-size:17px">Xerox/print shop software: customer QR scan karke file bhejta hai, order aapke PC par sound ke saath aata hai, Approve dabao — print ready. No WhatsApp hunting, no pen drives.</p>
+    <p style="font-size:17px">Xerox/print shop software: customer QR scan karke file bhejta hai, PDF pages auto-count hote hain, order sound ke saath PC par aata hai — Approve dabao aur print ready. No WhatsApp hunting, no pen drives.</p>
 
     <div class="card">
-      <h2>Windows 10 / 11 — 64-bit</h2>
-      <p class="meta">Electron desktop app · auto-update ready · Hindi/English</p>
-      <p><a class="dlbtn" href="https://printsmart.arenaai.in" rel="noreferrer">⬇ Download from printsmart.arenaai.in</a></p>
-      <p class="meta">Installer printsmart.arenaai.in par milega. Download page par SmartScreen help aur setup guide bhi hai.</p>
+      <h2>Windows 10 / 11 — 64-bit (v1.6.0)</h2>
+      <p class="meta">Electron desktop app · Auto-update (Stable / Beta) · EN / हिंदी / తెలుగు</p>
+      <p><a class="dlbtn" href="https://print.arenaai.in/download.html" rel="noreferrer">Download from print.arenaai.in</a></p>
+      <p class="meta">Latest installer, SHA-512 verification aur step-by-step setup video/guide <a href="https://print.arenaai.in/download.html" rel="noreferrer">print.arenaai.in/download.html</a> par milega.</p>
+      <div class="tip-box">
+        <b>SmartScreen Quick Tip:</b> Installer abhi unsigned hai. Agar Windows blue box dikhaye ("Windows protected your PC"), to <b>More info</b> → <b>Run anyway</b> dabao. Antivirus block kare to <b>Allow / Restore</b> chuno.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>v1.6.0 Highlights (P0–P6)</h2>
+      <ul>
+        <li><b>P6 Auto-Update UX &amp; Arena Brand:</b> Non-blocking update recommendation pill/card (<span class="mono">Restart &amp; Update Now</span> / <span class="mono">Later</span>), trilingual <span class="mono">/display</span> board, Arena (<span class="mono">arenaai.in</span>) poster/favicon marks, 1366×768 shop-PC polish, and Legacy Win7 config.</li>
+        <li><b>P5 Plan &amp; Activation Studio:</b> Offline-first Ed25519 <span class="mono">PSA1.*</span> keys, 48h starter grace, WhatsApp plans (₹149/1M to ₹1,199/1Y + Lifetime Offline), aur anti-tamper Electron fuses.</li>
+        <li><b>Gen-Z QR Poster Studio:</b> 9 poster templates (Neon, Brutal, Campus, Hologram), custom QR eyes &amp; center badge.</li>
+        <li><b>P2 PDF Auto-Count:</b> Client-side PDF.js page count, multi-file cart, N-up &amp; double-sided pricing.</li>
+        <li><b>P3 Khata &amp; Multi-Printer:</b> Customer credit ledger, Exam Rush Mode, live <span class="mono">/display</span> token board, aur alag B/W + Colour printer routing.</li>
+        <li><b>Data-Safe Updates:</b> Reinstall/uninstall par shop settings, orders aur Khata safe rehte hain.</li>
+      </ul>
     </div>
 
     <div class="card">
       <h2>Setup — 3 steps</h2>
       <ol>
-        <li>Download aur install karo (Windows 10/11 64-bit).</li>
-        <li>Shop name, rates aur printer select karo — 2 minute wizard.</li>
-        <li>QR poster print karke counter par lagao. Done!</li>
+        <li>Download aur install karo (SmartScreen par <b>More info → Run anyway</b>).</li>
+        <li>Shop name, B/W-Colour rates aur B/W + Colour printers select karo — 2-minute wizard + Test Print.</li>
+        <li>Gen-Z QR poster print karke counter par lagao. Done!</li>
       </ol>
     </div>
 
     <div class="card">
       <h2>Har din</h2>
       <ol>
-        <li>Customer QR scan → file upload (PDF/photo).</li>
-        <li>Order PC par 🔔 sound ke saath — token number ke saath.</li>
-        <li>Paisa lo → <b>Approve = Print</b> dabao.</li>
+        <li>Customer QR scan → file upload (PDF / Office / Photo).</li>
+        <li>Order PC par sound ke saath — token number &amp; Exam Rush priority ke saath.</li>
+        <li>Cash / UPI / Khata mark karo → <b>Approve = Print</b> dabao.</li>
       </ol>
     </div>
   </div>
-  <footer>PrintSmart Arena · Original Arena product · Payment at counter</footer>
+  <footer>PrintSmart Arena v1.6.0 · Original Arena product · Payment at counter</footer>
 </body>
 </html>

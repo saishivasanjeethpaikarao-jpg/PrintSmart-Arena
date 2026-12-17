@@ -58,12 +58,28 @@ function randomToken(bytes = 16) {
   return crypto.randomBytes(bytes).toString('hex');
 }
 
-/** Magic-byte check so a renamed .exe cannot pass as an image/PDF. */
+/** Magic-byte check so a renamed .exe or archive cannot pass as a printable document/image. */
 function sniffFileType(buf) {
   if (!buf || buf.length < 8) return null;
   if (buf.subarray(0, 5).toString('latin1') === '%PDF-') return 'pdf';
   if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  if (buf.length >= 12 && buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return 'webp';
+  if (buf[0] === 0x42 && buf[1] === 0x4d) return 'bmp';
+  if (buf.subarray(0, 6).toString('latin1') === 'GIF87a' || buf.subarray(0, 6).toString('latin1') === 'GIF89a') return 'gif';
+  if (buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04) {
+    if (buf.includes('[Content_Types].xml')) {
+      if (buf.includes('ppt/')) return 'pptx';
+      if (buf.includes('word/')) return 'docx';
+    }
+    return null;
+  }
+  if (
+    buf[0] === 0xd0 && buf[1] === 0xcf && buf[2] === 0x11 && buf[3] === 0xe0 &&
+    buf[4] === 0xa1 && buf[5] === 0xb1 && buf[6] === 0x1a && buf[7] === 0xe1
+  ) {
+    return 'ole2';
+  }
   return null;
 }
 
@@ -73,7 +89,18 @@ function extMatchesType(ext, type) {
   if (type === 'pdf') return e === '.pdf';
   if (type === 'png') return e === '.png';
   if (type === 'jpg') return e === '.jpg' || e === '.jpeg';
+  if (type === 'webp') return e === '.webp';
+  if (type === 'bmp') return e === '.bmp';
+  if (type === 'gif') return e === '.gif';
+  if (type === 'pptx') return e === '.pptx';
+  if (type === 'docx') return e === '.docx';
+  if (type === 'ole2') return e === '.ppt' || e === '.doc';
   return false;
 }
 
-module.exports = { RateLimiter, safeResolve, safeEqual, randomToken, sniffFileType, extMatchesType };
+function isValidUpiId(value) {
+  const v = String(value ?? '').trim();
+  return /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9]{2,64}$/.test(v);
+}
+
+module.exports = { RateLimiter, safeResolve, safeEqual, randomToken, sniffFileType, extMatchesType, isValidUpiId };

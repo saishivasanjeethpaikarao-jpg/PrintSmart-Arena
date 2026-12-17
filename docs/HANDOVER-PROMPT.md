@@ -1,87 +1,68 @@
-# PrintSmart Arena — Antigravity Handover Prompt (paste entire block below)
+# PrintSmart Arena - Handover Prompt (17 Dec 2026)
 
-Below is the complete, self-contained prompt for handing this project to an AI coding tool (Antigravity, OpenCode, Cursor, etc.). Paste the block into the tool's session together with the repo folder. Replace `[PATH]` with the actual folder path if the machine differs.
+You are continuing **PrintSmart Arena** - a real, sellable Windows desktop app for non-technical print/Xerox shops in India. Owner: Shiv.
 
----
+**Working folder:** `D:\Kaveri Files\Desktop\PrintSMART-ARENA` (repo root; app in `app/`, website in `site/`, docs in `docs/`).
+**Repo:** https://github.com/saishivasanjeethpaikarao-jpg/PrintSmart-Arena (branch `master`, public). **Push only with Shiv's explicit YES.**
 
-```text
-You are continuing PrintSmart Arena — a real, sellable Windows desktop app for non-technical print/Xerox shops (India first).
+## Read first (in this order)
 
-WORKING FOLDER: [PATH]  (this is the repo root; the app lives in `app/`, the website in `site/`, project docs in `docs/`).
-REPO: https://github.com/saishivasanjeethpaikarao-jpg/PrintSmart-Arena (branch: master — push only with the owner's explicit YES)
+1. `docs/CURRENT-STATE.md` - what is built/verified/pending (source of truth for status).
+2. `docs/FEATURE-TODO.md` - every feature from the 3 owner docs + website audit, with build order and status.
+3. `docs/STARTUP-EXPERIENCE-PLAN.md` - the next big build: boot sequence (splash -> language -> mode/login -> animated device-connect graph -> ready), plus Windows matrix.
+4. `docs/CONTEXT.md` - master context (product, rules, architecture).
+5. `docs/DECISIONS.md` - decision log.
+6. `docs/TECHNICAL-PLAN.md` - phases P0-P7.
+7. `docs/DEPLOY-REVIEW.md` - exact Supabase deploy commands (pending owner YES).
+8. `docs/HOSTING-PLAN.md` - where the 101 MB installer goes (GitHub Release vs R2).
+9. `docs/INSTALL-TEST-CHECKLIST.md` - real-hardware test gate + results table.
+10. `supabase/README.md` - backend setup.
 
-FIRST READ, IN ORDER:
-1. docs/CONTEXT.md         — the master handoff document (this is your "START HERE")
-2. docs/PROJECT.md         — mission, goals, users, what we solve
-3. docs/TECHNICAL-PLAN.md  — phases P0–P6, architecture, data model, security
-4. docs/DECISIONS.md       — decision log (Arena identity, printsmart.arenaai.in, Vault palette, FamPay UPI for now + later gateway, 30-day trial, PIN lock, data retention, Parul University target)
-5. docs/CURRENT-STATE.md   — what's built, verified, what's pending
-6. Arena-Print-Antigravity-Plan.md — the original plan (reference)
-7. docs/TESTING.md         — automated + manual checklist
-8. app/README.md           — run/test/build, limits
+## Product in one sentence
 
-THE PRODUCT IN ONE SENTENCE:
-Customer scans the shop QR on the counter → uploads PDF/photo from phone (no install, no account) → sees exact price + token number → order pops on the shop PC (sound + notification + queue, one ACTIVE JOB at a time) → shop collects cash at the counter → presses Approve = Print → silent print to the selected printer. Demo/promotion: Hindi/English reels.
+Customer scans the shop QR -> uploads PDF/photo from the phone -> exact price + token -> order pops on the shop PC -> shop collects money -> big **Approve = Print** -> silent print.
 
-CORE NON-NEGOTIABLE RULES:
-- Never copy code/branding/assets from SmartPrinter (smartprinter.in) — learn from their public feature set only.
-- Payment collection always happens at the counter (counter-pay first, prepay optional). UPI is optional and only via the shop's FamPay/UPI ID; UPI stream does NOT replace counter collection.
-- Never block printing for network/auth failure. Never lose an order — print failure becomes PrintFailed with Retry.
-- Files auto-delete after print/reject (1h after done, 24h stale). Never keep customer files forever.
-- Non-technical shop owners — big buttons, plain Hinglish words, no settings maze. All errors in plain words.
-- Internet may be off — core flow must work on shop Wi-Fi.
-- 30-day free trial; after expiry, new uploads are gated (402) but queued prints still run.
+## Current state (17 Dec 2026, verified)
 
-CURRENT STATE (P0 + hardening DONE; see docs/CURRENT-STATE.md):
-- Electron 33 desktop app: shell (Counter / History / Settings / Help / Plan), welcome screen, 3-step wizard (details → printer + test print → QR poster), PIN lock (shop chooses PIN or password), Vault themes + dark/light, tray, auto-start (packaged), auto-update wiring.
-- Hardened local Node server embedded in the Electron main process: per-install shop token (x-shop-token), per-order tokens, 25 MB cap + magic-byte checks, CSP, atomic persistence + rollback, file TTL sweep, daily token numbers, rate limits (10/min, 60/hour).
-- Customer page (Hinglish, mobile-first): exact bill, token, status tracking, UPI deep link.
-- Offline LAN mode works (no cloud).
-- Windows installer: app/dist/PrintSmart-Arena-Setup-1.0.0.exe + latest.yml (unsigned).
-- Site build (landing + download + setup + releases on printsmart.arenaai.in). Not deployed.
-- Verified: 25/25 server checks + Electron self-test (navigation, QR, poster, settings round-trip).
+- App **v1.6.0**, Electron 33, renderer `app/electron/renderer/` (workbench UI, EN/HI/TE).
+- `npm test` -> **84/84 checks** (`test/smoke.js` + `p1`-`p6` + `large-files.js`). `npm run test:ui` -> `SELFTEST OK` + `1366x768 AUDIT_SCREENS_OK overflows:[]`.
+- Installer: `app/dist/PrintSmart-Arena-Setup-1.6.0.exe` (Arena icon + metadata), staged in `site/updates/printsmart-arena/`. **Site not deployed from this repo state.**
+- Supabase project `mehvmxjpwxhechmcqixu`: migrations 001-003 live; **004 pending**; Edge Functions `lease`/`ping`/`create-order` redeploy pending. Google OAuth already enabled (owner-confirmed; do not redo).
+- Domain: **print.arenaai.in** (brand arenaai.in) - not arenaai.in alone, and not printsmart.arenaai.in.
+- Built on 16 Dec (LAN side): ID card duplex studio, mixed B/W+Colour splitter, passport/stamp photo grid, finishing add-ons, bulk pricing tiers, dual QR poster, printer preflight guard, single-instance lock, Arena violet palette, full emoji->SVG cleanup.
 
-KNOWN LIMITS (do NOT fake):
-- No real printer/phone/payment/firewall/hot-crash tests done yet (needs real shop PC hardware).
-- Signed .exe not built (needs real cert; SmartScreen warning is expected until then).
-- Cloud auth/storage/RLS (Supabase) NOT started — that's P1.
-- PDF auto page-count NOT done (P2) — customer enters page count manually.
-- Multi-printer routing, Telugu UI, dark/light full coverage, exam-rush, khata book, display screen: all P3.
-- Telugu voice, reports, legacy Win7 build, queue display screen: P6.
-- No bank account yet — FamPay UPI for receiving payments now; Cashfree/Razorpay + bank account needed for subscription revenue later.
+## Next priorities
 
-REPO LAYOUT (canonical, obey it):
-  docs/                          CONTEXT.md / PROJECT.md / TECHNICAL-PLAN.md / DECISIONS.md / CURRENT-STATE.md / SETUP-GUIDE.md / TESTING.md / HANDOVER-PROMPT.md (this file)
-  app/                           THE APP (source of truth)
-  app/electron/                  main.js (app shell, IPC, tray), preload.js (bridge), print.js (verified download + silent print + fallback), poster.js (QR poster template used by preview AND print), renderer/ (index.html, app.js, style.css)
-  app/server/                    local server: index.js (routes), store.js (atomic JSON persistence), multipart.js, pricing.js, security.js
-  app/shared/constants.js        limits, statuses, trial days, themes
-  app/public/                    customer upload page + download page (HTML/CSS/JS, CSP)
-  app/test/smoke.js              integration suite (npm test)
-  app/assets/                    icon.png, tray.png, branding board
-  site/                          printsmart.arenaai.in static site (index, download, style, app.js, assets)
-  smartprinter-arena/            original reference prototype — DO NOT COPY CODE INTO THE APP
-  Arena-Print-Antigravity-Plan.md original plan (reference only)
+1. **M1 startup experience** (see STARTUP-EXPERIENCE-PLAN.md): splash/boot overlay, language step, then the device-connect graph.
+2. **Owner web dashboard (PWA)** at `print.arenaai.in/owner` - phone approval, Khata, reports. Web only; NO APK/iOS (owner: no spend).
+3. **Multi-counter smart dispatch** - one QR, route to the free PC/printer using cached heartbeats; owner-named counters; customer sees where the order went; one-approve lock.
+4. Remaining todo: reconciliation, WhatsApp bill/reorder, marketing kit, token TV options, more languages, owner/staff users, peak-hours analytics.
+5. Deploy (owner YES): Supabase 004 + functions, site + installer hosting.
 
-HOW TO WORK (required):
-1. Work phase by phase, exactly as in docs/CONTEXT.md §6. Do NOT jump ahead (e.g. don't start Supabase before P1 decisions are confirmed).
-2. After each change: run `npm test` (must stay green), run `npm run test:ui` if touched renderer/main, rebuild installer if packaging changed, update docs (this file's content stays accurate).
-3. Report honestly: what you changed, how you tested, what you could NOT test. Never claim a feature works if you didn't see it.
-4. Never delete or rename things without reason. Never commit uploads/, data/, or real tokens. Never push to GitHub without the owner's explicit YES.
-5. Before the PAID phase (P5) and the first shop install: real hardware test pass required (see docs/TESTING.md).
-6. Design changes: keep the Workbench layout (queue left, active job right, status bar), Vault palette themes, big buttons, plain Hinglish, no emoji, no AI glow, 8-pt spacing grid, tabular numbers. The shop customises theme/dark/light/name/rates/UPI.
+## Rules (non-negotiable)
 
-WHAT TO DO NEXT (priority order):
-1. Real-hardware test pass on a shop PC (printer, QR scan from Android+iPhone, jam, restart, firewall) — docs/TESTING.md.
-2. P1 cloud + auth (Supabase schema: shops/branches/printers/orders/subscriptions + RLS; shop-owner login; global branch QR link /s/:branchId; signed storage + 24h auto-delete; two-shop isolation test).
-3. Deploy printsmart.arenaai.in + publish latest.yml + .exe to the update feed (owner signs off).
-4. P2 upload pro (preview, auto page-count, duplex, pages-per-sheet).
-5. P3 desktop pro (multi-printer, printer status, offline LAN, Telugu, WhatsApp alert, exam-rush, khata).
-6. P4 packaging (signed .exe, Hinglish SmartScreen screenshots, setup guide video).
-7. P5 payments + subscription (Razorpay/Cashfree, subscription + wallet, gating with grace period, plain-language expiry).
-8. P6 polish (Telugu, reports, display screen, legacy build).
+- Never copy code/branding from SmartPrinter (`smartprinter-arena/` is reference only - do not edit or copy).
+- Payment is always collected at the counter first; UPI (shop's own ID / FamPay) is optional and never replaces counter collection.
+- Never block printing on network/login failure; never lose an order (PrintFailed + Retry, file kept).
+- Customer files auto-delete (1h after done, 24h stale). ID/photo images are cleared immediately after print and never go to the cloud.
+- Never push to GitHub, deploy to any host, or spend money without Shiv's explicit YES in writing.
+- Never change pricing (Rs.149/399/699/1,199 + Lifetime Offline) or the domain without Shiv.
+- Report honestly what was tested and what was NOT. Real hardware tests can only be done by Shiv.
 
-When you change behaviour, update: docs/CONTEXT.md (date + section), docs/CURRENT-STATE.md, docs/TESTS (count of checks), app/README.md, app/package.json (version), and Arena-Print-Antigravity-Plan.md status column.
+## How to work
 
-STOP AND ASK the owner before: deploying to any production site/host, pushing to GitHub, spending money (signer cert, domain, hosting, payment account), or deleting anything. Do not invent a payment account, app store, or hosting — Shiv owns those.
-```
+After every change: `node --check` the touched JS, then `npm test` (must stay green), and `npm run test:ui` if renderer/main changed. After every build: audit for bugs, fix, re-test, then `npm run dist:win` + `npm run stage:release`. Update `docs/CURRENT-STATE.md` and `docs/FEATURE-TODO.md` when behaviour changes.
+
+## Technical gotchas learned
+
+- `app/test/p6.js` asserts the EXACT number of `T.en` keys in `renderer/app.js` (currently **484**). Adding i18n keys means updating that number.
+- Renderer CSP is `img-src 'self' data:` - **no blob: URLs**. Read picked files as data URLs (`FileReader`), never `URL.createObjectURL`.
+- The PowerShell `shell` tool chokes on inline `node -e "..."` with regex/quotes - write a temp `.cjs` file and run `node file.cjs` instead.
+- Files mix CRLF/LF; handle line endings explicitly when scripting edits.
+- `site/s/vendor/pdf.min.mjs` must be deployed with the site or every PDF shows "corrupt" (the SPA fallback returns HTML with 200).
+- The site is currently deployed and can be ahead of/behind this repo - verify at print.arenaai.in before claiming.
+- Prereq for testing the exe: Windows SmartScreen -> More info -> Run anyway (unsigned); code-signing cert not purchased.
+
+## Owner's style
+
+Shiv writes short Hinglish messages and often sends docs/screenshots. Act on the attached docs, keep answers in simple English/Hinglish, and always confirm before destructive or public actions.

@@ -3,15 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PrintSmart Arena — QR upload, Approve = Print | printsmart.arenaai.in</title>
-  <meta name="description" content="Xerox/print shop software: customer QR scan karke file bhejta hai, order PC par aata hai, Approve dabao aur print. No WhatsApp file hunting.">
-  <meta name="theme-color" content="#07060C">
+  <title>PrintSmart Arena — QR upload, Approve = Print | print.arenaai.in</title>
+  <meta name="description" content="Xerox/print shop software: customer QR scan karke file bhejta hai, order PC par aata hai, Approve dabao aur print. Gen-Z QR Studio, Khata, Exam Rush Mode aur Dual Printer routing.">
+  <meta name="theme-color" content="#0B0D11">
+  <link rel="icon" type="image/png" href="assets/logo.png">
   <link rel="stylesheet" href="style.css">
+  <style>
+    .pricing-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+    .price-card { display: flex; flex-direction: column; }
+    .price-card.featured { border-color: var(--accent); background: linear-gradient(180deg, #4F46E518 0%, var(--panel) 55%); }
+    .price-card .tag.best { color: var(--accent); border-color: #818CF866; background: #4F46E520; }
+    .price-mrp { font-size: 16px; color: var(--muted); text-decoration: line-through; font-weight: 600; margin-right: 6px; }
+    .price-save { display: inline-block; margin-top: 4px; font-size: 12.5px; font-weight: 800; color: var(--ok-text); }
+    .price-card .btn { margin-top: auto; padding-top: 11px; padding-bottom: 11px; }
+    .price-card ul { margin: 14px 0 18px; }
+    .lifetime-card {
+      margin-top: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+    }
+    .lifetime-card h3 { margin: 6px 0 4px; font-size: 19px; }
+    .wa-help-row { margin-top: 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    @media (max-width: 960px) { .pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 580px) { .pricing-grid { grid-template-columns: 1fr; } }
+  </style>
 </head>
 <body>
   <header class="site">
     <div class="wrap nav">
-      <a class="brand" href="index.html"><img src="assets/logo.png" alt=""><b>PrintSmart</b><span>Arena</span></a>
+      <div class="brand-group">
+        <a class="brand" href="index.html"><img src="assets/logo.png" alt="PrintSmart Arena logo"><b>PrintSmart</b><span>Arena</span></a>
+        <a class="arena-badge-link" href="https://arenaai.in" target="_blank" rel="noopener" title="Arena — arenaai.in">
+          <img src="assets/logo.png" alt="Arena">
+          <span>by Arena (arenaai.in)</span>
+        </a>
+      </div>
       <div class="nav-links">
         <a href="#how">Kaise chalta hai</a>
         <a href="#features">Features</a>
@@ -26,11 +51,11 @@
   <main>
     <div class="wrap hero">
       <div>
-        <span class="kicker">● Made in India · Hindi / English</span>
+        <span class="kicker">● Made in India · EN / हिंदी / తెలుగు · v1.4.0</span>
         <h1>Customer QR scan kare. <em>Approve dabao.</em> Print ho jaye.</h1>
-        <p class="lede">PrintSmart Arena aapke Xerox/print shop ke liye Windows software hai. Customer phone se file bhejta hai, order aapke PC par sound ke saath aata hai, paisa lo aur ek bada <b>Approve = Print</b> button dabao. WhatsApp par file dhoondhna band.</p>
+        <p class="lede">PrintSmart Arena aapke Xerox/print shop ke liye Windows software hai. Customer phone se file bhejta hai, PDF pages auto-count hote hain, order sound ke saath PC par aata hai — paisa lo aur ek bada <b>Approve = Print</b> dabao.</p>
         <div class="hero-cta">
-          <a class="btn" href="download.html">⬇ Windows ke liye download</a>
+          <a class="btn" href="download.html">Windows ke liye download</a>
           <a class="btn ghost" href="#how">Pehle dekho kaise chalta hai</a>
         </div>
         <div class="trust"><span>30 din free trial</span><span>Counter payment first</span><span>File auto-delete</span></div>
@@ -43,7 +68,7 @@
             <div class="row-card"><div><span class="tok">#014</span> Ramesh Kumar<small>notes.pdf · 2 × 6 = 12 pages · B/W</small></div><b class="amt">₹24</b></div>
             <div class="row-card"><div><span class="tok">#015</span> Priya Sharma<small>aadhaar.jpg · 1 page · Colour</small></div><b class="amt">₹10</b></div>
             <div class="row-card"><div><span class="tok">#016</span> Walk-in<small>assignment.pdf · 1 × 12 pages · B/W</small></div><b class="amt">₹24</b></div>
-            <div class="approve">✅ Approve = Print</div>
+            <div class="approve">Approve = Print</div>
           </div>
         </div>
         <div class="phone">
@@ -59,12 +84,12 @@
         <div class="section-head">
           <span class="eyebrow">3 steps</span>
           <h2>Shop setup 2 minute mein.</h2>
-          <p>Koi settings maze nahi. Big buttons, plain words, Hinglish.</p>
+          <p>Koi settings maze nahi. Big buttons, plain words, EN / हिंदी / తెలుగు.</p>
         </div>
         <div class="steps3">
           <div class="step"><div class="n">1</div><h3>Install + shop details</h3><p>.exe install karo, shop name aur rate dalo (B/W aur Colour per page). Theme bhi chuno.</p></div>
-          <div class="step"><div class="n">2</div><h3>Printer + test print</h3><p>Printer auto-detect hoga. Test page print karke confirm karo ki sahi printer chal raha hai.</p></div>
-          <div class="step"><div class="n">3</div><h3>QR poster print</h3><p>QR poster counter par lagao. Customer scan karega, file bhejega, order aapke PC par aayega.</p></div>
+          <div class="step"><div class="n">2</div><h3>Dual printers + test print</h3><p>B/W aur Colour printer chuno. Test page print karke confirm karo ki dono printer ready hain.</p></div>
+          <div class="step"><div class="n">3</div><h3>Gen-Z QR poster print</h3><p>Neon/Brutal/Campus template chuno aur QR poster counter par lagao. Customer scan karke order bhejega.</p></div>
         </div>
       </div>
     </section>
@@ -72,51 +97,97 @@
     <section class="block" id="features">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow">Features</span>
+          <span class="eyebrow">Features (P0–P4 Live)</span>
           <h2>Shop ke liye banaya, developer ke liye nahi.</h2>
-          <p>Jo kaam aata hai roz, jo confusion khatam karta hai.</p>
+          <p>Jo kaam aata hai roz, jo counter ki bheed aur confusion khatam karta hai.</p>
         </div>
         <div class="features">
-          <div class="feat"><div class="ico">📱</div><h3>QR upload, no app for customer</h3><p>Customer sirf phone browser se PDF/photo bhejta hai. Koi login nahi.</p></div>
-          <div class="feat"><div class="ico">🔢</div><h3>Token number</h3><p>Har order ka daily token (#001, #002…). Customer phone par bhi wahi token — paper match karna easy.</p></div>
-          <div class="feat"><div class="ico">✅</div><h3>Approve = Print</h3><p>Ek bada green button. Paisa lo, dabao, print. Reject bhi ek tap.</p></div>
-          <div class="feat"><div class="ico">🔔</div><h3>Sound + notification</h3><p>Naya order aate hi ek hi awaaz, ek notification — 20 popup spam nahi.</p></div>
-          <div class="feat"><div class="ico">🖨</div><h3>Printer select + test</h3><p>Windows printer list, default printer, test print. B/W aur colour alag printer bhi P2 mein.</p></div>
-          <div class="feat"><div class="ico">💾</div><h3>Order kabhi nahi khota</h3><p>Print fail ho to order <b>PrintFailed</b> hota hai Retry ke saath. App restart par bhi orders saved.</p></div>
-          <div class="feat"><div class="ico">₹</div><h3>Aapke rate, transparent</h3><p>Jo rate aap daloge, wahi customer ko dikhega. Surprise ink pricing nahi.</p></div>
-          <div class="feat"><div class="ico">🔒</div><h3>Privacy</h3><p>Print ke baad file auto-delete. Customer ka number kisi ko nahi dikhega.</p></div>
-          <div class="feat"><div class="ico">📶</div><h3>Offline / LAN mode <span class="star">aanewala</span></h3><p>Internet down ho tab bhi shop Wi-Fi par upload. Queue retry. P3 phase.</p></div>
-          <div class="feat"><div class="ico">📚</div><h3>Khata + exam-rush <span class="star">aanewala</span></h3><p>Regular customer ka credit book, exam season mein priority queue. P3 phase.</p></div>
-          <div class="feat"><div class="ico">🗣</div><h3>Hindi + Telugu + voice <span class="star">aanewala</span></h3><p>Hindi abhi, Telugu aur voice-guided upload P3 mein.</p></div>
-          <div class="feat"><div class="ico">🔁</div><h3>Auto-update</h3><p>Naya version silently download, restart par install. Shop ko kuch nahi karna.</p></div>
+          <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div><h3>QR upload + PDF auto-count <span class="star">Live</span></h3><p>Customer browser se multi-file PDF/photo bhejta hai. Pages, range, N-up aur rate turant calculate hota hai.</p></div>
+          <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><path d="M3 14h7v7H3z"/></svg></div><h3>Gen-Z QR Poster Studio <span class="star">P3 Live</span></h3><p>9 poster themes (Neon, Brutal, Campus, Hologram), custom QR eyes &amp; center badge, aur 1-click A4/A5 print.</p></div>
+          <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><h3>Approve = Print</h3><p>Ek bada green button. Cash, UPI ya Khata mark karo, dabao aur print. Print fail par Retry ready.</p></div>
+          <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><h3>Exam Rush Mode <span class="star">P3 Live</span></h3><p>Peak exam rush mein chhote print jobs upar aate hain + 1-key keyboard shortcuts (<span class="mono">Enter / K / R / W</span>).</p></div>
+          <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></div><h3>Dual B/W + Colour Routing <span class="star">P3 Live</span></h3><p>B/W jobs B/W printer par aur Colour jobs Colour printer par auto-route hote hain — per-job override ke saath.</p></div>
+          <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><h3>Live /display Board <span class="star">P3 Live</span></h3><p>Shop ke monitor/TV par live token board (<span class="mono">/display</span>) — bina kisi customer filename ya phone leak ke.</p></div>
+          <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><h3>Khata Credit Book <span class="star">P3 Live</span></h3><p>Regular college students aur coaching accounts ka udhar hisab, Collect ₹ aur 1-tap WhatsApp reminder.</p></div>
+          <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>EN / हिंदी / తెలుగు + Voice <span class="star">P3 Live</span></h3><p>Counter, customer page aur voice token announcer teenon bhashaon mein — bina setup hassle ke.</p></div>
+          <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></div><h3>LAN + Cloud Sync <span class="star">P1 Live</span></h3><p>Shop Wi-Fi par bina internet upload chalta hai, aur Cloud QR (<span class="mono">/s/</span>) se mobile data par bhi orders auto-sync.</p></div>
+          <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></div><h3>Safe Data &amp; CSV Reports</h3><p>Daily/monthly earnings reports, CSV export aur AppData safe uninstall — reinstall par bhi shop data safe.</p></div>
+          <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><h3>Privacy First</h3><p>Print ke baad file auto-delete. Customer ka naam/number <span class="mono">/display</span> par kabhi expose nahi hota.</p></div>
+          <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></div><h3>Auto-update (Stable / Beta) <span class="star">P4</span></h3><p>Naya version silently download, restart par install. Shop ko kuch manually install nahi karna.</p></div>
         </div>
       </div>
     </section>
 
     <section class="block" id="pricing">
-      <div class="wrap split">
-        <div>
-          <span class="eyebrow">Pricing</span>
-          <h2 style="font-size:clamp(26px,3.4vw,38px);letter-spacing:-.02em;margin:6px 0 10px">Pehle 30 din free. Phir chhota monthly plan.</h2>
-          <p class="note">Har page ka print charge aap khud rakhte ho — woh aapki kamai hai. PrintSmart Arena ka plan alag hai. Introductory price, badal sakta hai.</p>
-          <ul class="check-list">
-            <li>Unlimited orders, unlimited customers</li>
-            <li>QR poster + remote setup help</li>
-            <li>WhatsApp support Hindi/English</li>
-            <li>Cancel anytime, no lock-in</li>
-          </ul>
+      <div class="wrap">
+        <div class="section-head" style="max-width:760px">
+          <span class="eyebrow">Pricing · 30-Day Free Trial</span>
+          <h2>Pehle 30 din free. Phir seedha &amp; sasta shop plan.</h2>
+          <p>Har page ka print charge aap khud rakhte ho — woh aapki kamai hai. Unlimited orders, Gen-Z QR Studio, Khata, Exam Rush Mode aur Dual Printer Routing sab plans mein shaamil hai.</p>
         </div>
-        <div class="price-card">
-          <span class="tag">30-day free trial</span>
-          <div class="price">₹149<small> /month</small></div>
-          <div class="note">Yearly ₹999 (2 mahine free)</div>
-          <ul>
-            <li>Full software, sab features</li>
-            <li>QR poster free</li>
-            <li>Auto-update</li>
-            <li>Referral: 1 mahina free</li>
-          </ul>
-          <a class="btn green" href="download.html" style="margin-top:18px;display:inline-block">Trial shuru karo</a>
+
+        <div class="pricing-grid">
+          <div class="price-card">
+            <span class="tag">Starter</span>
+            <div class="price">₹149<small> / 1 month</small></div>
+            <div class="note">Monthly flexibility</div>
+            <ul>
+              <li>Full P0–P5 desktop features</li>
+              <li>Cloud QR <span class="mono">/s/</span> + LAN Wi-Fi QR</li>
+              <li>WhatsApp support: +91 7842076378</li>
+            </ul>
+            <a class="btn ghost" href="https://wa.me/917842076378?text=Hi%20PrintSmart%20Arena%2C%20I%20want%20to%20activate%20the%201%20Month%20Plan%20(%E2%82%B9149)." target="_blank" rel="noopener">WhatsApp par activate</a>
+          </div>
+
+          <div class="price-card">
+            <span class="tag">Save ₹48</span>
+            <div class="price"><span class="price-mrp">₹447</span>₹399<small> / 3 months</small></div>
+            <span class="price-save">₹399 / 3 months — Save ₹48</span>
+            <ul>
+              <li>Full P0–P5 desktop features</li>
+              <li>Cloud QR <span class="mono">/s/</span> + LAN Wi-Fi QR</li>
+              <li>Remote setup help on WhatsApp</li>
+            </ul>
+            <a class="btn ghost" href="https://wa.me/917842076378?text=Hi%20PrintSmart%20Arena%2C%20I%20want%20to%20activate%20the%203%20Months%20Plan%20(%E2%82%B9399%2C%20Save%20%E2%82%B948)." target="_blank" rel="noopener">WhatsApp par activate</a>
+          </div>
+
+          <div class="price-card featured">
+            <span class="tag best">Popular · Save ₹195</span>
+            <div class="price"><span class="price-mrp">₹894</span>₹699<small> / 6 months</small></div>
+            <span class="price-save">₹699 / 6 months — Save ₹195</span>
+            <ul>
+              <li>Full P0–P5 desktop features</li>
+              <li>Cloud QR <span class="mono">/s/</span> + LAN Wi-Fi QR</li>
+              <li>Priority WhatsApp setup &amp; support</li>
+            </ul>
+            <a class="btn green" href="https://wa.me/917842076378?text=Hi%20PrintSmart%20Arena%2C%20I%20want%20to%20activate%20the%206%20Months%20Plan%20(%E2%82%B9699%2C%20Save%20%E2%82%B9195)." target="_blank" rel="noopener">WhatsApp par activate</a>
+          </div>
+
+          <div class="price-card">
+            <span class="tag best">Best Value · Save ₹589</span>
+            <div class="price"><span class="price-mrp">₹1,788</span>₹1,199<small> / 1 year</small></div>
+            <span class="price-save">₹1,199 / 1 year — Save ₹589</span>
+            <ul>
+              <li>Full P0–P5 desktop features</li>
+              <li>Cloud QR <span class="mono">/s/</span> + LAN Wi-Fi QR</li>
+              <li>Auto-updates + full-year support</li>
+            </ul>
+            <a class="btn" href="https://wa.me/917842076378?text=Hi%20PrintSmart%20Arena%2C%20I%20want%20to%20activate%20the%201%20Year%20Plan%20(%E2%82%B91%2C199%2C%20Save%20%E2%82%B9589)." target="_blank" rel="noopener">WhatsApp par activate</a>
+          </div>
+        </div>
+
+        <div class="lifetime-card">
+          <div>
+            <span class="eyebrow">Lifetime Offline / Custom</span>
+            <h3>Lifetime Offline / Custom — Ask on WhatsApp</h3>
+            <p class="note" style="margin:0">Lifetime covers offline app, Khata &amp; LAN printing; Cloud QR <span class="mono">/s/</span> stays yearly add-on. Multi-branch ya college counter custom plans bhi available hain.</p>
+          </div>
+          <a class="btn green" href="https://wa.me/917842076378?text=Hi%20PrintSmart%20Arena%2C%20please%20share%20details%20for%20Lifetime%20Offline%20%2F%20Custom%20plan." target="_blank" rel="noopener">Ask on WhatsApp (+91 7842076378)</a>
+        </div>
+
+        <div class="wa-help-row">
+          <a class="btn ghost sm" href="download.html">30-Day Free Trial Download</a>
+          <a class="note" href="https://wa.me/917842076378?text=Hi%20PrintSmart%20Arena%20Support%2C%20I%20have%20a%20question%20about%20plans%20%2F%20setup." target="_blank" rel="noopener">WhatsApp Support &amp; Activation: <b>+91 7842076378</b> (EN / हिंदी / తెలుగు)</a>
         </div>
       </div>
     </section>
@@ -125,11 +196,11 @@
       <div class="wrap">
         <div class="section-head"><span class="eyebrow">FAQ</span><h2>Common sawal.</h2></div>
         <div class="faq">
-          <details open><summary>Customer ko app install karna padega?</summary><p>Nahi. Customer sirf QR scan karke phone browser mein file bhejta hai.</p></details>
-          <details><summary>Internet chahiye?</summary><p>Shop PC aur customer phone ek hi Wi-Fi par ho to internet ke bina bhi upload ho sakta hai (LAN mode P3 mein hai). Online payment ke liye internet chahiye.</p></details>
-          <details><summary>Mera personal number dikhega?</summary><p>Nahi. Customer QR page use karta hai, aapka personal number hide rehta hai.</p></details>
-          <details><summary>Purana Windows 7 PC hai?</summary><p>Abhi Windows 10/11 64-bit build hai. Legacy build tab banega jab zaroorat hogi.</p></details>
-          <details><summary>Paisa kaise milta hai?</summary><p>Counter payment default hai. UPI optional: customer ke phone par UPI app khul sakta hai (aapki UPI ID se) aur aap soundbox par payment confirm karte ho. Payment gateway ke liye P5 phase.</p></details>
+          <details open><summary>Customer ko app install karna padega?</summary><p>Nahi. Customer sirf QR scan karke phone browser mein PDF/photo/Office file bhejta hai.</p></details>
+          <details><summary>Internet chahiye?</summary><p>Shop PC aur customer phone ek hi Wi-Fi par ho to internet ke bina bhi upload ho jata hai (LAN mode). Cloud branch QR (<span class="mono">/s/</span>) bhi live hai jab customer mobile data par ho; online payment gateway P5 mein aayega.</p></details>
+          <details><summary>Mera personal number dikhega?</summary><p>Nahi. Customer QR page use karta hai, aapka personal WhatsApp number hide rehta hai.</p></details>
+          <details><summary>B/W aur Colour printer alag-alag set kar sakte hain?</summary><p>Haan! Settings → Printer &amp; Alerts mein B/W aur Colour ke liye alag printers chuno — app khud job route karega.</p></details>
+          <details><summary>Paisa kaise milta hai?</summary><p>Counter payment (Cash / UPI / Khata) default hai. UPI QR option bhi built-in hai aur aap soundbox par confirm karte ho.</p></details>
           <details><summary>Print fail ho gaya to?</summary><p>Order PrintFailed hota hai, Retry button se dobara print. File tab tak safe rehti hai.</p></details>
         </div>
       </div>
@@ -139,9 +210,9 @@
       <div class="wrap">
         <div class="dl-card" style="text-align:center">
           <h2 style="margin:0 0 6px">Apne shop ke liye aaj hi try karo.</h2>
-          <p class="note" style="margin:0 0 18px">Windows 10/11 · 64-bit · Hindi/English · 30 din free trial</p>
-          <a class="btn" href="download.html">⬇ PrintSmart Arena Desktop download</a>
-          <p class="note" style="margin-top:14px">First target: Parul University area stationary & print shops.</p>
+          <p class="note" style="margin:0 0 18px">Windows 10/11 · 64-bit · EN / हिंदी / తెలుగు · 30 din free trial</p>
+          <a class="btn" href="download.html">PrintSmart Arena Desktop download</a>
+          <p class="note" style="margin-top:14px">First target: Parul University area stationary &amp; print shops.</p>
         </div>
       </div>
     </section>
@@ -149,7 +220,13 @@
 
   <footer class="site">
     <div class="wrap">
-      <span>© 2026 Arena · PrintSmart Arena · printsmart.arenaai.in</span>
+      <div class="footer-brand">
+        <a class="arena-badge-link" href="https://arenaai.in" target="_blank" rel="noopener">
+          <img src="assets/logo.png" alt="Arena">
+          <span>by Arena (arenaai.in)</span>
+        </a>
+        <span>© 2026 Arena · PrintSmart Arena · print.arenaai.in</span>
+      </div>
       <span>Payment counter par · Made in India</span>
     </div>
   </footer>

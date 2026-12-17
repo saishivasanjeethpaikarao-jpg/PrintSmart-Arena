@@ -1,4 +1,12 @@
-# Current State — 2026-12-16
+# Current State — 2026-12-17
+
+## Startup experience (M1–M5 of `docs/STARTUP-EXPERIENCE-PLAN.md`, built 2026-12-17)
+- Branded boot overlay `#bootFlow` in front of the app: instant dark paint (`#07060C` window background), Arena A mark + wordmark + thin violet progress line driven by real startup work (settings → printers → orders), skippable by any key/click, hard 1.2 s cap, 180 ms fade-out. `prefers-reduced-motion` turns every boot animation into an instant state.
+- First run only (`setupDone` false): language step (English / हिंदी / తెలుగు cards, applied instantly and saved in settings, coming-soon line for the other languages) → mode step (Local Wi-Fi default vs Cloud account with Google / Email sign-in + create account, "Baad me kar sakte ho" skip) → live device-connect graph (hub + B/W printer, colour printer, shop Wi-Fi, Internet/Cloud, UPI nodes; real data from `printers:list`, server URL, cloud status and UPI setting; 2 s discovery poll that stops on Continue; amber = needs action, red = error, dashed = optional) → ready screen (summary + Start setup / Open counter).
+- Graph node sheets: click a node for details and one action - Test Print on a printer, Copy link on Wi-Fi (with the "customer phone on the same Wi-Fi" tip), Sign in on cloud (jumps back to the mode step), UPI hint. Retry re-runs discovery. The sheet closes with × or Escape; Continue is always enabled.
+- Settings → Printer & Alerts → **Device check** re-opens the graph on a running shop; the boot flow does not run again after setup (`setupDone` persisted by the wizard).
+- Later starts go splash → counter directly.
+- `--boot-demo` flag + audit steps `boot-splash`, `boot-lang`, `boot-mode`, `boot-devices`, `boot-ready` verify every stage renders at `1366×768` with `overflows:[]`, all boot element IDs present, and the node sheet opens/closes with the printer action. Shipped in the staged v1.7.0 installer.
 
 ## Done and verified (P0–P6 + P7 Large-File Routing v1.6.0)
 - Server + P1–P7 integration suite: `npm test` in `app/` (`test/smoke.js` + `test/p1.js`..`p6.js` + `test/large-files.js`) → **84/84 green**
@@ -32,10 +40,10 @@
   - `supabase/migrations/003_p5_licensing.sql`: `subscriptions` plan constraint (`trial`/`1m`/`3m`/`6m`/`1y`/`lifetime_offline`/`custom`), `paid_until`/`cloud_until`/`revoked`/`last_machine_hash`/`device_resets`/`phone`, RLS-locked `public.trial_machines`, 5-arg `bootstrap_shop`, and `get_public_branch` `cloudPlanRequired` gating
   - `supabase/functions/lease/index.ts` & `ping/index.ts` + `create-order/index.ts` (`402` `CLOUD_PLAN_REQUIRED`/`TRIAL_EXPIRED`) + `infra/keepalive-worker/` (Cloudflare Cron Worker `0 6 */2 * *`) + `app/scripts/issue-license.js` (`PSA1.*` offline key issuer, `--apply`, `--export-csv`)
   - Desktop anti-crack engine (`app/electron/license.js`, `HKCU\Software\PrintSmartArena`, `safeStorage` `lic.bin`), `@electron/fuses` (`app/electron/afterPack.js`), hard `402` server & Electron gates (`PrintServer`, `executePrintOrder`, `poster:print`, `display:open`), immediate cloud file cleanup (`deleteOrderStorageFiles`), and `#view-plan` + `site/index.html` WhatsApp (`+91 7842076378`) pricing (`₹149` / `₹399` / `₹699` / `₹1,199` / `Lifetime Offline`)
-- Windows installer & local release staging (`v1.6.0`):
-  - `npm run dist:win`: built `app/dist/PrintSmart-Arena-Setup-1.6.0.exe`, `.blockmap`, and `app/dist/latest.yml` (`version: 1.6.0`); `afterPack.js` logged `[afterPack] Electron fuses applied`.
+- Windows installer & local release staging (`v1.7.0`):
+  - `npm run dist:win`: built `app/dist/PrintSmart-Arena-Setup-1.7.0.exe`, `.blockmap`, and `app/dist/latest.yml` (`version: 1.7.0`); `afterPack.js` logged `[afterPack] Electron fuses applied`.
   - 2026-12-16 fix: `signAndEditExecutable` restored to `true` so the exe carries the Arena icon and metadata (`ProductName: PrintSmart Arena`, `CompanyName: Arena`) instead of Electron's stock icon; `winCodeSign-2.6.0` cache pre-seeded at `%LOCALAPPDATA%\electron-builder\Cache\winCodeSign` (no Developer Mode needed). Installer rebuilt and re-staged.
-  - `npm run stage:release`: staged `PrintSmart-Arena-Setup-1.6.0.exe`, `.blockmap`, `latest.yml`, and `release-info.json` into `site/updates/printsmart-arena/`.
+  - `npm run stage:release`: staged `PrintSmart-Arena-Setup-1.7.0.exe`, `.blockmap`, `latest.yml`, and `release-info.json` into `site/updates/printsmart-arena/`.
   - `app/package.legacy.json` + `npm run dist:win7`: Windows 7/8 Electron `22.3.27` (`x64` + `ia32` NSIS) config verified structurally (not compiled/run on a Win7 machine).
 - Site build: `print.arenaai.in` landing (with P5 `₹149`–`₹1,199` + `Lifetime Offline` pricing, WhatsApp `+91 7842076378` CTAs, and `by Arena (arenaai.in)` badges/favicons) + trilingual download portal (`EN | हिंदी | తెలుగు`, Stable/Beta switcher, SHA-512 preview, 4 SmartScreen/Defender/Firewall SVG mockups, `#setupVideo` placeholder, `#installChecklist`, P0–P4 releases) + `/desktop/x64/*` rewrites + low-signal `/s/:branchId` resumable upload (`site/s/`). Staged locally, NOT deployed.
 - Shop install-test checklist: `docs/INSTALL-TEST-CHECKLIST.md` (Hinglish/English step-by-step checklist from download & SmartScreen through uninstall data survival & auto-update).
@@ -50,23 +58,21 @@
 - PC restart mid-queue (real hardware validation of startup `Approved` → `PrintFailed` recovery).
 - Internet off + upload via LAN (real Wi-Fi toggle).
 - Installer on a fresh shop PC (SmartScreen `More info -> Run anyway`, Defender `Allow/Restore`, Firewall `Allow access`), `deleteAppDataOnUninstall: false` uninstall/reinstall data survival, Windows `setLoginItemSettings` auto-start after reboot, and live auto-update from `print.arenaai.in`.
-- Live Supabase `003_p5_licensing.sql` + `004_p7_large_files.sql` migrations, `lease`/`ping`/`create-order` Edge Function deploys, and Cloudflare `site/s/*` redeploy (pending owner confirmation).
+- Supabase migrations `001`–`003` are live (owner-confirmed 2026-12-16); `004_p7_large_files.sql`, `lease`/`ping`/`create-order` Edge Function deploys, and Cloudflare `site/s/*` redeploy still pending (owner confirmation required).
 - Honest Cloud storage platform note: Supabase Free plan enforces a 50 MB single-object platform cap and 5 GB/month egress; the app/Edge limit is raised to 100 MB (`004_p7_large_files.sql` + `create-order`) and `site/s/app.js` converts any upstream `413` into the EN/HI/TE Shop Wi-Fi prompt (up to 1 GB local LAN). For >50 MB up to 100 MB over 4G in production, upgrade to Supabase Pro or swap signed upload URLs to Cloudflare R2.
-- Google OAuth real browser login once Client ID/Secret are added in Supabase Dashboard.
+- Google OAuth real browser login end-to-end on a shop PC (OAuth is already enabled and published in Supabase under arenaai.inofficial@gmail.com as of 2026-12-16; desktop PKCE loopback code is ready).
 - Recorded 2-minute walkthrough video (portal `#setupVideo` slot is ready for drop-in MP4/YouTube URL).
 
 ## Known limitations (honest)
 - unsigned .exe (SmartScreen warning until code signing)
-- P5 Supabase migration (`003_p5_licensing.sql`), Edge Functions (`lease`, `ping`, `create-order`), and Cloudflare keepalive worker (`infra/keepalive-worker/`) still need live deployment
-- Google OAuth Client ID/Secret still needs to be configured in Supabase Dashboard → Auth → Providers → Google
-- `site/` (including `/s/:branchId` and staged `v1.6.0` release files) still needs to be deployed to `print.arenaai.in` (owner sign-off; Cloudflare R2/object storage optional if hosting large installer binaries separately from static edge limits)
+- P7 Supabase migration (`004_p7_large_files.sql`), Edge Functions (`lease`, `ping`, `create-order`), and Cloudflare keepalive worker (`infra/keepalive-worker/`) still need live deployment (see `docs/DEPLOY-REVIEW.md`)
+- `site/` (including `/s/:branchId` and staged `v1.6.0` release files) still needs to be deployed to `print.arenaai.in` (owner sign-off); installer hosting (GitHub Release vs Cloudflare R2) is planned in `docs/HOSTING-PLAN.md`, nothing deployed yet
 - payment is WhatsApp activation (`PSA1.*` offline keys + Supabase `--apply`) & counter/UPI deep link/Khata recording; automated Razorpay/Cashfree webhook checkout is deferred until shop volume scales
 - Office files (`.ppt`/`.pptx`/`.doc`/`.docx`) silent print requires MS Office or LibreOffice on the shop PC (otherwise falls back to `PrintFailed` + opens file for manual print)
 - Legacy Win7/8 build (`app/package.legacy.json`, `npm run dist:win7`, Electron 22.3.27 `x64`+`ia32`) config is added, but the legacy binary has NOT been built or tested on real Windows 7 SP1 / 8 hardware
 
 ## Recommended next steps (in order)
-1. Apply `supabase/migrations/003_p5_licensing.sql`, set `ED25519_PRIVATE_PKCS8` + `SWEEP_SECRET`, and deploy `lease`, `ping`, and `create-order` Edge Functions (plus `infra/keepalive-worker/` on Cloudflare free plan).
-2. Configure Google OAuth Client ID/Secret in Supabase Dashboard → Auth → Providers → Google.
-3. Deploy `site/` (including staged `updates/printsmart-arena/PrintSmart-Arena-Setup-1.6.0.exe` + `latest.yml`, or host large binaries on R2/CDN) to `print.arenaai.in` (owner sign-off).
-4. Run the fresh shop-PC + dual-printer hardware test pass using `docs/INSTALL-TEST-CHECKLIST.md` and `docs/TESTING.md`.
-5. Optional before wider rollout: acquire a Windows code-signing cert to eliminate SmartScreen warnings, run `npm run dist:win7` + test on Win7 if needed, and drop in the 2-minute setup walkthrough video URL in `site/download.html`.
+1. Apply `supabase/migrations/004_p7_large_files.sql` (001–003 already live), set `ED25519_PRIVATE_PKCS8` + `SWEEP_SECRET`, and deploy `lease`, `ping`, and `create-order` Edge Functions (plus `infra/keepalive-worker/` on Cloudflare free plan) — exact commands in `docs/DEPLOY-REVIEW.md`; needs Shiv's YES.
+2. Deploy `site/` to `print.arenaai.in` (owner sign-off); host the 101 MB installer via GitHub Release or Cloudflare R2 per `docs/HOSTING-PLAN.md` (Cloudflare Pages cannot host it).
+3. Run the fresh shop-PC + dual-printer + Android/iPhone hardware test pass using `docs/INSTALL-TEST-CHECKLIST.md` and `docs/TESTING.md` (real printer test still pending).
+4. Optional before wider rollout: acquire a Windows code-signing cert to eliminate SmartScreen warnings, run `npm run dist:win7` + test on Win7 if needed, and drop in the 2-minute setup walkthrough video URL in `site/download.html`.

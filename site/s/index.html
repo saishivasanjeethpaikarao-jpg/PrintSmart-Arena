@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0B0D11">
+  <title>PrintSmart Arena — File bhejo, print karwao</title>
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="stylesheet" href="/s/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="/assets/logo.png" alt="" class="logo-img">
+      <div class="brand-text"><b>PrintSmart</b><span>Arena</span></div>
+    </div>
+    <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+      <button type="button" class="lang-pill" data-lang="en">EN</button>
+      <button type="button" class="lang-pill on" data-lang="hi">हिंदी</button>
+      <button type="button" class="lang-pill" data-lang="te">తెలుగు</button>
+    </div>
+  </header>
+  <main>
+    <section class="shop">
+      <h1 id="shopName">Print Shop</h1>
+      <p id="shopRates" class="rates">B/W ₹2/page · Colour ₹10/page</p>
+      <p id="branchTag" class="branch-tag hidden"></p>
+    </section>
+    <section id="loadingCard" class="card loading-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="loadingText" data-i18n="loadingShop">Shop details load ho rahi hain…</p>
+    </section>
+    <section id="errorCard" class="card error-card hidden" role="alert">
+      <div class="err-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <h2 id="errorTitle">Internet ruk gaya</h2>
+      <p id="errorText" class="err-text"></p>
+      <div class="err-actions">
+        <button id="retryBtn" class="send" type="button" data-i18n="retry">Retry</button>
+        <button id="errorBackBtn" class="ghost hidden" type="button" data-i18n="backToForm">Wapas jao</button>
+      </div>
+    </section>
+    <section id="trialBanner" class="banner warn hidden" role="status"></section>
+    <section id="formCard" class="card hidden">
+      <div class="card-head">
+        <h2 data-i18n="sendTitle">File bhejo</h2>
+        <button id="voiceGuideBtn" type="button" class="voice-pill" aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span id="voiceGuideLabel" data-i18n="voiceGuide">आवाज़ गाइड</span>
+        </button>
+      </div>
+      <div id="voiceToast" class="voice-toast hidden" role="status" aria-live="polite"></div>
+
+      <div class="bento-fields">
+        <div>
+          <label for="customer" data-i18n="yourName">Aapka naam</label>
+          <input id="customer" autocomplete="name" maxlength="60" placeholder="Naam">
+        </div>
+        <div>
+          <label for="phone" data-i18n="phone">Phone (optional)</label>
+          <input id="phone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Sirf order ke liye">
+        </div>
+      </div>
+
+      <label data-i18n="file">Files (PDF / PPT / Word / Photo)</label>
+      <label class="filebox" id="fileBox">
+        <input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.gif,.ppt,.pptx,.doc,.docx">
+        <svg class="ficon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>
+        <span id="fileLabel">Tap karke files chuno (1 ya zyada)</span>
+        <small data-i18n="fileHint">PDF, PPT/PPTX, DOC/DOCX, Photos · Cloud max 100 MB (Shop Wi-Fi: 1 GB)</small>
+      </label>
+      <div id="fileList" class="cart-list hidden"></div>
+      <p id="officeNote" class="hint hidden" data-i18n="officeNote"></p>
+      <p id="pagesHint" class="hint hidden" data-i18n="pagesHint"></p>
+
+      <div class="price-bento">
+        <div class="price-line">
+          <div>
+            <span data-i18n="price">Total Price</span>
+            <small class="hint price-sub" data-i18n="priceHint"></small>
+          </div>
+          <b id="price">₹0</b>
+        </div>
+        <div id="priceBreakdown" class="price-breakdown hidden"></div>
+      </div>
+
+      <div id="progressWrap" class="progress-wrap hidden" aria-live="polite">
+        <div class="progress-head"><span id="progressText">Uploading…</span><b id="progressPct">0%</b></div>
+        <div class="progress-track"><div id="progressFill" class="progress-fill" style="width:0%"></div></div>
+        <div class="progress-foot">
+          <small id="progressSpeed" class="hint"></small>
+          <div class="progress-actions">
+            <button id="cancelUploadBtn" type="button" class="ghost sm-btn hidden" data-i18n="cancelUpload">Cancel</button>
+            <button id="retryUploadBtn" type="button" class="ghost sm-btn hidden" data-i18n="retry">Retry</button>
+          </div>
+        </div>
+      </div>
+      <button id="sendBtn" class="send" type="button" data-i18n="send">Send to shop →</button>
+      <p id="msg" class="msg" role="alert"></p>
+      <p class="privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span data-i18n="privacy"></span></p>
+    </section>
+    <section id="statusCard" class="card hidden">
+      <div class="token-ticket">
+        <span class="token-kicker" data-i18n="token">Token</span>
+        <div class="token" id="tokenNo">#001</div>
+      </div>
+      <h2 id="statusTitle">Order bhej diya</h2>
+      <p id="statusText"></p>
+      <div id="statusSteps" class="status-steps" aria-hidden="true">
+        <span class="step" data-step="1" data-i18n="stepSent">Sent</span>
+        <span class="step-line"></span>
+        <span class="step" data-step="2" data-i18n="stepPrinting">Printing</span>
+        <span class="step-line"></span>
+        <span class="step" data-step="3" data-i18n="stepReady">Ready</span>
+      </div>
+      <p id="pollNetNote" class="hint warn-text hidden"></p>
+      <div class="bill" id="billLine"></div>
+      <a id="upiPay" class="upi hidden" href="#">UPI se paisa bhejo</a>
+      <div class="status-row"><span id="statusBadge" class="badge">Pending</span><b id="statusPrice">₹0</b></div>
+      <div class="status-actions">
+        <button id="speakTokenBtn" type="button" class="voice-pill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span data-i18n="voiceSpeakToken">Token suno</span>
+        </button>
+        <button id="refreshStatusBtn" class="ghost" type="button" data-i18n="refresh">Status check karo</button>
+        <button id="newOrder" class="ghost" type="button" data-i18n="newOrder">Naya order</button>
+      </div>
+      <div id="statusVoiceToast" class="voice-toast hidden" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer>PrintSmart Arena · <span data-i18n="footer">Payment counter par</span></footer>
+  <script src="/s/app.js"></script>
+</body>
+</html>

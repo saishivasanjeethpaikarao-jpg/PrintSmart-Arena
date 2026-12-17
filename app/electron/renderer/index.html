@@ -2,11 +2,128 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'">
   <title>PrintSmart Arena</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="dark theme-violet">
+  <!-- boot flow: splash first, then first-run steps (language / mode / devices / ready in later milestones) -->
+  <div id="bootFlow" class="boot-flow" aria-hidden="true">
+    <div class="boot-splash" data-boot-stage="splash">
+      <div class="boot-mark">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="22" height="22" rx="6" fill="currentColor" fill-opacity="0.10" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M12 5.5L6.5 18.5h2.7l1.1-2.8h3.4l1.1 2.8h2.7L12 5.5zm0 4.2l1.1 3.2h-2.2L12 9.7z" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="boot-word"><b>PrintSmart</b><span>Arena</span></div>
+      <div class="boot-track"><i id="bootFill"></i></div>
+    </div>
+
+    <div class="boot-stage hidden" data-boot-stage="lang">
+      <h1 class="boot-h1" data-i18n="bootLangTitle">Choose your language</h1>
+      <p class="boot-sub" data-i18n="bootLangSub">You can change it anytime in Settings.</p>
+      <div class="boot-lang-cards">
+        <button type="button" class="boot-lang-card" data-lang="en"><b>English</b><span>English</span></button>
+        <button type="button" class="boot-lang-card" data-lang="hi"><b>हिंदी</b><span>Hindi</span></button>
+        <button type="button" class="boot-lang-card" data-lang="te"><b>తెలుగు</b><span>Telugu</span></button>
+      </div>
+      <p class="boot-soon" data-i18n="bootLangSoon">Gujarati, Marathi, Tamil and Kannada are coming soon.</p>
+    </div>
+
+    <div class="boot-stage hidden" data-boot-stage="mode">
+      <h1 class="boot-h1" data-i18n="bootModeTitle">Dukaan ka counter, ek screen par</h1>
+      <div class="boot-mode-grid">
+        <button type="button" class="boot-mode-card active" id="bootModeLocal">
+          <span class="boot-mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M12 20h.01"/></svg></span>
+          <b data-i18n="bootModeLocal">Local (Wi-Fi)</b>
+          <span class="boot-mode-sub" data-i18n="bootModeLocalSub">Bina internet chalao. Customer ka phone dukaan Wi-Fi se judega.</span>
+        </button>
+        <div class="boot-mode-card" id="bootModeCloud">
+          <span class="boot-mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .42-8.98 6 6 0 0 0-11.64-1.5A4.5 4.5 0 0 0 6.5 19z"/></svg></span>
+          <b data-i18n="bootModeCloud">Cloud account</b>
+          <span class="boot-mode-sub" data-i18n="bootModeCloudSub">Online QR - customer kahin se bhi upload kare.</span>
+          <span class="boot-cloud-check hidden" id="bootCloudCheck">✓</span>
+          <div class="boot-cloud-row">
+            <button type="button" class="btn-md ghost" id="bootGoogleBtn" data-i18n="bootCloudGoogle">Google</button>
+            <button type="button" class="btn-md ghost" id="bootEmailBtn" data-i18n="bootCloudEmail">Email</button>
+          </div>
+          <div id="bootCloudForm" class="boot-cloud-form hidden">
+            <input id="bootCloudEmail" type="email" autocomplete="username" placeholder="Email" spellcheck="false">
+            <input id="bootCloudPassword" type="password" autocomplete="current-password" placeholder="Password">
+            <div class="boot-cloud-row">
+              <button type="button" class="btn-md primary" id="bootCloudSignIn" data-i18n="bootCloudSignIn">Sign In</button>
+              <button type="button" class="btn-md ghost" id="bootCloudSignUp" data-i18n="bootCloudSignUp">Create Account</button>
+            </div>
+          </div>
+          <p id="bootCloudMsg" class="boot-msg hidden"></p>
+        </div>
+      </div>
+      <button type="button" id="bootModeContinue" class="btn-lg primary boot-continue" data-i18n="bootContinue">Continue</button>
+      <button type="button" id="bootModeSkip" class="boot-link" data-i18n="bootModeSkip">Baad me kar sakte ho</button>
+    </div>
+
+    <div class="boot-stage hidden" data-boot-stage="devices">
+      <h1 class="boot-h1" data-i18n="bootDevicesTitle">Connect your devices</h1>
+      <p class="boot-sub" data-i18n="bootDevicesSub">Printers, Wi-Fi and cloud are checked live.</p>
+      <div class="boot-graph">
+        <svg class="boot-graph-lines" viewBox="0 0 760 420" preserveAspectRatio="none" aria-hidden="true">
+          <path id="bootLine-bw" d="M380 205 L129 88" pathLength="1"/>
+          <path id="bootLine-colour" d="M380 205 L631 88" pathLength="1"/>
+          <path id="bootLine-wifi" d="M380 205 L99 311" pathLength="1"/>
+          <path id="bootLine-cloud" d="M380 205 L661 311" pathLength="1"/>
+          <path id="bootLine-upi" d="M380 205 L380 374" pathLength="1"/>
+        </svg>
+        <div class="boot-node boot-hub" style="left:50%;top:49%">
+          <span class="boot-node-ic"><svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="22" height="22" rx="6" fill="currentColor" fill-opacity="0.10" stroke="currentColor" stroke-width="1.4"/><path d="M12 5.5L6.5 18.5h2.7l1.1-2.8h3.4l1.1 2.8h2.7L12 5.5zm0 4.2l1.1 3.2h-2.2L12 9.7z" fill="currentColor"/></svg></span>
+          <b>PrintSmart</b>
+          <span class="boot-node-sub" data-i18n="bootDevHub">Counter</span>
+        </div>
+        <button type="button" class="boot-node searching" id="bootNode-bw" style="left:17%;top:21%">
+          <span class="boot-node-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span>
+          <b data-i18n="bootDevBw">Printer (B/W)</b>
+          <span class="boot-node-sub">…</span></button>
+        <button type="button" class="boot-node searching" id="bootNode-colour" style="left:83%;top:21%">
+          <span class="boot-node-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/><circle cx="18" cy="12.5" r="1"/></svg></span>
+          <b data-i18n="bootDevColour">Printer (Colour)</b>
+          <span class="boot-node-sub">…</span></button>
+        <button type="button" class="boot-node searching" id="bootNode-wifi" style="left:13%;top:74%">
+          <span class="boot-node-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M12 20h.01"/></svg></span>
+          <b data-i18n="bootDevWifi">Shop Wi-Fi</b>
+          <span class="boot-node-sub">…</span></button>
+        <button type="button" class="boot-node searching" id="bootNode-cloud" style="left:87%;top:74%">
+          <span class="boot-node-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .42-8.98 6 6 0 0 0-11.64-1.5A4.5 4.5 0 0 0 6.5 19z"/></svg></span>
+          <b data-i18n="bootDevCloud">Internet / Cloud</b>
+          <span class="boot-node-sub">…</span></button>
+        <button type="button" class="boot-node searching" id="bootNode-upi" style="left:50%;top:89%">
+          <span class="boot-node-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10M7 9h10M7 4c4 0 5 2.4 5 5s-1 5-5 5l6 6"/></svg></span>
+          <b data-i18n="bootDevUpi">UPI (optional)</b>
+          <span class="boot-node-sub">…</span></button>
+      </div>
+      <button type="button" id="bootDevicesContinue" class="btn-lg primary boot-continue" data-i18n="bootContinue">Continue</button>
+    </div>
+
+    <div class="boot-stage hidden" data-boot-stage="ready">
+      <div class="boot-ready-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></div>
+      <h1 class="boot-h1" data-i18n="bootReadyTitle">Sab taiyaar hai</h1>
+      <ul class="boot-summary" id="bootSummary"></ul>
+      <button type="button" id="bootReadyBtn" class="btn-lg primary boot-continue">Counter kholo</button>
+    </div>
+
+    <aside id="bootSheet" class="boot-sheet hidden" aria-hidden="true">
+      <button type="button" id="bootSheetClose" class="boot-sheet-x" aria-label="Close">×</button>
+      <span class="boot-node-ic boot-sheet-ic" id="bootSheetIc"></span>
+      <h2 id="bootSheetTitle"></h2>
+      <p id="bootSheetStatus" class="boot-sheet-status"></p>
+      <p id="bootSheetTip" class="boot-sheet-tip"></p>
+      <div class="boot-sheet-actions">
+        <button type="button" id="bootSheetAction" class="btn-md primary hidden"></button>
+        <button type="button" id="bootSheetRetry" class="btn-md ghost hidden" data-i18n="bootRetry">Retry</button>
+      </div>
+      <p id="bootSheetMsg" class="boot-msg hidden"></p>
+    </aside>
+  </div>
+
   <div class="app">
     <aside class="rail">
       <div class="rail-brand">
@@ -22,6 +139,14 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg>
           <span data-i18n="navHistory">History</span>
         </button>
+        <button class="nav-item" data-view="khata">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg>
+          <span data-i18n="navKhata">Khata</span><span class="nav-badge hidden" id="navKhataCount">0</span>
+        </button>
+        <button class="nav-item" data-view="idcard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5.5 16a2.5 2.5 0 0 1 5 0"/><path d="M14 10h5M14 13h5M14 16h3"/></svg>
+          <span data-i18n="navIdCard">ID Card</span>
+        </button>
         <button class="nav-item" data-view="settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
           <span data-i18n="navSettings">Settings</span>
@@ -30,15 +155,21 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a3 3 0 0 1 5.8 1c0 2-3 2.4-3 4"/><path d="M12 17.5h.01"/></svg>
           <span data-i18n="navHelp">Help</span>
         </button>
-        <button class="nav-item hidden" data-view="plan" id="navPlan">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="4"/></svg>
-          <span data-i18n="navPlan">Plan</span>
+        <button class="nav-item" data-view="plan" id="navPlan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+          <span data-i18n="navPlan">Plan</span><span class="nav-badge hidden" id="navPlanBadge"></span>
         </button>
       </nav>
       <div class="rail-foot">
-        <button id="langBtn" class="rail-mini">हिंदी</button>
+        <div class="rail-foot-row">
+          <button id="langBtn" class="rail-mini" title="Switch language">हिंदी</button>
+          <button type="button" id="railArenaChip" class="rail-arena-chip" title="Arena — arenaai.in">
+            <img src="../../assets/icon.png" alt="Arena" class="rail-arena-logo">
+            <span>by <b>Arena</b></span>
+          </button>
+        </div>
         <div class="rail-shop" id="railShop">My Print Shop</div>
-        <div class="rail-version" id="railVersion">v1.0.0</div>
+        <div class="rail-version" id="railVersion">v1.0.1</div>
       </div>
     </aside>
 
@@ -46,13 +177,44 @@
       <header class="topbar">
         <div class="topbar-shop" id="shopLabel">My Print Shop</div>
         <div class="topbar-actions">
-          <button id="linkChip" class="chip" title="Customer upload link"><span class="dot-link"></span><span id="linkText">…</span></button>
-          <button id="printerChip" class="chip" title="Printer settings"><span id="printerName">Default printer</span></button>
-          <button id="soundBtn" class="pill" title="Sound">Sound on</button>
+          <button type="button" id="updatePill" class="pill update-pill hidden" title="App update"><svg aria-hidden="true" class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4"/><path d="M12 16V8"/></svg><span id="updatePillText">Update</span></button>
+          <button id="cloudPill" class="chip cloud-pill local" title="Cloud &amp; QR status"><span class="dot-cloud"></span><span id="cloudPillText">Local only</span></button>
+          <button id="linkChip" class="chip" title="Copy customer upload link"><span class="dot-link"></span><span id="linkText">…</span></button>
+          <button id="printerChip" class="chip printer-chip" title="Printer settings"><span class="dot-printer ok" id="printerDot"></span><span id="printerName">Default printer</span><span class="printer-state" id="printerState"></span></button>
+          <button id="displayBtn" class="pill display-btn" title="Open customer queue display"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pill-ic"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg> <span data-i18n="displayScreen">Display</span></button>
+          <button id="voiceBtn" class="pill" title="Voice token announcer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pill-ic"><path d="M11 5 6 9H2v6h4l5 4V5z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg> <span data-i18n="voiceOff">Voice off</span></button>
+          <button id="soundBtn" class="pill" title="Alert sound">Sound on</button>
         </div>
       </header>
 
       <div id="banner" class="banner hidden"></div>
+      <div id="crashBanner" class="banner warn hidden"></div>
+      <div id="updateCard" class="update-card hidden" role="dialog" aria-labelledby="updateCardTitle">
+        <div class="update-card-head">
+          <div class="update-card-title-wrap">
+            <span class="update-card-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4"/><path d="M12 16V8"/></svg></span>
+            <div>
+              <h3 id="updateCardTitle">New update recommended</h3>
+              <span id="updateCardSub" class="update-card-sub"></span>
+            </div>
+          </div>
+          <button type="button" id="updateCloseBtn" class="icon-btn" aria-label="Close"><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+        <p id="updateNotes" class="update-notes hidden"></p>
+        <div id="updateProgressWrap" class="update-progress-wrap hidden">
+          <div class="update-progress-meta">
+            <span id="updateProgressLabel">Downloading…</span>
+            <b id="updateProgressPct">0%</b>
+          </div>
+          <div class="update-progress-track">
+            <div id="updateProgressFill" class="update-progress-fill" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="update-card-actions">
+          <button type="button" id="updateInstallBtn" class="btn-md primary hidden" data-i18n="updateRestartNow">Restart &amp; Update Now</button>
+          <button type="button" id="updateLaterBtn" class="btn-md ghost" data-i18n="updateLater">Later</button>
+        </div>
+      </div>
 
       <main id="main">
         <!-- welcome / onboarding -->
@@ -62,18 +224,18 @@
               <img src="../../assets/icon.png" alt="" class="welcome-logo">
               <div><b>PrintSmart</b><span>Arena</span></div>
             </div>
-            <h1 data-i18n="welcomeTitle">Print shop ko digital banao</h1>
-            <p class="welcome-sub" data-i18n="welcomeSub">Customer QR scan karega, file bhejega, aap Approve dabao aur print. Pehle 3 chhote steps.</p>
+            <h1 data-i18n="welcomeTitle">Bring your print shop online</h1>
+            <p class="welcome-sub" data-i18n="welcomeSub">Customer scans the QR, uploads PDF or photos, you collect payment and press Approve to print.</p>
             <div class="welcome-steps">
-              <div><b>1</b><span data-i18n="welcomeStep1">Shop details aur rate</span></div>
-              <div><b>2</b><span data-i18n="welcomeStep2">Printer chuno, test print</span></div>
-              <div><b>3</b><span data-i18n="welcomeStep3">QR poster print karo</span></div>
+              <div><b>1</b><span data-i18n="welcomeStep1">Shop details &amp; rates</span></div>
+              <div><b>2</b><span data-i18n="welcomeStep2">Printer &amp; test print</span></div>
+              <div><b>3</b><span data-i18n="welcomeStep3">Print QR counter poster</span></div>
             </div>
             <div class="welcome-actions">
-              <button id="welcomeStart" class="btn-lg primary" data-i18n="welcomeStart">Shuru karo (2 minute)</button>
-              <button id="welcomeHelp" class="btn-lg ghost" data-i18n="welcomeHelp">Pehle guide padho</button>
+              <button id="welcomeStart" class="btn-lg primary" data-i18n="welcomeStart">Start setup (2 minutes)</button>
+              <button id="welcomeHelp" class="btn-lg ghost" data-i18n="welcomeHelp">Read guide first</button>
             </div>
-            <div class="welcome-note" data-i18n="welcomeNote">7 din free trial. Uske baad chhota monthly plan.</div>
+            <div class="welcome-note" data-i18n="welcomeNote">30-day free trial. Simple monthly plan after that.</div>
           </div>
         </section>
 
@@ -85,6 +247,7 @@
             <div class="stat"><b id="stDone">0</b><span data-i18n="doneToday">Printed Today</span></div>
             <div class="stat money"><b id="stMoney">₹0</b><span data-i18n="collected">Collected</span></div>
             <div class="stat-actions">
+              <button class="btn-md ghost rush-btn" id="rushBtn" title="Exam Rush Mode: quick jobs first &amp; 1-key shortcuts"><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg> <span data-i18n="rushMode">Rush</span></button>
               <button class="btn-md ghost" id="settingsBtn" data-i18n="settings">Settings</button>
               <button class="btn-md ghost" id="qrBtn" data-i18n="myQr">My QR</button>
             </div>
@@ -104,114 +267,598 @@
               <div class="detail-head">
                 <span class="detail-label" data-i18n="nowServing">ACTIVE JOB</span>
                 <span id="heroToken" class="detail-token">#001</span>
+                <span id="rushActivePill" class="rush-pill hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg> <span data-i18n="rushOnBadge">RUSH MODE</span></span>
               </div>
               <div id="heroOrder" class="detail-card"></div>
             </section>
           </div>
         </section>
 
-        <!-- history -->
+        <!-- history & reports -->
         <section id="view-history" class="view hidden">
           <div class="page-head">
             <h1 data-i18n="navHistory">History</h1>
-            <div class="filters" id="historyFilters">
-              <button class="filter active" data-filter="today" data-i18n="today">Today</button>
-              <button class="filter" data-filter="week" data-i18n="week">7 days</button>
-              <button class="filter" data-filter="all" data-i18n="all">All</button>
+            <div class="page-head-actions">
+              <div class="filters" id="historyFilters">
+                <button class="filter active" data-filter="today" data-i18n="today">Today</button>
+                <button class="filter" data-filter="week" data-i18n="week">7 days</button>
+                <button class="filter" data-filter="month" data-i18n="month">30 days</button>
+                <button class="filter" data-filter="all" data-i18n="all">All</button>
+              </div>
+              <button class="btn-md ghost" id="exportCsvBtn" data-i18n="exportCsv">Export CSV</button>
             </div>
           </div>
           <div class="summary-row">
             <div class="summary"><span data-i18n="orders">Orders</span><b id="hCount">0</b></div>
-            <div class="summary"><span data-i18n="pages">Pages</span><b id="hPages">0</b></div>
-            <div class="summary money"><span data-i18n="collected">Collected</span><b id="hMoney">₹0</b></div>
+            <div class="summary">
+              <span data-i18n="pages">Pages</span>
+              <b id="hPages">0</b>
+              <small id="hPageSplit" class="summary-sub">B/W 0 · Colour 0</small>
+            </div>
+            <div class="summary money">
+              <span data-i18n="collected">Collected</span>
+              <b id="hMoney">₹0</b>
+              <small id="hPaySplit" class="summary-sub">Cash ₹0 · UPI ₹0 · Khata ₹0</small>
+            </div>
           </div>
           <div class="table-wrap">
             <table class="orders-table">
-              <thead><tr><th data-i18n="token">Token</th><th data-i18n="customer">Customer</th><th data-i18n="file">File</th><th data-i18n="pages">Pages</th><th data-i18n="type">Type</th><th data-i18n="price">Price</th><th data-i18n="status">Status</th><th data-i18n="time">Time</th></tr></thead>
+              <thead>
+                <tr>
+                  <th data-i18n="token">Token</th>
+                  <th data-i18n="customer">Customer</th>
+                  <th data-i18n="file">File</th>
+                  <th data-i18n="pages">Pages</th>
+                  <th data-i18n="type">Type</th>
+                  <th data-i18n="payment">Pay</th>
+                  <th data-i18n="price">Price</th>
+                  <th data-i18n="status">Status</th>
+                  <th data-i18n="time">Time</th>
+                </tr>
+              </thead>
               <tbody id="historyBody"></tbody>
             </table>
-            <p id="historyEmpty" class="empty hidden" data-i18n="historyEmpty">Is time me koi order nahi.</p>
+            <p id="historyEmpty" class="empty hidden" data-i18n="historyEmpty">No orders in this period.</p>
           </div>
         </section>
 
-        <!-- settings -->
-        <section id="view-settings" class="view hidden">
-          <div class="page-head"><h1 data-i18n="navSettings">Settings</h1></div>
+        <!-- khata (credit book) -->
+        <section id="view-khata" class="view hidden">
+          <div class="page-head">
+            <h1 data-i18n="khataTitle">Khata — Credit Book</h1>
+            <div class="page-head-actions">
+              <input id="khataSearch" class="search-input" type="search" maxlength="60" placeholder="Search name or phone…">
+              <button id="khataAddBtn" class="btn-md primary" data-i18n="khataAdd">+ Add Customer</button>
+            </div>
+          </div>
 
-          <div class="settings-grid">
-            <section class="card">
+          <div class="summary-row">
+            <div class="summary warn"><span data-i18n="khataReceivable">Total Receivable</span><b id="khataTotalReceivable">₹0</b></div>
+            <div class="summary"><span data-i18n="khataCustomers">Customers</span><b id="khataCustomerCount">0</b></div>
+            <div class="summary money"><span data-i18n="khataTotalPaid">Total Collected</span><b id="khataTotalPaid">₹0</b></div>
+          </div>
+
+          <section id="khataAddCard" class="card form-card khata-form-card hidden">
+            <h2 data-i18n="khataNewCustomer">Add / Update Customer</h2>
+            <div class="row">
+              <label><span data-i18n="customer">Customer</span><input id="khataName" maxlength="60" placeholder="e.g. Rahul (B.Tech)"></label>
+              <label><span data-i18n="phoneLabel">Phone</span><input id="khataPhone" maxlength="20" placeholder="9876543210"></label>
+            </div>
+            <label data-i18n="khataNoteLabel">Note (optional)</label>
+            <input id="khataNote" maxlength="100" placeholder="Hostel / Department / Regular">
+            <div class="save-row">
+              <button id="khataSaveBtn" class="btn-lg primary" data-i18n="save">Save</button>
+              <button id="khataCancelAddBtn" class="btn-lg ghost" data-i18n="cancel">Cancel</button>
+            </div>
+          </section>
+
+          <div id="khataList" class="khata-list"></div>
+          <p id="khataEmpty" class="empty hidden" data-i18n="khataEmpty">No Khata customers yet. Add regular students or departments to track credit.</p>
+        </section>
+
+        <!-- ID & photo studio -->
+        <section id="view-idcard" class="view hidden">
+          <div class="page-head">
+            <h1 data-i18n="idStudioTitle">ID &amp; Photo Studio</h1>
+            <span class="hint" data-i18n="idPrivacy">Print ke baad file auto-delete. Kuch bhi cloud par nahi jata.</span>
+          </div>
+          <div class="id-mode-switch" id="idModeSwitch">
+            <button type="button" class="filter active" data-idmode="card" data-i18n="idModeCard">ID Card</button>
+            <button type="button" class="filter" data-idmode="photo" data-i18n="idModePhoto">Passport / Stamp</button>
+          </div>
+          <div class="id-studio" id="idCardPanel">
+            <section class="card id-upload-card">
+              <h2 data-i18n="idCardTitle">ID Card (85.6 × 54 mm)</h2>
+              <div class="id-slots">
+                <div class="id-slot">
+                  <div class="id-slot-head">
+                    <b data-i18n="idFront">Front side</b>
+                    <label class="btn-md ghost id-file-btn">
+                      <span data-i18n="idChoosePhoto">Choose photo</span>
+                      <input type="file" id="idFrontFile" accept="image/*" hidden>
+                    </label>
+                  </div>
+                  <canvas id="idFrontCanvas" class="id-canvas" width="1011" height="638"></canvas>
+                  <div class="id-controls">
+                    <div class="id-rot-row">
+                      <button type="button" class="btn-md ghost id-rot" data-idrot="front:-90" title="Rotate left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+                      <button type="button" class="btn-md ghost id-rot" data-idrot="front:90" title="Rotate right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+                    </div>
+                    <label><span data-i18n="idZoom">Zoom</span><input type="range" id="idFrontZoom" min="1" max="2.5" step="0.05" value="1"></label>
+                    <label><span data-i18n="idBrightness">Brightness</span><input type="range" id="idFrontBright" min="0.5" max="1.5" step="0.05" value="1"></label>
+                    <label><span data-i18n="idContrast">Contrast</span><input type="range" id="idFrontContrast" min="0.5" max="1.5" step="0.05" value="1"></label>
+                  </div>
+                </div>
+                <div class="id-slot">
+                  <div class="id-slot-head">
+                    <b data-i18n="idBack">Back side</b>
+                    <label class="btn-md ghost id-file-btn">
+                      <span data-i18n="idChoosePhoto">Choose photo</span>
+                      <input type="file" id="idBackFile" accept="image/*" hidden>
+                    </label>
+                  </div>
+                  <canvas id="idBackCanvas" class="id-canvas" width="1011" height="638"></canvas>
+                  <div class="id-controls">
+                    <div class="id-rot-row">
+                      <button type="button" class="btn-md ghost id-rot" data-idrot="back:-90" title="Rotate left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+                      <button type="button" class="btn-md ghost id-rot" data-idrot="back:90" title="Rotate right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+                    </div>
+                    <label><span data-i18n="idZoom">Zoom</span><input type="range" id="idBackZoom" min="1" max="2.5" step="0.05" value="1"></label>
+                    <label><span data-i18n="idBrightness">Brightness</span><input type="range" id="idBackBright" min="0.5" max="1.5" step="0.05" value="1"></label>
+                    <label><span data-i18n="idContrast">Contrast</span><input type="range" id="idBackContrast" min="0.5" max="1.5" step="0.05" value="1"></label>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section class="card id-opts-card">
+              <h2 data-i18n="idPrintOptions">Print options</h2>
+              <label data-i18n="idLayout">Sheet layout</label>
+              <select id="idLayout">
+                <option value="a4" data-i18n="idLayoutA4">A4 sheet (front + back)</option>
+                <option value="photo4x6" data-i18n="idLayoutPhoto">4×6 photo paper</option>
+              </select>
+              <label data-i18n="idSets">Sets (copies)</label>
+              <input id="idSets" type="number" min="1" max="4" value="1">
+              <div class="check-stack">
+                <label class="switch"><input type="checkbox" id="idBleed"> <span data-i18n="idBleed">2 mm bleed</span></label>
+                <label class="switch"><input type="checkbox" id="idCutMarks" checked> <span data-i18n="idCutMarks">Cut guide lines</span></label>
+                <label class="switch"><input type="checkbox" id="idMirrorBack"> <span data-i18n="idMirrorBack">Mirror back (duplex flip)</span></label>
+              </div>
+              <hr class="sep-line">
+              <div class="id-price-row"><span data-i18n="idTotal">Total</span><b id="idPrice">—</b></div>
+              <p class="hint" data-i18n="idRateHint">Rate Settings → Shop &amp; Rates me set karo.</p>
+              <button type="button" id="idPrintBtn" class="btn-approve id-print-btn" data-i18n="idPrintBtn">Approve = Print ID</button>
+              <p id="idMsg" class="hint"></p>
+            </section>
+          </div>
+          <div id="idPhotoPanel" class="hidden">
+            <div class="id-studio">
+              <section class="card id-upload-card">
+                <h2 data-i18n="phTitle">Passport / Stamp photo</h2>
+                <div class="id-slot">
+                  <div class="id-slot-head">
+                    <b data-i18n="idPhotoHeading">Photo</b>
+                    <label class="btn-md ghost id-file-btn">
+                      <span data-i18n="idChoosePhoto">Choose photo</span>
+                      <input type="file" id="idPhotoFile" accept="image/*" hidden>
+                    </label>
+                  </div>
+                  <div class="id-canvas-wrap">
+                    <canvas id="phCanvas" class="id-canvas ph-canvas" width="413" height="531"></canvas>
+                    <div class="face-guide" aria-hidden="true"></div>
+                  </div>
+                  <div class="id-controls">
+                    <div class="id-rot-row">
+                      <button type="button" class="btn-md ghost id-rot" data-phrot="-90" title="Rotate left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+                      <button type="button" class="btn-md ghost id-rot" data-phrot="90" title="Rotate right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+                    </div>
+                    <label><span data-i18n="idZoom">Zoom</span><input type="range" id="idPhotoZoom" min="1" max="2.5" step="0.05" value="1"></label>
+                    <label><span data-i18n="idBrightness">Brightness</span><input type="range" id="idPhotoBright" min="0.5" max="1.5" step="0.05" value="1"></label>
+                    <label><span data-i18n="idContrast">Contrast</span><input type="range" id="idPhotoContrast" min="0.5" max="1.5" step="0.05" value="1"></label>
+                  </div>
+                </div>
+              </section>
+              <section class="card id-opts-card">
+                <h2 data-i18n="idPrintOptions">Print options</h2>
+                <label data-i18n="phSizeLabel">Photo size</label>
+                <select id="phSize">
+                  <option value="passport" data-i18n="phPassport">Passport 35 × 45 mm</option>
+                  <option value="stamp" data-i18n="phStamp">Stamp 25 × 30 mm</option>
+                </select>
+                <label data-i18n="phSheet">Paper</label>
+                <select id="phSheet">
+                  <option value="a4" data-i18n="phSheetA4">A4 sheet</option>
+                  <option value="photo4x6" data-i18n="phSheetPhoto">4×6 photo paper</option>
+                </select>
+                <label data-i18n="phCount">Copies on sheet</label>
+                <div class="id-count-row" id="phCountRow">
+                  <button type="button" class="filter active" data-phcount="4">4</button>
+                  <button type="button" class="filter" data-phcount="6">6</button>
+                  <button type="button" class="filter" data-phcount="8">8</button>
+                  <button type="button" class="filter" data-phcount="12">12</button>
+                  <button type="button" class="filter" data-phcount="24">24</button>
+                  <button type="button" class="filter" data-phcount="36">36</button>
+                </div>
+                <p class="hint" id="phCapacityHint"></p>
+                <div class="check-stack">
+                  <label class="switch"><input type="checkbox" id="phCutMarks" checked> <span data-i18n="idCutMarks">Cut guide lines</span></label>
+                </div>
+                <hr class="sep-line">
+                <div class="id-price-row"><span data-i18n="idTotal">Total</span><b id="phPrice">—</b></div>
+                <p class="hint" data-i18n="phRateHint">Rate Settings → Shop &amp; Rates me set karo.</p>
+                <button type="button" id="phPrintBtn" class="btn-approve id-print-btn" data-i18n="phPrintBtn">Approve = Print photos</button>
+                <p id="phMsg" class="hint"></p>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- settings (clean tabbed studio) -->
+        <section id="view-settings" class="view hidden">
+          <div class="page-head">
+            <h1 data-i18n="navSettings">Settings</h1>
+            <div class="filters" id="settingsTabs">
+              <button class="filter active" data-stab="shop" data-i18n="tabShop">Shop &amp; Rates</button>
+              <button class="filter" data-stab="poster" data-i18n="tabPoster">QR Poster Studio</button>
+              <button class="filter" data-stab="printer" data-i18n="tabPrinter">Printer &amp; Alerts</button>
+              <button class="filter" data-stab="security" data-i18n="tabSecurity">Appearance &amp; Lock</button>
+              <button class="filter" data-stab="cloud" data-i18n="tabCloud">Cloud Account</button>
+            </div>
+          </div>
+
+          <!-- Tab 1: Shop & Rates -->
+          <div class="stab-pane" data-stab-pane="shop">
+            <section class="card form-card">
               <h2 data-i18n="shopDetails">Shop details</h2>
               <label data-i18n="shopName">Shop name</label>
-              <input id="wShopName" maxlength="60">
+              <input id="wShopName" maxlength="60" placeholder="e.g. Sharma Xerox &amp; Print">
               <div class="row">
-                <label>B/W ₹ <input id="wBw" type="number" min="0" max="1000"></label>
-                <label>Colour ₹ <input id="wColour" type="number" min="0" max="1000"></label>
+                <label>B/W ₹ <input id="wBw" type="number" min="0" max="1000" step="any"></label>
+                <label>Colour ₹ <input id="wColour" type="number" min="0" max="1000" step="any"></label>
+              </div>
+              <label data-i18n="idRateLabel">ID card set price ₹ (0 = hidden)</label>
+              <input id="wIdRate" type="number" min="0" max="100000" step="any" placeholder="0">
+              <label data-i18n="photoRateLabel">Photo sheet price ₹ (0 = hidden)</label>
+              <input id="wPhotoRate" type="number" min="0" max="100000" step="any" placeholder="0">
+              <div class="row">
+                <label><span data-i18n="finishBinding">Binding</span> <input id="wFinishBinding" type="number" min="0" max="100000" step="any"></label>
+                <label><span data-i18n="finishLamination">Lamination</span> <input id="wFinishLamination" type="number" min="0" max="100000" step="any"></label>
+              </div>
+              <div class="row">
+                <label><span data-i18n="finishStaple">Stapling</span> <input id="wFinishStaple" type="number" min="0" max="100000" step="any"></label>
+                <label><span data-i18n="finishPhotoPaper">Photo paper</span> <input id="wFinishPhotoPaper" type="number" min="0" max="100000" step="any"></label>
+              </div>
+              <div class="row">
+                <label><span data-i18n="tierAfterLabel">Bulk after pages</span> <input id="wTierAfter" type="number" min="0" max="10000" step="1"></label>
+                <label><span data-i18n="tierBwLabel">Bulk B/W ₹</span> <input id="wTierBwRate" type="number" min="0" max="1000" step="any"></label>
+                <label><span data-i18n="tierColourLabel">Bulk Colour ₹</span> <input id="wTierColourRate" type="number" min="0" max="1000" step="any"></label>
               </div>
               <label data-i18n="upiId">UPI ID (optional)</label>
-              <input id="wUpiId" placeholder="shopname@paytm" maxlength="120">
+              <input id="wUpiId" placeholder="shopname@okaxis" maxlength="120">
               <p class="hint" data-i18n="upiHint">Customers can pay by UPI on their phone. Confirm the payment on your soundbox.</p>
+              <label for="wPhone" data-i18n="ownerPhoneLabel">Owner WhatsApp / Phone (optional)</label>
+              <input id="wPhone" type="tel" maxlength="20" placeholder="e.g. 9876543210">
               <div class="save-row">
-                <button id="saveShop" class="btn-lg primary" data-i18n="save">Save</button>
+                <button id="saveShop" class="btn-lg primary" data-i18n="save">Save changes</button>
                 <span id="saveShopMsg" class="hint"></span>
               </div>
             </section>
+          </div>
 
-            <section class="card">
-              <h2 data-i18n="printer">Printer</h2>
-              <label data-i18n="selectPrinter">Select printer</label>
-              <select id="wPrinter"><option value="">Windows default printer</option></select>
-              <div class="save-row">
-                <button class="btn-lg ghost" id="testPrint" data-i18n="testPrint">Test Print</button>
-                <span class="hint" id="testResult"></span>
+          <!-- Tab 2: QR Poster Studio -->
+          <div class="stab-pane hidden" data-stab-pane="poster">
+            <div class="poster-studio">
+              <section class="card poster-controls-card">
+                <h2 data-i18n="posterStudio">QR Poster Designer</h2>
+                <label data-i18n="posterTemplate">Template style</label>
+                <div class="tpl-grid" id="tplGrid">
+                  <button type="button" class="tpl-btn" data-tpl="neon"><b data-i18n="tplNeon">Cyber Pop</b><small data-i18n="tplNeonSub">Neon dark glow</small></button>
+                  <button type="button" class="tpl-btn" data-tpl="brutal"><b data-i18n="tplBrutal">Neo-Brutalist</b><small data-i18n="tplBrutalSub">Bold sticker frame</small></button>
+                  <button type="button" class="tpl-btn" data-tpl="campus"><b data-i18n="tplCampus">Campus Bento</b><small data-i18n="tplCampusSub">Hostel &amp; college</small></button>
+                  <button type="button" class="tpl-btn" data-tpl="hologram"><b data-i18n="tplHologram">Aurora Frame</b><small data-i18n="tplHologramSub">Gradient glass</small></button>
+                  <button type="button" class="tpl-btn active" data-tpl="standee"><b data-i18n="tplStandee">Standee</b><small data-i18n="tplStandeeSub">Classic framed</small></button>
+                  <button type="button" class="tpl-btn" data-tpl="inksaver"><b data-i18n="tplInk">Ink-Saver B/W</b><small data-i18n="tplInkSub">For laser printers</small></button>
+                  <button type="button" class="tpl-btn" data-tpl="bold"><b data-i18n="tplBold">Bold Header</b><small data-i18n="tplBoldSub">High visibility</small></button>
+                  <button type="button" class="tpl-btn" data-tpl="split"><b data-i18n="tplSplit">Dual Scan + Pay</b><small data-i18n="tplSplitSub">Side-by-side QR</small></button>
+                  <button type="button" class="tpl-btn" data-tpl="minimal"><b data-i18n="tplMinimal">Minimal</b><small data-i18n="tplMinimalSub">Clean editorial</small></button>
+                </div>
+                <input type="hidden" id="posterTemplate" value="standee">
+
+                <div class="row">
+                  <label><span data-i18n="qrStyleLabel">QR style</span>
+                    <div class="seg-pills" id="qrStyleGroup">
+                      <button type="button" class="seg-pill" data-qrstyle="square" data-i18n="qrStyleSquare">Square</button>
+                      <button type="button" class="seg-pill active" data-qrstyle="rounded" data-i18n="qrStyleRounded">Rounded</button>
+                      <button type="button" class="seg-pill" data-qrstyle="dots" data-i18n="qrStyleDots">Dots</button>
+                      <button type="button" class="seg-pill" data-qrstyle="diamond" data-i18n="qrStyleDiamond">Diamond</button>
+                    </div>
+                  </label>
+                </div>
+
+                <div class="row qr-eye-row">
+                  <label><span data-i18n="qrEyeLabel">QR eye style</span>
+                    <div class="seg-pills" id="qrEyeGroup">
+                      <button type="button" class="seg-pill" data-qreye="sharp" data-i18n="qrEyeSharp">Sharp</button>
+                      <button type="button" class="seg-pill active" data-qreye="rounded" data-i18n="qrEyeRounded">Rounded</button>
+                      <button type="button" class="seg-pill" data-qreye="leaf" data-i18n="qrEyeLeaf">Leaf</button>
+                    </div>
+                  </label>
+                  <label class="badge-col"><span data-i18n="qrBadgeLabel">Center badge</span>
+                    <input id="posterQrBadge" maxlength="6" placeholder="PRINT">
+                  </label>
+                </div>
+
+                <div class="row">
+                  <label><span data-i18n="posterLang">Language</span>
+                    <select id="posterLang">
+                      <option value="hi">Hinglish</option>
+                      <option value="en">English</option>
+                      <option value="te">తెలుగు (Telugu)</option>
+                      <option value="bilingual">Hindi + English</option>
+                    </select>
+                  </label>
+                  <label><span data-i18n="posterSize">Paper size</span>
+                    <select id="posterSize">
+                      <option value="A4">A4 (Full)</option>
+                      <option value="A5">A5 (Half)</option>
+                      <option value="A6">A6 (4×6 Standee)</option>
+                    </select>
+                  </label>
+                </div>
+
+                <label data-i18n="posterColor">Poster accent color</label>
+                <div class="color-pick-row">
+                  <div class="color-dots" id="posterColors">
+                    <button type="button" class="cdot active" data-pcolor="#4F46E5" style="background:#4F46E5" title="Indigo"></button>
+                    <button type="button" class="cdot" data-pcolor="#0F172A" style="background:#0F172A" title="Obsidian"></button>
+                    <button type="button" class="cdot" data-pcolor="#15803D" style="background:#15803D" title="Emerald"></button>
+                    <button type="button" class="cdot" data-pcolor="#C2410C" style="background:#C2410C" title="Terracotta"></button>
+                    <button type="button" class="cdot" data-pcolor="#2563EB" style="background:#2563EB" title="Cobalt"></button>
+                  </div>
+                  <input id="posterColor" type="color" value="#4F46E5" title="Custom color">
+                </div>
+
+                <label data-i18n="posterTitle">Custom headline (optional)</label>
+                <input id="posterTitle" maxlength="80" placeholder="Leave blank for default">
+                <div class="vibe-chips" id="vibeChips">
+                  <button type="button" class="vibe-chip" data-vibe="Drop PDF, Grab Print">Drop PDF, Grab Print</button>
+                  <button type="button" class="vibe-chip" data-vibe="No WhatsApp Drama">No WhatsApp Drama</button>
+                  <button type="button" class="vibe-chip" data-vibe="Exam Notes Express">Exam Notes Express</button>
+                  <button type="button" class="vibe-chip" data-vibe="Scan Karo, Line Chhodo">Scan Karo, Line Chhodo</button>
+                </div>
+
+                <label data-i18n="posterSubtitle">Counter note / phone / address (optional)</label>
+                <input id="posterSubtitle" maxlength="100" placeholder="e.g. Near Main Gate · 98765 43210">
+
+                <div class="check-stack">
+                  <label class="switch"><input id="posterRates" type="checkbox"><span data-i18n="posterRates">Show per-page rates</span></label>
+                  <label class="switch"><input id="posterUpi" type="checkbox"><span data-i18n="posterUpi">Include UPI payment QR</span></label>
+                  <label class="switch"><input id="posterBrand" type="checkbox"><span data-i18n="posterBrand">Show "Powered by PrintSmart" footer</span></label>
+                </div>
+
+                <div class="upi-studio-box">
+                  <div class="upi-studio-head">
+                    <label for="posterUpiId" data-i18n="posterUpiId">UPI ID (auto-converts to QR)</label>
+                    <span id="posterUpiMsg" class="upi-msg"></span>
+                  </div>
+                  <div class="upi-studio-row">
+                    <div class="upi-input-col">
+                      <input id="posterUpiId" placeholder="shopname@okaxis" maxlength="120" autocomplete="off">
+                      <button type="button" class="btn-md ghost" id="saveUpiQrBtn" data-i18n="saveUpiQr" disabled>Save UPI QR</button>
+                    </div>
+                    <div class="upi-thumb-wrap" id="upiThumbWrap">
+                      <img id="upiMiniQr" class="hidden" alt="UPI QR">
+                      <span id="upiMiniPlaceholder" class="upi-mini-empty">UPI QR</span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card poster-preview-card">
+                <div class="preview-head">
+                  <div class="preview-title-row">
+                    <span class="hint" data-i18n="livePreview">Live print preview</span>
+                    <div class="zoom-bar" role="group" aria-label="Poster zoom controls">
+                      <button type="button" class="btn-md ghost zoom-btn" id="posterZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+                      <span id="posterZoomLabel" class="zoom-label">Fit</span>
+                      <button type="button" class="btn-md ghost zoom-btn" id="posterZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+                      <button type="button" class="btn-md ghost zoom-fit active" id="posterZoomFit" data-i18n="zoomFit">Fit</button>
+                    </div>
+                  </div>
+                  <div class="poster-qrmode-row">
+                    <span id="posterQrModeBadge" class="qrmode-badge lan" data-i18n="qrModeBadgeLan">Offline Wi-Fi QR</span>
+                    <button type="button" class="btn-md ghost hidden" id="posterQrModeToggle" data-i18n="switchQrMode">Switch QR mode</button>
+            <button type="button" class="btn-md ghost hidden" id="posterDualBtn" data-i18n="dualQrPrint">Print both QRs</button>
+                  </div>
+                  <div class="link-line"><span id="wLink" class="mono"></span><button id="copyLink" class="btn-md ghost" data-i18n="copy">Copy</button></div>
+                </div>
+                <div class="qr-viewport" id="posterViewport">
+                  <div class="poster-stage" id="posterStage">
+                    <div class="poster-scale-wrap" id="posterScaleWrap">
+                      <iframe id="posterFrame" sandbox="" title="Shop QR Poster Preview"></iframe>
+                    </div>
+                  </div>
+                  <img id="wQr" class="hidden" alt="Shop QR Poster Preview">
+                </div>
+                <div class="poster-actions">
+                  <button class="btn-lg primary" id="posterBtn" data-i18n="poster">Print Poster</button>
+                  <button class="btn-lg ghost" id="posterPngBtn" data-i18n="exportPng">Save PNG</button>
+                  <button class="btn-lg ghost" id="posterPdfBtn" data-i18n="exportPdf">Save PDF</button>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- Tab 3: Printer & Alerts -->
+          <div class="stab-pane hidden" data-stab-pane="printer">
+            <div class="two-col">
+              <section class="card">
+                <h2 data-i18n="printerRouting">Multi-Printer Routing</h2>
+                <p class="hint" data-i18n="printerHint">Approve prints directly on the right printer without popups.</p>
+
+                <div class="printer-slot">
+                  <div class="printer-slot-head">
+                    <label for="wPrinterBw" data-i18n="printerBwLabel">B/W Printer</label>
+                    <span id="wPrinterBwStatus" class="printer-status-pill">Default</span>
+                  </div>
+                  <div class="printer-slot-row">
+                    <select id="wPrinterBw"><option value="">Use default / fallback printer</option></select>
+                    <button class="btn-md ghost" id="testPrintBw" data-i18n="testPrint">Test Print</button>
+                  </div>
+                  <span class="hint" id="testResultBw"></span>
+                </div>
+
+                <div class="printer-slot">
+                  <div class="printer-slot-head">
+                    <label for="wPrinterColour" data-i18n="printerColourLabel">Colour Printer</label>
+                    <span id="wPrinterColourStatus" class="printer-status-pill">Default</span>
+                  </div>
+                  <div class="printer-slot-row">
+                    <select id="wPrinterColour"><option value="">Use default / fallback printer</option></select>
+                    <button class="btn-md ghost" id="testPrintColour" data-i18n="testPrint">Test Print</button>
+                  </div>
+                  <span class="hint" id="testResultColour"></span>
+                </div>
+
+                <div class="printer-slot">
+                  <div class="printer-slot-head">
+                    <label for="wPrinter" data-i18n="printerFallbackLabel">Default / Fallback Printer</label>
+                    <span id="wPrinterStatus" class="printer-status-pill">Ready</span>
+                  </div>
+                  <div class="printer-slot-row">
+                    <select id="wPrinter"><option value="">Windows default printer</option></select>
+                    <button class="btn-lg primary" id="testPrint" data-i18n="testPrint">Test Print</button>
+                  </div>
+                  <span class="hint" id="testResult"></span>
+                </div>
+
+                <div class="save-row">
+                  <button id="devicesCheckBtn" class="btn-md ghost" data-i18n="devicesCheck">Device check</button>
+                  <span class="hint" data-i18n="devicesCheckHint">Printer, Wi-Fi, cloud ek screen par.</span>
+                </div>
+              </section>
+
+              <section class="card">
+                <h2 data-i18n="alertsSystem">Alerts &amp; Startup</h2>
+                <label for="wOwnerWhatsapp" data-i18n="ownerWhatsappLabel">Owner WhatsApp alert number</label>
+                <input id="wOwnerWhatsapp" maxlength="20" placeholder="e.g. 9876543210">
+                <p class="hint" data-i18n="ownerWhatsappHint">Used as fallback for quick WhatsApp job updates &amp; reminders.</p>
+
+                <label for="wUpdateChannel" data-i18n="updateChannelLabel">Update channel</label>
+                <select id="wUpdateChannel">
+                  <option value="latest" data-i18n="channelStable">Stable (recommended)</option>
+                  <option value="beta" data-i18n="channelBeta">Beta (early features)</option>
+                </select>
+
+                <div class="check-stack">
+                  <label class="switch"><input id="wAutoStart" type="checkbox"><span data-i18n="autoStartLabel">Start automatically with Windows</span></label>
+                  <label class="switch"><input id="wVoiceAlert" type="checkbox"><span data-i18n="voiceAlertLabel">Voice announcement on new orders</span></label>
+                </div>
+
+                <div class="save-row">
+                  <button id="saveAlertsBtn" class="btn-lg primary" data-i18n="save">Save changes</button>
+                  <span id="saveAlertsMsg" class="hint"></span>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- Tab 4: Appearance & Lock -->
+          <div class="stab-pane hidden" data-stab-pane="security">
+            <div class="two-col">
+              <section class="card">
+                <h2 data-i18n="look">Appearance</h2>
+                <div class="look-row">
+                  <div class="swatches" id="themeSwatches"></div>
+                  <label class="switch"><input id="wDark" type="checkbox"><span data-i18n="darkMode">Dark mode</span></label>
+                </div>
+                <p class="hint" data-i18n="lookHint">Theme and dark/light only change how the counter looks. Orders are never affected.</p>
+                <hr class="sep-line">
+                <h2 data-i18n="appInfo">App info</h2>
+                <p class="hint" id="appInfoLine">PrintSmart Arena v1.0.1</p>
+                <div class="save-row">
+                  <button id="checkUpdate" class="btn-md ghost" data-i18n="checkUpdate">Check update</button>
+                  <span id="updateMsg" class="hint"></span>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="card-head-row"><h2 data-i18n="appLock">App lock</h2><span id="lockStatus" class="count">Off</span></div>
+                <p class="hint" data-i18n="appLockHint">PIN or password to open Settings and History. Customer orders are never affected.</p>
+                <label data-i18n="lockType">Lock type</label>
+                <select id="pinType"><option value="pin" data-i18n="pinOption">4–8 digit PIN</option><option value="password" data-i18n="passwordOption">Password</option></select>
+                <label data-i18n="newSecret">New PIN / password</label>
+                <input id="pinSecret" type="password" maxlength="64" autocomplete="new-password">
+                <label data-i18n="confirmSecret">Confirm</label>
+                <input id="pinConfirm" type="password" maxlength="64" autocomplete="new-password">
+                <div class="save-row">
+                  <button id="savePin" class="btn-lg primary" data-i18n="saveLock">Save lock</button>
+                  <button id="removePin" class="btn-lg ghost" data-i18n="removeLock">Remove lock</button>
+                  <button id="lockNow" class="btn-lg ghost hidden" data-i18n="lockNow">Lock now</button>
+                  <span id="pinMsg" class="hint"></span>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- Tab 5: Cloud Account (SINGLE canonical instance) -->
+          <div class="stab-pane hidden" data-stab-pane="cloud">
+            <section class="card form-card cloud-card">
+              <div id="cloudSignedOut">
+                <h2 data-i18n="cloudTitle">Cloud Account</h2>
+                <p class="hint" data-i18n="cloudSub">Sign in to accept customer uploads over 4G/5G from anywhere, even on a separate network.</p>
+                <div class="save-row">
+                  <button type="button" id="cloudGoogleBtn" class="btn-lg primary" data-i18n="cloudGoogle">Continue with Google</button>
+                </div>
+                <div class="cloud-or"><span data-i18n="cloudOrEmail">or with email</span></div>
+                <label for="cloudShopName" data-i18n="cloudShopLabel">Shop name (for new account)</label>
+                <input id="cloudShopName" maxlength="60" placeholder="e.g. Sharma Xerox &amp; Print">
+                <label for="cloudEmail" data-i18n="cloudEmailLabel">Email</label>
+                <input id="cloudEmail" type="email" maxlength="120" placeholder="shop@example.com" autocomplete="email">
+                <label for="cloudPassword" data-i18n="cloudPasswordLabel">Password</label>
+                <input id="cloudPassword" type="password" maxlength="128" placeholder="Min 6 characters" autocomplete="current-password">
+                <div class="save-row">
+                  <button type="button" id="cloudLoginBtn" class="btn-lg primary" data-i18n="cloudSignIn">Sign In</button>
+                  <button type="button" id="cloudSignupBtn" class="btn-lg ghost" data-i18n="cloudCreate">Create Shop Account</button>
+                </div>
+                <p id="cloudAuthMsg" class="cloud-msg hidden"></p>
               </div>
-            </section>
 
-            <section class="card">
-              <h2 data-i18n="look">Shop look</h2>
-              <div class="look-row">
-                <div class="swatches" id="themeSwatches"></div>
-                <label class="switch"><input id="wDark" type="checkbox"><span data-i18n="darkMode">Dark</span></label>
+              <div id="cloudSignedIn" class="hidden">
+                <div class="card-head-row">
+                  <h2 data-i18n="cloudTitle">Cloud Account</h2>
+                  <span id="cloudConnBadge" class="cloud-status-badge offline">Cloud offline</span>
+                </div>
+                <dl class="cloud-meta">
+                  <div><dt data-i18n="cloudEmailLabel">Email</dt><dd id="cloudConnectedEmail">—</dd></div>
+                  <div><dt data-i18n="cloudBranchLabel">Branch</dt><dd id="cloudConnectedBranch">—</dd></div>
+                  <div><dt data-i18n="cloudLinkLabel">Cloud QR link</dt><dd class="cloud-link-cell"><span id="cloudQrLink" class="mono">—</span><button type="button" id="cloudCopyUrlBtn" class="btn-md ghost" data-i18n="copy">Copy</button></dd></div>
+                  <div><dt data-i18n="cloudLanLinkLabel">Shop Wi-Fi link</dt><dd class="cloud-link-cell"><span id="cloudLanLink" class="mono">-</span></dd></div>
+                  <div><dt data-i18n="cloudSyncLabel">Sync</dt><dd id="cloudSyncMeta" class="hint">—</dd></div>
+                </dl>
+
+                <label data-i18n="cloudQrModeLabel">Customer QR Mode</label>
+                <div class="qrmode-switch" id="cloudQrModeGroup">
+                  <button type="button" class="qrmode-opt" id="cloudQrModeCloud" data-qrmode="cloud">
+                    <b data-i18n="qrModeCloudTitle">Cloud QR — works on 4G</b>
+                    <small data-i18n="qrModeCloudSub">Customers upload from mobile data anywhere</small>
+                  </button>
+                  <button type="button" class="qrmode-opt" id="cloudQrModeLan" data-qrmode="lan">
+                    <b data-i18n="qrModeLanTitle">Offline Wi-Fi QR — no internet</b>
+                    <small data-i18n="qrModeLanSub">Works on shop Wi-Fi without internet</small>
+                  </button>
+                  <button type="button" class="qrmode-opt" id="cloudQrModeBoth" data-qrmode="both">
+                    <b data-i18n="qrModeBothTitle">Both QRs - Wi-Fi + 4G</b>
+                    <small data-i18n="qrModeBothSub">Big files on shop Wi-Fi, rest from anywhere</small>
+                  </button>
+                </div>
+
+                <div class="save-row">
+                  <button type="button" id="cloudSyncBtn" class="btn-lg primary" data-i18n="cloudSyncNow">Sync Now</button>
+                  <button type="button" id="cloudLogoutBtn" class="btn-lg ghost" data-i18n="cloudSignOut">Sign Out</button>
+                  <span id="cloudSyncMsg" class="hint"></span>
+                </div>
               </div>
-              <p class="hint" data-i18n="lookHint">Colour theme aur dark/light sirf dikhne ke liye hai. Order par asar nahi.</p>
-            </section>
-
-            <section class="card">
-              <h2 data-i18n="myQr">My QR</h2>
-              <div class="qr-box"><img id="wQr" alt="Shop QR"></div>
-              <div class="link-line"><span id="wLink" class="mono"></span><button id="copyLink" class="btn-md ghost" data-i18n="copy">Copy</button></div>
-              <div class="poster-controls">
-                <label data-i18n="posterLang">Poster language</label>
-                <select id="posterLang"><option value="hi">हिंदी</option><option value="en">English</option></select>
-                <label data-i18n="posterSize">Size</label>
-                <select id="posterSize"><option value="A4">A4</option><option value="A5">A5</option></select>
-                <label class="switch"><input id="posterRates" type="checkbox"><span data-i18n="posterRates">Rates dikhao</span></label>
-                <label class="switch"><input id="posterUpi" type="checkbox"><span data-i18n="posterUpi">UPI QR bhi</span></label>
-              </div>
-              <button class="btn-lg primary" id="posterBtn" data-i18n="poster">Print QR Poster</button>
-              <p class="hint" data-i18n="qrHint">Stick it on the counter. Customers scan it to send files.</p>
-            </section>
-
-            <section class="card">
-              <h2 data-i18n="appLock">App lock</h2>
-              <p class="hint" data-i18n="appLockHint">Settings aur History kholne ke liye PIN ya password. Customer orders par koi asar nahi.</p>
-              <label data-i18n="lockType">Lock type</label>
-              <select id="pinType"><option value="pin" data-i18n="pinOption">4–8 digit PIN</option><option value="password" data-i18n="passwordOption">Password</option></select>
-              <label data-i18n="newSecret">New PIN / password</label>
-              <input id="pinSecret" type="password" maxlength="64" autocomplete="new-password">
-              <label data-i18n="confirmSecret">Confirm</label>
-              <input id="pinConfirm" type="password" maxlength="64" autocomplete="new-password">
-              <div class="save-row">
-                <button id="savePin" class="btn-lg primary" data-i18n="saveLock">Save lock</button>
-                <button id="removePin" class="btn-lg ghost" data-i18n="removeLock">Remove lock</button>
-                <span id="pinMsg" class="hint"></span>
-              </div>
-            </section>
-
-            <section class="card">
-              <h2 data-i18n="appInfo">App info</h2>
-              <p class="hint" id="appInfoLine">PrintSmart Arena v1.0.0</p>
-              <button id="checkUpdate" class="btn-md ghost" data-i18n="checkUpdate">Check update</button>
-              <span id="updateMsg" class="hint"></span>
             </section>
           </div>
         </section>
@@ -221,51 +868,162 @@
           <div class="page-head"><h1 data-i18n="navHelp">Help</h1></div>
           <div class="help-grid">
             <section class="card">
-              <h2 data-i18n="helpSetup">Setup (pehli baar)</h2>
+              <h2 data-i18n="helpSetup">First-time setup</h2>
               <ol class="help-list">
-                <li data-i18n="helpSetup1">Settings me shop name aur rate dalo → Save.</li>
-                <li data-i18n="helpSetup2">Printer chuno → Test Print. Test page print hona chahiye.</li>
-                <li data-i18n="helpSetup3">My QR → Print QR Poster. Counter par chipkao.</li>
-                <li data-i18n="helpSetup4">Customer phone se wahi Wi-Fi par QR scan kare.</li>
+                <li data-i18n="helpSetup1">Settings → shop name and rates → Save.</li>
+                <li data-i18n="helpSetup2">Choose printer → Test Print. A test page must print.</li>
+                <li data-i18n="helpSetup3">QR Poster Studio → pick a template → Print Poster.</li>
+                <li data-i18n="helpSetup4">Customer scans from a phone on the same Wi-Fi.</li>
               </ol>
             </section>
             <section class="card">
-              <h2 data-i18n="helpDaily">Roz ka kaam</h2>
+              <h2 data-i18n="helpDaily">Daily workflow</h2>
               <ol class="help-list">
-                <li data-i18n="helpDaily1">Order aate hi sound + queue me dikhega. Token number note karo.</li>
-                <li data-i18n="helpDaily2">Paisa lo. Phir bada Approve = Print dabao.</li>
-                <li data-i18n="helpDaily3">Print fail ho to Retry print. File tab tak safe hai.</li>
+                <li data-i18n="helpDaily1">A new order beeps and appears with a token number.</li>
+                <li data-i18n="helpDaily2">Collect payment, check pages if needed, then press Approve = Print.</li>
+                <li data-i18n="helpDaily3">If printing fails, press Retry print. The file stays safe.</li>
               </ol>
             </section>
             <section class="card">
-              <h2 data-i18n="helpProblems">Problem aaye to</h2>
+              <h2 data-i18n="helpProblems">Troubleshooting</h2>
               <ul class="help-list">
-                <li data-i18n="helpProb1">Phone par page nahi khulta? Same Wi-Fi + Windows Firewall me Allow.</li>
-                <li data-i18n="helpProb2">Printer nahi chalta? Settings → Test Print. Driver reinstall karo.</li>
-                <li data-i18n="helpProb3">Order print nahi hua? Retry print dabao, file khud khul jayegi.</li>
-                <li data-i18n="helpProb4">Sab fail? App restart karo. Orders saved rehte hain.</li>
+                <li data-i18n="helpProb1">Phone page does not open? Same Wi-Fi + allow the app in Windows Firewall.</li>
+                <li data-i18n="helpProb2">Printer not working? Settings → Test Print, reinstall the driver.</li>
+                <li data-i18n="helpProb3">Order did not print? Retry print; the file opens as fallback.</li>
+                <li data-i18n="helpProb4">App closed? Reopen it — queued orders stay saved.</li>
               </ul>
             </section>
             <section class="card">
               <h2 data-i18n="helpSupport">Support</h2>
               <p class="hint" data-i18n="helpSupportText">WhatsApp support Hindi/English. Remote setup help available.</p>
-              <p class="hint">printsmart.arenaai.in</p>
+              <p class="hint">print.arenaai.in</p>
             </section>
           </div>
-        </section>
-        <!-- plan / paywall -->
-        <section id="view-plan" class="view hidden">
-          <div class="welcome">
-            <h1 data-i18n="planTitle">Trial khatam ho gaya</h1>
-            <p class="welcome-sub" data-i18n="planSub">PrintSmart Arena ka plan lo. Purane orders safe hain aur print ho sakte hain.</p>
-            <div class="welcome-actions">
-              <button id="buyPlan" class="btn-lg primary" data-i18n="buyPlan">Plan kharido</button>
-              <button id="openCounter" class="btn-lg ghost" data-i18n="openCounter">Counter kholo (baaki print karo)</button>
+          <section class="card arena-studio-card" id="helpArenaCard">
+            <div class="arena-studio-main">
+              <img src="../../assets/icon.png" alt="Arena logo" class="arena-studio-logo">
+              <div class="arena-studio-copy">
+                <div class="arena-studio-head">
+                  <h2 data-i18n="helpArenaTitle">Arena — Online Execution Studio</h2>
+                  <span class="arena-badge">print.arenaai.in</span>
+                </div>
+                <p class="hint" data-i18n="helpArenaDesc">Built by Arena (arenaai.in). Cloud execution tools, shop automation, and support at print.arenaai.in.</p>
+              </div>
             </div>
-            <p class="welcome-note" data-i18n="planNote">Plan printsmart.arenaai.in par. Naya customer upload plan tak band rahega.</p>
-          </div>
+            <div class="arena-studio-actions">
+              <button type="button" id="helpArenaBtn" class="btn-md primary" data-i18n="helpArenaBtn">Visit arenaai.in ↗</button>
+            </div>
+          </section>
         </section>
 
+        <!-- plan & licensing studio -->
+        <section id="view-plan" class="view hidden">
+          <div class="page-head">
+            <div>
+              <h1 id="planHeadline" data-i18n="planStudioTitle">Plan &amp; Activation Studio</h1>
+              <p class="hint" id="planSubText" data-i18n="planSub">Choose a PrintSmart Arena plan. Existing orders stay safe and can still be printed.</p>
+            </div>
+            <div class="page-head-actions">
+              <button id="planRefreshBtn" type="button" class="btn-md ghost" data-i18n="planRefreshBtn">Refresh Online Status</button>
+              <button id="planExportCsvBtn" type="button" class="btn-md ghost" data-i18n="planExportCsvBtn">Export History CSV</button>
+              <button id="openCounter" type="button" class="btn-md ghost" data-i18n="openCounter">Open counter (print pending)</button>
+              <button id="buyPlan" type="button" class="btn-md primary" data-i18n="buyPlan">Buy plan</button>
+            </div>
+          </div>
+
+          <section class="card plan-status-card" id="planStatusCard">
+            <div class="plan-status-grid">
+              <div class="plan-stat-block">
+                <span class="plan-stat-label" data-i18n="planStatusLabel">License status</span>
+                <div class="plan-state-row">
+                  <span id="planStateBadge" class="plan-state-badge ok">TRIAL_ACTIVE</span>
+                  <span id="planCloudBadge" class="plan-cloud-pill">Cloud QR /s/ active</span>
+                </div>
+              </div>
+              <div class="plan-stat-block">
+                <span class="plan-stat-label" data-i18n="planCurrentLabel">Active plan</span>
+                <b id="planCurrentPlan" class="plan-stat-val">30-Day Free Trial</b>
+              </div>
+              <div class="plan-stat-block">
+                <span class="plan-stat-label" data-i18n="planDaysLabel">Days left</span>
+                <b id="planDaysLeft" class="plan-stat-val">30 days left</b>
+              </div>
+              <div class="plan-stat-block">
+                <span class="plan-stat-label" data-i18n="planMachineLabel">Machine Code</span>
+                <div class="plan-machine-row">
+                  <code id="planMachineCode" class="mono">—</code>
+                  <button id="planCopyMachineBtn" type="button" class="btn-md ghost" data-i18n="copy">Copy</button>
+                </div>
+              </div>
+            </div>
+            <div id="planStateExplain" class="plan-explain"></div>
+            <p class="hint" data-i18n="planMachineHint">Share this Machine Code on WhatsApp (+91 7842076378) to get your activation key.</p>
+          </section>
+
+          <h2 class="plan-section-title" data-i18n="planChooseHeading">Choose a PrintSmart Arena Plan</h2>
+          <div class="plan-cards-grid" id="planCardsGrid">
+            <article class="card plan-tier-card" data-plan-card="1m">
+              <div class="plan-tier-head">
+                <b data-i18n="plan1mTitle">1 Month</b>
+              </div>
+              <div class="plan-tier-price">₹149</div>
+              <p class="hint" data-i18n="planFeatureFull">All desktop features + Cloud QR /s/</p>
+              <button type="button" class="btn-wa plan-wa-btn" data-plan-buy="1m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="wa-icon"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> <span data-i18n="planWhatsappPay">Pay &amp; Activate on WhatsApp</span></button>
+            </article>
+
+            <article class="card plan-tier-card" data-plan-card="3m">
+              <div class="plan-tier-head">
+                <b data-i18n="plan3mTitle">3 Months</b>
+                <span class="plan-save-pill" data-i18n="planSave48">Save ₹48</span>
+              </div>
+              <div class="plan-tier-price"><s class="plan-mrp">₹447</s> <span class="plan-pay-word" data-i18n="planPayLabel">Pay</span> ₹399</div>
+              <p class="hint" data-i18n="planFeatureFull">All desktop features + Cloud QR /s/</p>
+              <button type="button" class="btn-wa plan-wa-btn" data-plan-buy="3m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="wa-icon"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> <span data-i18n="planWhatsappPay">Pay &amp; Activate on WhatsApp</span></button>
+            </article>
+
+            <article class="card plan-tier-card featured" data-plan-card="6m">
+              <div class="plan-tier-head">
+                <b data-i18n="plan6mTitle">6 Months</b>
+                <span class="plan-save-pill" data-i18n="planSave195">Save ₹195 · Popular</span>
+              </div>
+              <div class="plan-tier-price"><s class="plan-mrp">₹894</s> <span class="plan-pay-word" data-i18n="planPayLabel">Pay</span> ₹699</div>
+              <p class="hint" data-i18n="planFeatureFull">All desktop features + Cloud QR /s/</p>
+              <button type="button" class="btn-wa plan-wa-btn" data-plan-buy="6m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="wa-icon"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> <span data-i18n="planWhatsappPay">Pay &amp; Activate on WhatsApp</span></button>
+            </article>
+
+            <article class="card plan-tier-card" data-plan-card="1y">
+              <div class="plan-tier-head">
+                <b data-i18n="plan1yTitle">1 Year</b>
+                <span class="plan-save-pill best" data-i18n="planSave589">Save ₹589 · Best Value</span>
+              </div>
+              <div class="plan-tier-price"><s class="plan-mrp">₹1,788</s> <span class="plan-pay-word" data-i18n="planPayLabel">Pay</span> ₹1,199</div>
+              <p class="hint" data-i18n="planFeatureFull">All desktop features + Cloud QR /s/</p>
+              <button type="button" class="btn-wa plan-wa-btn" data-plan-buy="1y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="wa-icon"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> <span data-i18n="planWhatsappPay">Pay &amp; Activate on WhatsApp</span></button>
+            </article>
+          </div>
+
+          <section class="card plan-lifetime-card" data-plan-card="lifetime_offline">
+            <div class="plan-lifetime-info">
+              <div class="plan-tier-head">
+                <b data-i18n="planLifetimeTitle">Lifetime Offline / Custom</b>
+                <span class="plan-save-pill" data-i18n="planLifetimePrice">Ask on WhatsApp</span>
+              </div>
+              <p class="hint" data-i18n="planLifetimeNote">Lifetime covers offline app, Khata &amp; LAN printing; Cloud QR /s/ stays yearly add-on.</p>
+            </div>
+            <button type="button" class="btn-wa plan-wa-btn" data-plan-buy="lifetime_offline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="wa-icon"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> <span data-i18n="planWhatsappPay">Pay &amp; Activate on WhatsApp</span></button>
+          </section>
+
+          <section class="card plan-key-card">
+            <h2 data-i18n="planKeyTitle">Offline Activation Key</h2>
+            <p class="hint" data-i18n="planKeyHint">Got a PSA1.* key on WhatsApp (+91 7842076378)? Paste it here to activate offline.</p>
+            <div class="plan-key-row">
+              <input id="planKeyInput" type="text" class="mono" placeholder="PSA1...." autocomplete="off" spellcheck="false">
+              <button id="planApplyKeyBtn" type="button" class="btn-lg primary" data-i18n="planActivateKey">Activate Key</button>
+            </div>
+            <p id="planKeyMsg" class="cloud-msg hidden"></p>
+            <p class="hint" data-i18n="planNote">Plans at print.arenaai.in · WhatsApp +91 7842076378. New customer uploads pause until activated.</p>
+          </section>
+        </section>
       </main>
     </div>
   </div>
@@ -280,14 +1038,16 @@
 
     <div class="wstep" data-step="1">
       <label data-i18n="shopName">Shop name</label>
-      <input id="zShopName" placeholder="e.g. Sharma Xerox & Print" maxlength="60">
+      <input id="zShopName" placeholder="e.g. Sharma Xerox &amp; Print" maxlength="60">
       <label data-i18n="rates">Rates (₹ per page)</label>
       <div class="row">
-        <label>B/W <input id="zBw" type="number" value="2" min="0" max="1000" step="1"></label>
-        <label>Colour <input id="zColour" type="number" value="10" min="0" max="1000" step="1"></label>
+        <label>B/W <input id="zBw" type="number" value="2" min="0" max="1000" step="any"></label>
+        <label>Colour <input id="zColour" type="number" value="10" min="0" max="1000" step="any"></label>
       </div>
       <label data-i18n="upiId">UPI ID (optional)</label>
-      <input id="zUpiId" placeholder="shopname@paytm" maxlength="120">
+      <input id="zUpiId" placeholder="shopname@okaxis" maxlength="120">
+      <label for="zPhone" data-i18n="ownerPhoneLabel">Owner WhatsApp / Phone (optional)</label>
+      <input id="zPhone" type="tel" maxlength="20" placeholder="e.g. 9876543210">
       <label data-i18n="look">Shop look</label>
       <div class="look-row">
         <div class="swatches" id="zSwatches"></div>
@@ -298,16 +1058,22 @@
     <div class="wstep hidden" data-step="2">
       <label data-i18n="printer">Select printer</label>
       <select id="zPrinter"><option value="">Windows default printer</option></select>
-      <p class="hint" data-i18n="printerHint">Approve prints on this printer.</p>
-      <button class="btn-lg ghost" id="zTestPrint" data-i18n="testPrint">Test Print</button>
-      <p class="hint" id="zTestResult"></p>
+      <p class="hint" data-i18n="printerHint">Approve prints directly on this printer.</p>
+      <div class="save-row">
+        <button class="btn-lg ghost" id="zTestPrint" data-i18n="testPrint">Test Print</button>
+        <span class="hint" id="zTestResult"></span>
+      </div>
     </div>
 
     <div class="wstep hidden" data-step="3">
       <h2 data-i18n="qrTitle">Your Shop QR</h2>
-      <div class="qr-box"><img id="zQr" alt="Shop QR"></div>
+      <div class="qr-box wiz-qr"><img id="zQr" alt="Shop QR"></div>
       <div class="link-line"><span id="zLink" class="mono"></span><button id="zCopyLink" class="btn-md ghost" data-i18n="copy">Copy</button></div>
-      <button class="btn-lg primary" id="zPoster" data-i18n="poster">Print QR Poster</button>
+      <p class="hint" id="zQrModeHint"></p>
+      <div class="save-row">
+        <button class="btn-lg primary" id="zPoster" data-i18n="poster">Print QR Poster</button>
+        <button type="button" class="btn-lg ghost" id="zEnableCloudBtn" data-i18n="switchToCloudQr">Enable 4G Cloud QR</button>
+      </div>
     </div>
 
     <div class="wnav">
@@ -319,7 +1085,7 @@
   <div id="batchBar" class="batch-bar hidden">
     <span id="batchInfo">0 selected</span>
     <button id="batchCancel" class="btn-md ghost" data-i18n="cancel">Cancel</button>
-    <button id="batchPrint" class="btn-lg primary">Print selected</button>
+    <button id="batchPrint" class="btn-lg primary" data-i18n="printSelected">Print selected</button>
   </div>
 
   <div id="toast" class="toast hidden"></div>

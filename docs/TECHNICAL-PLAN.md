@@ -25,7 +25,7 @@ Scope: desktop app shell (Counter/History/Settings/Help/Plan), 3-step wizard, 30
 - Multi-printer routing (B/W vs colour), printer status (jam/empty), active-job recovery, offline LAN queue, Telugu UI + voice, WhatsApp order alert, exam-rush mode, khata/credit book, display screen.
 
 ### P4 — Packaging + download portal
-- Signed .exe, Hinglish SmartScreen screenshots, setup guide video, real update channel + releases page on printsmart.arenaai.in.
+- Signed .exe, Hinglish SmartScreen screenshots, setup guide video, real update channel + releases page on print.arenaai.in.
 
 ### P5 — Payments + subscription
 - Razorpay/Cashfree (validated UPI) as shop-optional prepay; subscription + wallet credits; gating with grace period; plain-language expiry screen. Never block printing mid-order. Sandbox tests only.

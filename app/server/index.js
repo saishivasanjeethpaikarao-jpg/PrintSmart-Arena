@@ -10,20 +10,30 @@ const crypto = require('crypto');
 const QR = require('qrcode');
 
 const { Store } = require('./store');
+const { KhataStore } = require('./khata');
 const { parseMultipart } = require('./multipart');
-const { RateLimiter, safeResolve, safeEqual, sniffFileType, extMatchesType } = require('./security');
-const { calculatePrice, clamp } = require('./pricing');
-const { ORDER_STATUS, LIMITS, ALLOWED_EXT, DEFAULT_PORT, PORT_RANGE } = require('../shared/constants');
+const { RateLimiter, safeResolve, safeEqual, sniffFileType, extMatchesType, isValidUpiId } = require('./security');
+const { calculatePrice, splitColourPages } = require('./pricing');
+const { ChunkUploadManager } = require('./uploads');
+const { ORDER_STATUS, LIMITS, ALLOWED_EXT, DEFAULT_PORT, PORT_RANGE, PAGES_PER_SHEET_OPTIONS, PAYMENT_MODES } = require('../shared/constants');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.bmp': 'image/bmp',
+  '.gif': 'image/gif',
   '.pdf': 'application/pdf',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',
@@ -32,15 +42,21 @@ const MIME = {
 
 function lanAddress() {
   const candidates = [];
-  for (const list of Object.values(os.networkInterfaces())) {
+  const virtualRe = /vethernet|wsl|virtualbox|vbox|vmware|docker|hyper-v|loopback|bluetooth|tailscale|zerotier|npcap|tap|tun/i;
+  const wifiRe = /wi-?fi|wlan|wireless/i;
+  for (const [name, list] of Object.entries(os.networkInterfaces())) {
+    const isVirtual = virtualRe.test(name);
+    const isWifi = wifiRe.test(name);
     for (const net of list || []) {
-      if (net.family === 'IPv4' && !net.internal) candidates.push(net.address);
+      if (net.family === 'IPv4' && !net.internal) {
+        const ipScore = net.address.startsWith('192.168.') ? 3 : net.address.startsWith('10.') ? 2 : /^172\.(1[6-9]|2\d|3[01])\./.test(net.address) ? 1 : 0;
+        const ifaceScore = isVirtual ? -10 : isWifi ? 5 : 2;
+        candidates.push({ address: net.address, score: ifaceScore * 10 + ipScore });
+      }
     }
   }
-  const score = (ip) =>
-    ip.startsWith('192.168.') ? 3 : ip.startsWith('10.') ? 2 : /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ? 1 : 0;
-  candidates.sort((a, b) => score(b) - score(a));
-  return candidates[0] || '127.0.0.1';
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0]?.address || '127.0.0.1';
 }
 
 function sanitizeText(value, max) {
@@ -51,17 +67,169 @@ function sanitizeText(value, max) {
     .slice(0, max);
 }
 
+function parseBool(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  if (typeof value === 'boolean') return value;
+  const s = String(value).trim().toLowerCase();
+  if (s === 'true' || s === '1' || s === 'yes' || s === 'on') return true;
+  if (s === 'false' || s === '0' || s === 'no' || s === 'off') return false;
+  return fallback;
+}
+
+function parsePagesPerSheet(value, fallback = 1) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isInteger(n) || !PAGES_PER_SHEET_OPTIONS.includes(n)) {
+    throw new Error('Pages per sheet must be 1, 2, or 4');
+  }
+  return n;
+}
+
+function parseDetectedPages(value, fallback = null) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = parseInt(value, 10);
+  if (!Number.isFinite(n) || n < 1 || n > LIMITS.MAX_PAGES) return fallback;
+  return n;
+}
+
+function summarizeOrderItems(items) {
+  const first = items[0];
+  const allSameColour = items.every((it) => it.colour === first.colour);
+  const totalPrice = Math.round(items.reduce((s, it) => s + it.price, 0) * 100) / 100;
+  return {
+    copies: items.length === 1 ? first.copies : 1,
+    pages: items.length === 1 ? first.pages : items.reduce((s, it) => s + it.copies * it.pages, 0),
+    selectedPages: items.length === 1 ? first.selectedPages : items.reduce((s, it) => s + it.copies * (it.selectedPages || it.pages), 0),
+    billablePages: items.length === 1 ? first.billablePages : items.reduce((s, it) => s + it.copies * (it.billablePages || it.pages), 0),
+    pageRange: items.length === 1 ? (first.pageRange || '') : '',
+    duplex: items.length === 1 ? !!first.duplex : items.some((it) => it.duplex),
+    pagesPerSheet: items.length === 1 ? (first.pagesPerSheet || 1) : 1,
+    fitA4: items.length === 1 ? (first.fitA4 !== false) : items.every((it) => it.fitA4 !== false),
+    colour: allSameColour ? first.colour : 'Mixed',
+    rate: items.length === 1 ? first.rate : 0,
+    price: totalPrice,
+  };
+}
+
+const PRINT_RENDERER_HTML = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Print Renderer</title>
+  <style>
+    @page { size: A4 portrait; margin: 4mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #fff; }
+    .sheet {
+      width: 200mm;
+      height: 286mm;
+      display: grid;
+      gap: 3mm;
+      align-items: center;
+      justify-items: center;
+      page-break-after: always;
+      break-after: page;
+      overflow: hidden;
+    }
+    .sheet:last-child { page-break-after: auto; break-after: auto; }
+    .sheet.pps-1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+    .sheet.pps-2 { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    .sheet.pps-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    .cell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .cell canvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      display: block;
+    }
+    body[data-fit="0"] .sheet.pps-1 .cell canvas {
+      max-width: none;
+      max-height: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="sheets"></div>
+  <script type="module" src="/__print-renderer.js"></script>
+</body>
+</html>`;
+
+const PRINT_RENDERER_JS = `import * as pdfjsLib from '/vendor/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+
+window.renderPdfSheets = async function renderPdfSheets({ b64, pageNumbers, pagesPerSheet = 1, fitA4 = true }) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+  const pps = [1, 2, 4].includes(Number(pagesPerSheet)) ? Number(pagesPerSheet) : 1;
+  const targets = Array.isArray(pageNumbers) && pageNumbers.length
+    ? pageNumbers.filter((n) => Number.isInteger(n) && n >= 1 && n <= pdf.numPages)
+    : Array.from({ length: pdf.numPages }, (_, i) => i + 1);
+  if (!targets.length) throw new Error('No valid PDF pages selected');
+
+  const container = document.getElementById('sheets');
+  container.innerHTML = '';
+  document.body.dataset.fit = fitA4 !== false ? '1' : '0';
+
+  const targetW = pps === 1 ? 1650 : pps === 2 ? 1200 : 860;
+  let sheetCount = 0;
+  for (let i = 0; i < targets.length; i += pps) {
+    const chunk = targets.slice(i, i + pps);
+    const sheet = document.createElement('section');
+    sheet.className = 'sheet pps-' + pps;
+    for (const pageNo of chunk) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      const page = await pdf.getPage(pageNo);
+      const baseVp = page.getViewport({ scale: 1 });
+      const scale = Math.max(1.2, Math.min(3.0, targetW / Math.max(1, baseVp.width)));
+      const vp = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(vp.width);
+      canvas.height = Math.round(vp.height);
+      const ctx = canvas.getContext('2d', { alpha: false });
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      cell.appendChild(canvas);
+      sheet.appendChild(cell);
+    }
+    container.appendChild(sheet);
+    sheetCount += 1;
+  }
+  return { ok: true, numPages: pdf.numPages, renderedPages: targets.length, sheets: sheetCount };
+};
+window.__PRINT_RENDERER_LOADED__ = true;
+`;
+
 class PrintServer {
-  constructor({ dataDir, publicDir, preferredPort = DEFAULT_PORT, logger = console } = {}) {
+  constructor({ dataDir, publicDir, preferredPort = DEFAULT_PORT, isAllowed = null, getLicenseStatus = null, logger = console } = {}) {
     this.logger = logger;
     this.store = new Store(dataDir);
+    this.khata = new KhataStore(dataDir);
+    this.chunkUploads = new ChunkUploadManager({
+      uploadsDir: this.store.uploadsDir,
+      secretSeed: this.store.getSettings().shopToken,
+    });
     this.publicDir = publicDir;
     this.preferredPort = preferredPort;
     this.port = 0;
     this.limiter = new RateLimiter();
     this.startedAt = Date.now();
+    this._isAllowed = typeof isAllowed === 'function' ? isAllowed : () => this.store.trialStatus().active;
+    this._getLicenseStatus = typeof getLicenseStatus === 'function' ? getLicenseStatus : null;
     this._sweeper = null;
     this.server = http.createServer((req, res) => this._handle(req, res).catch((err) => {
+      if (err && err.statusCode === 413) {
+        return this._reject413(req, res, err.message || 'Payload too large');
+      }
       this.logger.error?.('[server] unhandled', err);
       try {
         this._json(res, 500, { error: 'Something went wrong. Please try again.' });
@@ -98,7 +266,11 @@ class PrintServer {
     }
     if (!this.port) throw new Error('No free port between ' + this.preferredPort + ' and ' + (this.preferredPort + PORT_RANGE - 1));
     this.store.sweepFiles();
-    this._sweeper = setInterval(() => this.store.sweepFiles(), 10 * 60 * 1000);
+    this.chunkUploads.sweepExpired();
+    this._sweeper = setInterval(() => {
+      this.store.sweepFiles();
+      this.chunkUploads.sweepExpired();
+    }, 10 * 60 * 1000);
     this._sweeper.unref?.();
     this.logger.log?.(`[server] listening on http://0.0.0.0:${this.port}`);
     return this.port;
@@ -106,7 +278,9 @@ class PrintServer {
 
   async stop() {
     if (this._sweeper) clearInterval(this._sweeper);
-    await new Promise((resolve) => this.server.close(() => resolve()));
+    const closed = new Promise((resolve) => this.server.close(() => resolve()));
+    this.server.closeAllConnections?.();
+    await closed;
   }
 
   baseUrl() {
@@ -124,7 +298,7 @@ class PrintServer {
     if (isHtml) {
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+        "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
       );
     }
   }
@@ -132,12 +306,14 @@ class PrintServer {
   _cors(req, res) {
     const origin = req.headers.origin;
     if (!origin) return;
-    const allowed = origin === 'null' || origin === `http://${req.headers.host}` || /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin);
+    const host = req.headers.host;
+    const validHost = typeof host === 'string' && /^[a-zA-Z0-9.\-:]+$/.test(host);
+    const allowed = (validHost && origin === `http://${host}`) || /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin);
     if (allowed) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
-      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Shop-Token');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Shop-Token, X-Upload-Token, Idempotency-Key');
       res.setHeader('Access-Control-Max-Age', '600');
     }
   }
@@ -146,6 +322,19 @@ class PrintServer {
     if (res.headersSent) return;
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(obj));
+  }
+
+  _reject413(req, res, message = 'Payload too large') {
+    if (!res.headersSent) {
+      res.writeHead(413, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Connection': 'close',
+      });
+      res.end(JSON.stringify({ error: message }), () => req.destroy());
+    } else {
+      req.destroy();
+    }
   }
 
   _readBody(req, maxBytes) {
@@ -242,11 +431,27 @@ class PrintServer {
       return this._json(res, 200, { ok: true, version: 1, uptimeSec: Math.floor((Date.now() - this.startedAt) / 1000) });
     }
     if (p === '/api/shop') {
-      return this._json(res, 200, this.store.getPublicShop());
+      return this._json(res, 200, {
+        ...this.store.getPublicShop(),
+        maxLanBytes: LIMITS.MAX_FILE_BYTES_LAN,
+        maxCloudBytes: LIMITS.MAX_FILE_BYTES_CLOUD,
+        chunkSize: LIMITS.CHUNK_SIZE_BYTES,
+      });
+    }
+    if (p === '/display' && (req.method === 'GET' || req.method === 'HEAD')) {
+      return this._serveStatic(req, res, '/display.html');
+    }
+    if (p === '/display.js' && (req.method === 'GET' || req.method === 'HEAD')) {
+      return this._serveStatic(req, res, '/display.js');
+    }
+    if (p === '/api/display' && req.method === 'GET') {
+      if (!this._rateLimit(req, res, 'display', 240, 60 * 1000)) return;
+      return this._json(res, 200, this._buildDisplayPayload());
     }
     if (p === '/api/qr') {
+      if (!this._rateLimit(req, res, 'qr', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
       const target = `${this.baseUrl()}/?shop=${encodeURIComponent(this.store.getSettings().shopId)}`;
-      const png = await QR.toBuffer(target, { width: 480, margin: 2, errorCorrectionLevel: 'M' });
+      const png = await QR.toBuffer(target, { width: 480, margin: 2, errorCorrectionLevel: 'H' });
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
       return res.end(png);
     }
@@ -268,6 +473,12 @@ class PrintServer {
         } catch {
           return this._json(res, 400, { error: 'Invalid settings' });
         }
+        if (patch.upiId !== undefined) {
+          const v = String(patch.upiId || '').trim();
+          if (v && !isValidUpiId(v)) {
+            return this._json(res, 400, { error: 'Invalid UPI ID (example: name@okaxis)' });
+          }
+        }
         this.store.updateSettings(patch);
         return this._json(res, 200, this.store.getSafeSettings());
       }
@@ -276,7 +487,50 @@ class PrintServer {
 
     if (p === '/api/license') {
       if (!this._requireShop(req, res)) return;
-      return this._json(res, 200, { trial: this.store.trialStatus(), pin: this.store.pinStatus() });
+      const payload = { trial: this.store.trialStatus(), pin: this.store.pinStatus() };
+      if (this._getLicenseStatus) payload.license = this._getLicenseStatus();
+      return this._json(res, 200, payload);
+    }
+
+    if (p === '/api/reports' && req.method === 'GET') {
+      if (!this._requireShop(req, res)) return;
+      if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
+      return this._json(res, 200, this._buildReports(url.searchParams.get('range') || 'today'));
+    }
+
+    if (p === '/api/khata' && req.method === 'GET') {
+      if (!this._requireShop(req, res)) return;
+      if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
+      return this._json(res, 200, this.khata.list(url.searchParams.get('q') || ''));
+    }
+
+    if (p === '/api/khata' && req.method === 'POST') {
+      if (!this._requireShop(req, res)) return;
+      if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
+      return this._khataUpsert(req, res);
+    }
+
+    const khataCharge = /^\/api\/khata\/([a-zA-Z0-9_-]{1,40})\/charge$/.exec(p);
+    if (khataCharge && req.method === 'POST') {
+      if (!this._requireShop(req, res)) return;
+      if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
+      return this._khataCharge(req, res, khataCharge[1]);
+    }
+
+    const khataSettle = /^\/api\/khata\/([a-zA-Z0-9_-]{1,40})\/settle$/.exec(p);
+    if (khataSettle && req.method === 'POST') {
+      if (!this._requireShop(req, res)) return;
+      if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
+      return this._khataSettle(req, res, khataSettle[1]);
+    }
+
+    const khataDelete = /^\/api\/khata\/([a-zA-Z0-9_-]{1,40})$/.exec(p);
+    if (khataDelete && req.method === 'DELETE') {
+      if (!this._requireShop(req, res)) return;
+      if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
+      const removed = this.khata.remove(khataDelete[1]);
+      if (!removed) return this._json(res, 404, { error: 'Customer not found' });
+      return this._json(res, 200, { ok: true, id: khataDelete[1] });
     }
 
     if (p === '/api/orders' && req.method === 'GET') {
@@ -284,6 +538,30 @@ class PrintServer {
       if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
       const orders = this.store.listOrders().map(({ token, ...o }) => o);
       return this._json(res, 200, orders);
+    }
+
+    if (p === '/api/upload/init' && req.method === 'POST') {
+      if (!this._rateLimit(req, res, 'upload-min', LIMITS.RATE_UPLOAD_PER_MIN, 60 * 1000)) return;
+      if (!this._rateLimit(req, res, 'upload-hour', LIMITS.RATE_UPLOAD_PER_HOUR, 60 * 60 * 1000)) return;
+      return this._chunkInit(req, res);
+    }
+
+    const chunkGet = /^\/api\/upload\/([a-f0-9]{16,32})$/.exec(p);
+    if (chunkGet && req.method === 'GET') {
+      return this._chunkStatus(req, res, chunkGet[1]);
+    }
+    if (chunkGet && req.method === 'DELETE') {
+      return this._chunkCancel(req, res, chunkGet[1]);
+    }
+
+    const chunkPut = /^\/api\/upload\/([a-f0-9]{16,32})\/chunk$/.exec(p);
+    if (chunkPut && req.method === 'PUT') {
+      return this._chunkPut(req, res, chunkPut[1], url);
+    }
+
+    const chunkDone = /^\/api\/upload\/([a-f0-9]{16,32})\/complete$/.exec(p);
+    if (chunkDone && req.method === 'POST') {
+      return this._chunkComplete(req, res, chunkDone[1]);
     }
 
     if (p === '/api/orders' && req.method === 'POST') {
@@ -298,8 +576,28 @@ class PrintServer {
       return this._orderAction(req, res, orderAction[1], orderAction[2]);
     }
 
+    const orderAdjust = /^\/api\/orders\/([a-f0-9]{16})\/adjust$/.exec(p);
+    if (orderAdjust && req.method === 'POST') {
+      if (!this._requireShop(req, res)) return;
+      return this._adjustOrder(req, res, orderAdjust[1]);
+    }
+
+    const orderPayment = /^\/api\/orders\/([a-f0-9]{16})\/payment$/.exec(p);
+    if (orderPayment && req.method === 'POST') {
+      if (!this._requireShop(req, res)) return;
+      if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
+      return this._setOrderPayment(req, res, orderPayment[1]);
+    }
+
+    const itemPrinted = /^\/api\/orders\/([a-f0-9]{16})\/item-printed$/.exec(p);
+    if (itemPrinted && req.method === 'POST') {
+      if (!this._requireShop(req, res)) return;
+      return this._markItemPrinted(req, res, itemPrinted[1]);
+    }
+
     const orderGet = /^\/api\/orders\/([a-f0-9]{16})$/.exec(p);
     if (orderGet && req.method === 'GET') {
+      if (!this._rateLimit(req, res, 'order-get', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
       const token = url.searchParams.get('token') || '';
       const order = this.store.getOrder(orderGet[1]);
       if (!order || !safeEqual(token, order.token)) return this._json(res, 404, { error: 'Order not found' });
@@ -311,13 +609,59 @@ class PrintServer {
         rate: order.rate,
         copies: order.copies,
         pages: order.pages,
+        selectedPages: order.selectedPages || order.pages,
+        billablePages: order.billablePages || order.pages,
+        pageRange: order.pageRange || '',
+        duplex: !!order.duplex,
+        pagesPerSheet: order.pagesPerSheet || 1,
+        fitA4: order.fitA4 !== false,
         colour: order.colour,
+        fileCount: order.fileCount || 1,
+        file: order.file,
+        items: Array.isArray(order.items)
+          ? order.items.map((it) => ({
+              file: it.file,
+              copies: it.copies,
+              pages: it.pages,
+              selectedPages: it.selectedPages || it.pages,
+              billablePages: it.billablePages || it.pages,
+              pageRange: it.pageRange || '',
+              duplex: !!it.duplex,
+              pagesPerSheet: it.pagesPerSheet || 1,
+              fitA4: it.fitA4 !== false,
+              photoEnhance: !!it.photoEnhance,
+              detectedPages: it.detectedPages ?? null,
+              colour: it.colour,
+              rate: it.rate,
+              price: it.price,
+              printed: !!it.printed,
+            }))
+          : undefined,
         shopName: order.shopName,
         created: order.created,
       });
     }
 
+    if (p === '/__print-renderer.html' && req.method === 'GET') {
+      const ip = this._clientIp(req);
+      if (ip !== '127.0.0.1' && ip !== '::1') return this._json(res, 403, { error: 'Forbidden' });
+      const tok = url.searchParams.get('token') || req.headers['x-shop-token'] || '';
+      if (!safeEqual(tok, this.store.getSettings().shopToken)) return this._json(res, 401, { error: 'Not allowed' });
+      this._securityHeaders(res, true);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(PRINT_RENDERER_HTML);
+    }
+
+    if (p === '/__print-renderer.js' && req.method === 'GET') {
+      const ip = this._clientIp(req);
+      if (ip !== '127.0.0.1' && ip !== '::1') return this._json(res, 403, { error: 'Forbidden' });
+      this._securityHeaders(res, false);
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(PRINT_RENDERER_JS);
+    }
+
     if (p.startsWith('/files/')) {
+      if (!this._rateLimit(req, res, 'files', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
       return this._serveFile(req, res, p.slice('/files/'.length), url);
     }
 
@@ -326,8 +670,11 @@ class PrintServer {
   }
 
   async _createOrder(req, res) {
-    if (!this.store.trialStatus().active) {
-      return this._json(res, 402, { error: 'Shop ka plan khatam hai. Counter par contact karo.' });
+    if (!this._isAllowed()) {
+      return this._json(res, 402, {
+        error: 'Plan khatam hai. Settings -> Plan se activate karo.',
+        code: 'TRIAL_EXPIRED',
+      });
     }
     const ct = req.headers['content-type'] || '';
     if (!ct.toLowerCase().startsWith('multipart/form-data')) {
@@ -337,76 +684,619 @@ class PrintServer {
     try {
       buf = await this._readBody(req, LIMITS.MAX_MULTIPART_BYTES);
     } catch (err) {
-      req.resume();
+      if (err.statusCode === 413) {
+        return this._reject413(req, res, 'File is too big (max 25 MB)');
+      }
       return this._json(res, err.statusCode || 400, { error: 'File is too big (max 25 MB)' });
     }
-    const { fields, file, error } = parseMultipart(buf, ct);
+    const { fields, files, error } = parseMultipart(buf, ct);
     if (error) return this._json(res, 400, { error });
-    if (!file || !file.data.length) return this._json(res, 400, { error: 'Please choose a file' });
-    if (file.data.length > LIMITS.MAX_FILE_BYTES) return this._json(res, 413, { error: 'File is too big (max 25 MB)' });
+    if (!files.length) return this._json(res, 400, { error: 'Please choose a file' });
 
-    const ext = path.extname(file.name || '').toLowerCase();
-    if (!ALLOWED_EXT.includes(ext)) return this._json(res, 400, { error: 'Only PDF, PNG or JPG files are allowed' });
-    const sniffed = sniffFileType(file.data);
-    if (!extMatchesType(ext, sniffed)) {
-      return this._json(res, 400, { error: 'This file looks broken or is not a real PDF/JPG/PNG' });
+    let itemConfigs = [];
+    if (fields.items) {
+      try {
+        const parsed = JSON.parse(fields.items);
+        if (Array.isArray(parsed)) itemConfigs = parsed;
+      } catch {
+        return this._json(res, 400, { error: 'Invalid item settings' });
+      }
+    }
+
+    const validated = [];
+    for (let i = 0; i < files.length; i += 1) {
+      const f = files[i];
+      if (!f || !f.data.length) return this._json(res, 400, { error: 'Please choose a file' });
+      if (f.data.length > LIMITS.MAX_FILE_BYTES) return this._reject413(req, res, 'File is too big (max 25 MB per file)');
+      const rawFileName = String(f.name || '').split(/[/\\]/).pop() || '';
+      const ext = path.extname(rawFileName).toLowerCase();
+      if (!ALLOWED_EXT.includes(ext)) {
+        return this._json(res, 400, { error: 'Only PDF, PPT, PPTX, DOC, DOCX or image files are allowed' });
+      }
+      const sniffed = sniffFileType(f.data);
+      if (!extMatchesType(ext, sniffed)) {
+        return this._json(res, 400, { error: 'This file looks broken or is not a valid document/image' });
+      }
+      validated.push({ f, rawFileName, ext, sniffed, cfg: itemConfigs[i] || {} });
     }
 
     const shop = this.store.getSettings();
-    const colour = fields.colour === 'colour';
-    const price = calculatePrice({ copies: fields.copies, pages: fields.pages, colour, bwRate: shop.bwRate, colourRate: shop.colourRate });
+    const planned = [];
+    for (let i = 0; i < validated.length; i += 1) {
+      const entry = validated[i];
+      const { cfg } = entry;
+      const colourRaw = String(cfg.colour !== undefined ? cfg.colour : fields.colour || '').toLowerCase();
+      const isColour = colourRaw === 'colour' || colourRaw === 'color';
+      let pagesPerSheet;
+      let price;
+      try {
+        pagesPerSheet = parsePagesPerSheet(cfg.pagesPerSheet !== undefined ? cfg.pagesPerSheet : fields.pagesPerSheet, 1);
+        const duplex = parseBool(cfg.duplex !== undefined ? cfg.duplex : fields.duplex, false);
+        const pageRange = cfg.pageRange !== undefined ? cfg.pageRange : (fields.pageRange || '');
+        price = calculatePrice({
+          copies: cfg.copies !== undefined ? cfg.copies : fields.copies,
+          pages: cfg.pages !== undefined ? cfg.pages : fields.pages,
+          pageRange,
+          pagesPerSheet,
+          duplex,
+          colour: isColour,
+          bwRate: shop.bwRate,
+          colourRate: shop.colourRate,
+          tierAfter: shop.tierAfter,
+          tierBwRate: shop.tierBwRate,
+          tierColourRate: shop.tierColourRate,
+          tierAfter: shop.tierAfter,
+          tierBwRate: shop.tierBwRate,
+          tierColourRate: shop.tierColourRate,
+        });
+      } catch (err) {
+        return this._json(res, 400, { error: err.message || 'Invalid print options' });
+      }
+      let parts = null;
+      const colourPagesRaw = String(cfg.colourPages !== undefined ? cfg.colourPages : (fields.colourPages || '')).trim();
+      if (colourPagesRaw && entry.ext === '.pdf' && isColour === false) {
+        try {
+          parts = splitColourPages({
+            copies: price.copies,
+            pages: price.pages,
+            pageRange: price.pageRange,
+            colourPages: colourPagesRaw,
+            pagesPerSheet: price.pagesPerSheet,
+            duplex: price.duplex,
+            bwRate: shop.bwRate,
+            colourRate: shop.colourRate,
+            tierAfter: shop.tierAfter,
+            tierBwRate: shop.tierBwRate,
+            tierColourRate: shop.tierColourRate,
+            tierAfter: shop.tierAfter,
+            tierBwRate: shop.tierBwRate,
+            tierColourRate: shop.tierColourRate,
+          });
+        } catch (err) {
+          return this._json(res, 400, { error: err.message || 'Invalid colour pages' });
+        }
+      }
+      const fitA4 = parseBool(cfg.fitA4 !== undefined ? cfg.fitA4 : fields.fitA4, true);
+      const photoEnhance = parseBool(cfg.photoEnhance !== undefined ? cfg.photoEnhance : fields.photoEnhance, false);
+      const detectedPages = parseDetectedPages(cfg.detectedPages !== undefined ? cfg.detectedPages : fields.detectedPages, null);
+      planned.push({ ...entry, isColour, price, parts, fitA4, photoEnhance, detectedPages });
+    }
 
     const id = crypto.randomBytes(8).toString('hex');
     const token = crypto.randomBytes(16).toString('hex');
-    const saved = id + ext;
-    const dest = this.store.filePath(saved);
-    if (!dest) return this._json(res, 500, { error: 'Storage error' });
-    fs.writeFileSync(dest, file.data, { flag: 'wx', mode: 0o600 });
+    const writtenPaths = [];
+    const items = [];
 
+    try {
+      for (let i = 0; i < planned.length; i += 1) {
+        const { f, rawFileName, ext, sniffed, isColour, price, parts, fitA4, photoEnhance, detectedPages } = planned[i];
+        const saved = planned.length === 1 ? id + ext : `${id}-${i}${ext}`;
+        const dest = this.store.filePath(saved);
+        if (!dest) throw new Error('Storage error');
+        fs.writeFileSync(dest, f.data, { flag: 'wx', mode: 0o600 });
+        writtenPaths.push(dest);
+        const partList = Array.isArray(parts) && parts.length ? parts : [{ ...price, isColour }];
+        for (const part of partList) {
+          items.push({
+            index: items.length,
+            file: sanitizeText(rawFileName, 120) || saved,
+            saved,
+            mime: sniffed,
+            size: f.data.length,
+            copies: part.copies,
+            pages: part.pages,
+            selectedPages: part.selectedPages,
+            billablePages: part.billablePages,
+            pageRange: part.pageRange,
+            duplex: part.duplex,
+            pagesPerSheet: part.pagesPerSheet,
+            fitA4,
+            photoEnhance,
+            detectedPages,
+            colour: part.isColour ? 'Colour' : 'B/W',
+            rate: part.rate,
+            price: part.total,
+            printed: false,
+            fileDeleted: false,
+            ...(Array.isArray(parts) && parts.length ? { splitPart: part.isColour ? 'colour' : 'bw' } : {}),
+          });
+        }
+      }
+
+      const first = items[0];
+      const finishPrices = {
+        binding: Number(shop.finishBinding) || 0,
+        lamination: Number(shop.finishLamination) || 0,
+        staple: Number(shop.finishStaple) || 0,
+        photoPaper: Number(shop.finishPhotoPaper) || 0,
+      };
+      let finishing = [];
+      if (fields.finishing) {
+        let ids = [];
+        try {
+          const parsedFinish = JSON.parse(fields.finishing);
+          if (Array.isArray(parsedFinish)) ids = parsedFinish.map((v) => String(v));
+        } catch {
+          return this._json(res, 400, { error: 'Invalid finishing options' });
+        }
+        finishing = [...new Set(ids)]
+          .filter((fid) => finishPrices[fid] > 0)
+          .map((fid) => ({ id: fid, price: finishPrices[fid] }));
+      }
+      const finishingPrice = Math.round(finishing.reduce((s, f) => s + f.price, 0) * 100) / 100;
+      const uniqueFileCount = new Set(items.map((it) => it.saved)).size;
+      const totalSize = [...new Map(items.map((it) => [it.saved, it.size])).values()].reduce((s, n) => s + n, 0);
+      const summary = summarizeOrderItems(items);
+      const rawPayMethod = String(fields.paymentMethod || '').trim().toLowerCase();
+      const paymentMethod = PAYMENT_MODES.includes(rawPayMethod) ? rawPayMethod : 'counter';
+      const order = {
+        id,
+        token,
+        shop: shop.shopId,
+        shopName: shop.shopName,
+        customer: sanitizeText(fields.customer, 60) || 'Walk-in',
+        phone: sanitizeText(fields.phone, 20),
+        file: uniqueFileCount === 1 ? first.file : `${first.file} (+${uniqueFileCount - 1} more)`,
+        fileCount: uniqueFileCount,
+        saved: first.saved,
+        mime: first.mime,
+        size: totalSize,
+        ...summary,
+        finishing,
+        finishingPrice,
+        price: Math.round((summary.price + finishingPrice) * 100) / 100,
+        paymentMethod,
+        khataCustomerId: sanitizeText(fields.khataCustomerId, 40),
+        khataCustomerName: sanitizeText(fields.khataCustomerName, 80),
+        printerTarget: sanitizeText(fields.printerTarget, 200),
+        items,
+        status: ORDER_STATUS.PENDING,
+        source: 'lan',
+        created: new Date().toISOString(),
+        fileDeleted: false,
+      };
+      this.store.addOrder(order);
+      this.logger.log?.(`[order] new #${order.tokenNo} ${id} (${items.length} file${items.length > 1 ? 's' : ''}) ₹${order.price}`);
+      return this._json(res, 201, {
+        id,
+        token,
+        tokenNo: order.tokenNo,
+        price: order.price,
+        rate: order.rate,
+        copies: order.copies,
+        pages: order.pages,
+        selectedPages: order.selectedPages,
+        billablePages: order.billablePages,
+        pageRange: order.pageRange,
+        duplex: order.duplex,
+        pagesPerSheet: order.pagesPerSheet,
+        fitA4: order.fitA4,
+        colour: order.colour,
+        paymentMethod: order.paymentMethod,
+        fileCount: order.fileCount,
+        file: order.file,
+        items: items.map((it) => ({
+          file: it.file,
+          copies: it.copies,
+          pages: it.pages,
+          selectedPages: it.selectedPages,
+          billablePages: it.billablePages,
+          pageRange: it.pageRange,
+          duplex: it.duplex,
+          pagesPerSheet: it.pagesPerSheet,
+          fitA4: it.fitA4,
+          photoEnhance: !!it.photoEnhance,
+          detectedPages: it.detectedPages,
+          colour: it.colour,
+          rate: it.rate,
+          price: it.price,
+        })),
+        status: order.status,
+        shopName: order.shopName,
+      });
+    } catch (err) {
+      for (const p of writtenPaths) {
+        try {
+          fs.unlinkSync(p);
+        } catch {}
+      }
+      throw err;
+    }
+  }
+
+  _requireUploadToken(req, res, uploadId) {
+    const tok = String(req.headers['x-upload-token'] || '');
+    if (!this.chunkUploads.verifyToken(tok, uploadId)) {
+      this._json(res, 401, { error: 'Invalid or expired upload token' });
+      return false;
+    }
+    return true;
+  }
+
+  async _chunkInit(req, res) {
+    if (!this._isAllowed()) {
+      return this._json(res, 402, { error: 'Plan khatam hai. Settings -> Plan se activate karo.', code: 'TRIAL_EXPIRED' });
+    }
+    let body;
+    try {
+      const buf = await this._readBody(req, 16 * 1024);
+      body = JSON.parse(buf.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid upload request' });
+    }
+    const shop = this.store.getSettings();
+    const cfg = body.item && typeof body.item === 'object' ? body.item : body;
+    const colourRaw = String(cfg.colour || '').toLowerCase();
+    const isColour = colourRaw === 'colour' || colourRaw === 'color';
+    try {
+      parsePagesPerSheet(cfg.pagesPerSheet, 1);
+      calculatePrice({
+        copies: cfg.copies,
+        pages: cfg.pages || 1,
+        pageRange: cfg.pageRange || '',
+        pagesPerSheet: parsePagesPerSheet(cfg.pagesPerSheet, 1),
+        duplex: parseBool(cfg.duplex, false),
+        colour: isColour,
+        bwRate: shop.bwRate,
+        colourRate: shop.colourRate,
+        tierAfter: shop.tierAfter,
+        tierBwRate: shop.tierBwRate,
+        tierColourRate: shop.tierColourRate,
+      });
+    } catch (err) {
+      return this._json(res, 400, { error: err.message || 'Invalid print options' });
+    }
+    const idemp = req.headers['idempotency-key'] || body.idempotencyKey || '';
+    const r = this.chunkUploads.initSession({
+      fileName: body.fileName || body.name,
+      sizeBytes: body.sizeBytes ?? body.size,
+      sha256: body.sha256 || '',
+      idempotencyKey: idemp,
+      customer: body.customer,
+      phone: body.phone,
+      itemMeta: {
+        copies: cfg.copies,
+        pages: cfg.pages || 1,
+        pageRange: cfg.pageRange || '',
+        pagesPerSheet: parsePagesPerSheet(cfg.pagesPerSheet, 1),
+        duplex: parseBool(cfg.duplex, false),
+        fitA4: parseBool(cfg.fitA4, true),
+        photoEnhance: parseBool(cfg.photoEnhance, false),
+        detectedPages: parseDetectedPages(cfg.detectedPages, null),
+        colour: isColour ? 'colour' : 'bw',
+        printerTarget: sanitizeText(body.printerTarget, 200),
+      },
+    });
+    if (!r.ok) return this._json(res, r.status || 400, { error: r.error, code: r.code, maxBytes: LIMITS.MAX_FILE_BYTES_LAN });
+    return this._json(res, r.resumed || r.completedOrder ? 200 : 201, r);
+  }
+
+  async _chunkStatus(req, res, uploadId) {
+    if (!this._requireUploadToken(req, res, uploadId)) return;
+    const s = this.chunkUploads.getStatus(uploadId);
+    if (!s) return this._json(res, 404, { error: 'Upload session not found' });
+    return this._json(res, 200, s);
+  }
+
+  async _chunkCancel(req, res, uploadId) {
+    if (!this._requireUploadToken(req, res, uploadId)) return;
+    const ok = this.chunkUploads.cancel(uploadId);
+    return this._json(res, 200, { ok });
+  }
+
+  async _chunkPut(req, res, uploadId, url) {
+    if (!this._requireUploadToken(req, res, uploadId)) return;
+    const offset = parseInt(url.searchParams.get('offset') || '0', 10);
+    const r = await this.chunkUploads.writeChunkStream(uploadId, req, offset, LIMITS.MAX_CHUNK_BYTES);
+    if (!r.ok) return this._json(res, r.status || 400, { error: r.error, receivedBytes: r.receivedBytes ?? 0 });
+    return this._json(res, 200, r);
+  }
+
+  async _chunkComplete(req, res, uploadId) {
+    if (!this._requireUploadToken(req, res, uploadId)) return;
+    if (!this._isAllowed()) {
+      return this._json(res, 402, { error: 'Plan khatam hai. Settings -> Plan se activate karo.', code: 'TRIAL_EXPIRED' });
+    }
+    let body = {};
+    try {
+      const buf = await this._readBody(req, 8 * 1024);
+      if (buf.length) body = JSON.parse(buf.toString('utf8'));
+    } catch {
+      return this._json(res, 400, { error: 'Invalid completion payload' });
+    }
+
+    const id = crypto.randomBytes(8).toString('hex');
+    const fin = await this.chunkUploads.finalize(uploadId, id, body.sha256 || '');
+    if (!fin.ok) return this._json(res, fin.status || 400, { error: fin.error, receivedBytes: fin.receivedBytes, sizeBytes: fin.sizeBytes });
+    if (fin.duplicate && fin.completedOrder) return this._json(res, 200, fin.completedOrder);
+
+    const { meta, saved, sniffed } = fin;
+    const shop = this.store.getSettings();
+    const cfg = meta.itemMeta || {};
+    const isColour = cfg.colour === 'colour';
+    const price = calculatePrice({
+      copies: cfg.copies,
+      pages: cfg.pages,
+      pageRange: cfg.pageRange,
+      pagesPerSheet: parsePagesPerSheet(cfg.pagesPerSheet, 1),
+      duplex: !!cfg.duplex,
+      colour: isColour,
+      bwRate: shop.bwRate,
+      colourRate: shop.colourRate,
+      tierAfter: shop.tierAfter,
+      tierBwRate: shop.tierBwRate,
+      tierColourRate: shop.tierColourRate,
+    });
+
+    const token = crypto.randomBytes(16).toString('hex');
+    const item = {
+      index: 0,
+      file: sanitizeText(meta.fileName, 120) || saved,
+      saved,
+      mime: sniffed,
+      size: meta.sizeBytes,
+      sha256: fin.actualSha || meta.sha256 || '',
+      copies: price.copies,
+      pages: price.pages,
+      selectedPages: price.selectedPages,
+      billablePages: price.billablePages,
+      pageRange: price.pageRange,
+      duplex: price.duplex,
+      pagesPerSheet: price.pagesPerSheet,
+      fitA4: cfg.fitA4 !== false,
+      photoEnhance: !!cfg.photoEnhance,
+      detectedPages: cfg.detectedPages ?? null,
+      colour: isColour ? 'Colour' : 'B/W',
+      rate: price.rate,
+      price: price.total,
+      printed: false,
+      fileDeleted: false,
+    };
     const order = {
       id,
       token,
       shop: shop.shopId,
       shopName: shop.shopName,
-      customer: sanitizeText(fields.customer, 60) || 'Walk-in',
-      phone: sanitizeText(fields.phone, 20),
-      file: sanitizeText(path.basename(file.name), 120) || saved,
-      saved,
-      mime: sniffed,
-      size: file.data.length,
-      copies: price.copies,
-      pages: price.pages,
-      colour: colour ? 'Colour' : 'B/W',
-      rate: price.rate,
-      price: price.total,
+      customer: meta.customer || 'Walk-in',
+      phone: meta.phone || '',
+      file: item.file,
+      fileCount: 1,
+      saved: item.saved,
+      mime: item.mime,
+      size: item.size,
+      ...summarizeOrderItems([item]),
+      paymentMethod: 'counter',
+      khataCustomerId: '',
+      khataCustomerName: '',
+      printerTarget: cfg.printerTarget || '',
+      items: [item],
       status: ORDER_STATUS.PENDING,
+      source: 'lan',
       created: new Date().toISOString(),
       fileDeleted: false,
     };
     this.store.addOrder(order);
-    this.logger.log?.(`[order] new #${order.tokenNo} ${id} ₹${order.price} ${order.colour} ${order.copies}x${order.pages}`);
-    return this._json(res, 201, {
+    const respPayload = {
       id,
-      token: token,
+      token,
       tokenNo: order.tokenNo,
       price: order.price,
       rate: order.rate,
       copies: order.copies,
       pages: order.pages,
+      selectedPages: order.selectedPages,
+      billablePages: order.billablePages,
+      pageRange: order.pageRange,
+      duplex: order.duplex,
+      pagesPerSheet: order.pagesPerSheet,
+      fitA4: order.fitA4,
       colour: order.colour,
+      paymentMethod: order.paymentMethod,
+      fileCount: 1,
+      file: order.file,
+      size: order.size,
+      items: [
+        {
+          file: item.file,
+          copies: item.copies,
+          pages: item.pages,
+          selectedPages: item.selectedPages,
+          billablePages: item.billablePages,
+          pageRange: item.pageRange,
+          duplex: item.duplex,
+          pagesPerSheet: item.pagesPerSheet,
+          fitA4: item.fitA4,
+          photoEnhance: item.photoEnhance,
+          detectedPages: item.detectedPages,
+          colour: item.colour,
+          rate: item.rate,
+          price: item.price,
+        },
+      ],
       status: order.status,
       shopName: order.shopName,
-    });
+    };
+    this.chunkUploads.markCompleted(uploadId, respPayload);
+    this.logger.log?.(`[order-chunked] new #${order.tokenNo} ${id} (${(meta.sizeBytes / 1048576).toFixed(1)} MB) ₹${order.price}`);
+    return this._json(res, 201, respPayload);
+  }
+
+  async _adjustOrder(req, res, id) {
+    const order = this.store.getOrder(id);
+    if (!order) return this._json(res, 404, { error: 'Order not found' });
+    if (![ORDER_STATUS.PENDING, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED].includes(order.status)) {
+      return this._json(res, 409, { error: `Cannot edit an order that is ${order.status}` });
+    }
+    const body = await this._readBody(req, 4 * 1024);
+    let patch;
+    try {
+      patch = JSON.parse(body.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid order update' });
+    }
+    const shop = this.store.getSettings();
+    const items = Array.isArray(order.items) && order.items.length ? order.items.map((it) => ({ ...it })) : null;
+    if (items) {
+      const idx = Math.max(0, Math.min(items.length - 1, parseInt(patch.itemIndex, 10) || 0));
+      const target = items[idx];
+      const colourStr = patch.colour !== undefined ? String(patch.colour).toLowerCase() : target.colour.toLowerCase();
+      const isColour = colourStr === 'colour' || colourStr === 'color';
+      let nextPrice;
+      try {
+        const pps = parsePagesPerSheet(patch.pagesPerSheet, target.pagesPerSheet || 1);
+        const duplex = patch.duplex !== undefined ? parseBool(patch.duplex, !!target.duplex) : !!target.duplex;
+        const pageRange = patch.pageRange !== undefined ? patch.pageRange : (target.pageRange || '');
+        nextPrice = calculatePrice({
+          copies: patch.copies !== undefined ? patch.copies : target.copies,
+          pages: patch.pages !== undefined ? patch.pages : target.pages,
+          pageRange,
+          pagesPerSheet: pps,
+          duplex,
+          colour: isColour,
+          bwRate: shop.bwRate,
+          colourRate: shop.colourRate,
+          tierAfter: shop.tierAfter,
+          tierBwRate: shop.tierBwRate,
+          tierColourRate: shop.tierColourRate,
+        });
+      } catch (err) {
+        return this._json(res, 400, { error: err.message || 'Invalid print options' });
+      }
+      const fitA4 = patch.fitA4 !== undefined ? parseBool(patch.fitA4, target.fitA4 !== false) : (target.fitA4 !== false);
+      const photoEnhance = patch.photoEnhance !== undefined ? parseBool(patch.photoEnhance, !!target.photoEnhance) : !!target.photoEnhance;
+      target.copies = nextPrice.copies;
+      target.pages = nextPrice.pages;
+      target.selectedPages = nextPrice.selectedPages;
+      target.billablePages = nextPrice.billablePages;
+      target.pageRange = nextPrice.pageRange;
+      target.duplex = nextPrice.duplex;
+      target.pagesPerSheet = nextPrice.pagesPerSheet;
+      target.fitA4 = fitA4;
+      target.photoEnhance = photoEnhance;
+      target.colour = isColour ? 'Colour' : 'B/W';
+      target.rate = nextPrice.rate;
+      target.price = nextPrice.total;
+
+      const orderPatch = {
+        items,
+        ...summarizeOrderItems(items),
+      };
+      if (patch.printerTarget !== undefined) orderPatch.printerTarget = sanitizeText(patch.printerTarget, 200);
+      if (patch.paymentMethod !== undefined) {
+        const pm = String(patch.paymentMethod || '').trim().toLowerCase();
+        if (PAYMENT_MODES.includes(pm)) orderPatch.paymentMethod = pm;
+      }
+      if (patch.khataCustomerId !== undefined) orderPatch.khataCustomerId = sanitizeText(patch.khataCustomerId, 40);
+      if (patch.khataCustomerName !== undefined) orderPatch.khataCustomerName = sanitizeText(patch.khataCustomerName, 80);
+
+      const updated = this.store.updateOrder(id, orderPatch);
+      const { token, ...safe } = updated;
+      return this._json(res, 200, safe);
+    }
+
+    const colourStr = patch.colour !== undefined ? String(patch.colour).toLowerCase() : order.colour.toLowerCase();
+    const isColour = colourStr === 'colour' || colourStr === 'color';
+    let nextPrice;
+    try {
+      const pps = parsePagesPerSheet(patch.pagesPerSheet, order.pagesPerSheet || 1);
+      const duplex = patch.duplex !== undefined ? parseBool(patch.duplex, !!order.duplex) : !!order.duplex;
+      const pageRange = patch.pageRange !== undefined ? patch.pageRange : (order.pageRange || '');
+      nextPrice = calculatePrice({
+        copies: patch.copies !== undefined ? patch.copies : order.copies,
+        pages: patch.pages !== undefined ? patch.pages : order.pages,
+        pageRange,
+        pagesPerSheet: pps,
+        duplex,
+        colour: isColour,
+        bwRate: shop.bwRate,
+        colourRate: shop.colourRate,
+        tierAfter: shop.tierAfter,
+        tierBwRate: shop.tierBwRate,
+        tierColourRate: shop.tierColourRate,
+      });
+    } catch (err) {
+      return this._json(res, 400, { error: err.message || 'Invalid print options' });
+    }
+    const fitA4 = patch.fitA4 !== undefined ? parseBool(patch.fitA4, order.fitA4 !== false) : (order.fitA4 !== false);
+    const photoEnhance = patch.photoEnhance !== undefined ? parseBool(patch.photoEnhance, !!order.photoEnhance) : !!order.photoEnhance;
+    const singlePatch = {
+      copies: nextPrice.copies,
+      pages: nextPrice.pages,
+      selectedPages: nextPrice.selectedPages,
+      billablePages: nextPrice.billablePages,
+      pageRange: nextPrice.pageRange,
+      duplex: nextPrice.duplex,
+      pagesPerSheet: nextPrice.pagesPerSheet,
+      fitA4,
+      photoEnhance,
+      colour: isColour ? 'Colour' : 'B/W',
+      rate: nextPrice.rate,
+      price: nextPrice.total,
+    };
+    if (patch.printerTarget !== undefined) singlePatch.printerTarget = sanitizeText(patch.printerTarget, 200);
+    if (patch.paymentMethod !== undefined) {
+      const pm = String(patch.paymentMethod || '').trim().toLowerCase();
+      if (PAYMENT_MODES.includes(pm)) singlePatch.paymentMethod = pm;
+    }
+    if (patch.khataCustomerId !== undefined) singlePatch.khataCustomerId = sanitizeText(patch.khataCustomerId, 40);
+    if (patch.khataCustomerName !== undefined) singlePatch.khataCustomerName = sanitizeText(patch.khataCustomerName, 80);
+    const updated = this.store.updateOrder(id, singlePatch);
+    const { token, ...safe } = updated;
+    return this._json(res, 200, safe);
+  }
+
+  async _markItemPrinted(req, res, id) {
+    const order = this.store.getOrder(id);
+    if (!order) return this._json(res, 404, { error: 'Order not found' });
+    const body = await this._readBody(req, 1024);
+    let idx = 0;
+    try {
+      idx = parseInt(JSON.parse(body.toString('utf8') || '{}').itemIndex, 10) || 0;
+    } catch {}
+    if (Array.isArray(order.items) && order.items[idx]) {
+      const items = order.items.map((it, i) => (i === idx ? { ...it, printed: true } : { ...it }));
+      const updated = this.store.updateOrder(id, { items });
+      const { token, ...safe } = updated;
+      return this._json(res, 200, safe);
+    }
+    const { token, ...safe } = order;
+    return this._json(res, 200, safe);
   }
 
   _orderAction(req, res, id, action) {
+    if (action === 'approve' && !this._isAllowed()) {
+      return this._json(res, 402, {
+        error: 'Plan khatam hai. Settings -> Plan se activate karo.',
+        code: 'TRIAL_EXPIRED',
+      });
+    }
     const order = this.store.getOrder(id);
     if (!order) return this._json(res, 404, { error: 'Order not found' });
     const allowed = {
       approve: [ORDER_STATUS.PENDING],
       reject: [ORDER_STATUS.PENDING, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED],
-      printed: [ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED],
-      failed: [ORDER_STATUS.APPROVED],
+      printed: [ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED, ORDER_STATUS.PRINTED],
+      failed: [ORDER_STATUS.APPROVED, ORDER_STATUS.PRINTED],
       done: [ORDER_STATUS.PRINTED, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED],
     };
     if (!allowed[action].includes(order.status)) {
@@ -417,6 +1307,8 @@ class PrintServer {
     if (action === 'reject') {
       patch.status = ORDER_STATUS.REJECTED;
       patch.finishedAt = new Date().toISOString();
+      this.store.deleteOrderFile(order);
+      patch.fileDeleted = true;
     }
     if (action === 'printed') {
       patch.status = ORDER_STATUS.PRINTED;
@@ -430,15 +1322,244 @@ class PrintServer {
     if (action === 'done') {
       patch.status = ORDER_STATUS.DONE;
       patch.finishedAt = order.finishedAt || new Date().toISOString();
+      if (Number(order.size || order.sizeBytes || 0) > LIMITS.MAX_FILE_BYTES) {
+        this.store.deleteOrderFile(order);
+        patch.fileDeleted = true;
+      }
     }
     const updated = this.store.updateOrder(id, patch);
     const { token, ...safe } = updated;
     return this._json(res, 200, safe);
   }
 
+  async _setOrderPayment(req, res, id) {
+    const order = this.store.getOrder(id);
+    if (!order) return this._json(res, 404, { error: 'Order not found' });
+    const body = await this._readBody(req, 4 * 1024);
+    let payload;
+    try {
+      payload = JSON.parse(body.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid JSON' });
+    }
+    const pm = String(payload.paymentMethod || '').trim().toLowerCase();
+    if (!PAYMENT_MODES.includes(pm)) {
+      return this._json(res, 400, { error: 'paymentMethod must be counter, upi, or khata' });
+    }
+    const patch = { paymentMethod: pm };
+    if (payload.printerTarget !== undefined) {
+      patch.printerTarget = sanitizeText(payload.printerTarget, 200);
+    }
+    const khataId = sanitizeText(payload.khataCustomerId, 40);
+    if (pm === 'khata' && khataId) {
+      const cust = this.khata.get(khataId);
+      if (!cust) return this._json(res, 404, { error: 'Khata customer not found' });
+      patch.khataCustomerId = cust.id;
+      patch.khataCustomerName = cust.name;
+      if (!order.khataCharged && !this.khata.hasOrderCharge(order.id) && Number(order.price) > 0) {
+        this.khata.recordCharge(cust.id, {
+          amount: Number(order.price),
+          orderId: order.id,
+          tokenNo: order.tokenNo || 0,
+          note: sanitizeText(order.file, 120) || `Order #${order.tokenNo || order.id.slice(0, 6)}`,
+        });
+        patch.khataCharged = true;
+      }
+    } else {
+      if (payload.khataCustomerId !== undefined) patch.khataCustomerId = khataId;
+      if (payload.khataCustomerName !== undefined) patch.khataCustomerName = sanitizeText(payload.khataCustomerName, 80);
+    }
+    const updated = this.store.updateOrder(id, patch);
+    const { token, ...safe } = updated;
+    return this._json(res, 200, safe);
+  }
+
+  async _khataUpsert(req, res) {
+    const body = await this._readBody(req, 8 * 1024);
+    let payload;
+    try {
+      payload = JSON.parse(body.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid JSON' });
+    }
+    const existed = payload.id ? !!this.khata.get(payload.id) : false;
+    try {
+      const customer = this.khata.upsert(payload);
+      return this._json(res, existed ? 200 : 201, customer);
+    } catch (err) {
+      return this._json(res, 400, { error: err.message || 'Invalid customer data' });
+    }
+  }
+
+  async _khataCharge(req, res, id) {
+    const body = await this._readBody(req, 8 * 1024);
+    let payload;
+    try {
+      payload = JSON.parse(body.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid JSON' });
+    }
+    try {
+      const customer = this.khata.recordCharge(id, payload);
+      return this._json(res, 200, customer);
+    } catch (err) {
+      const status = err.message === 'Customer not found' ? 404 : 400;
+      return this._json(res, status, { error: err.message });
+    }
+  }
+
+  async _khataSettle(req, res, id) {
+    const body = await this._readBody(req, 8 * 1024);
+    let payload;
+    try {
+      payload = JSON.parse(body.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid JSON' });
+    }
+    try {
+      const customer = this.khata.recordPayment(id, payload);
+      return this._json(res, 200, customer);
+    } catch (err) {
+      const status = err.message === 'Customer not found' ? 404 : 400;
+      return this._json(res, status, { error: err.message });
+    }
+  }
+
+  _buildReports(rawRange) {
+    const r = ['today', 'week', 'month', 'all'].includes(String(rawRange || '').toLowerCase())
+      ? String(rawRange).toLowerCase()
+      : 'today';
+    const now = new Date();
+    let cutoff = 0;
+    if (r === 'today') {
+      cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    } else if (r === 'week') {
+      cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    } else if (r === 'month') {
+      cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    }
+
+    const allOrders = this.store.listOrders();
+    const inRange = cutoff ? allOrders.filter((o) => (Date.parse(o.created || '') || 0) >= cutoff) : allOrders;
+    const validOrders = inRange.filter((o) => o.status !== ORDER_STATUS.REJECTED);
+
+    let printedOrders = 0;
+    let bwPages = 0;
+    let colourPages = 0;
+    let revenue = 0;
+    const byMethod = { counter: 0, upi: 0, khata: 0 };
+    const custMap = new Map();
+
+    for (const o of validOrders) {
+      if (o.status === ORDER_STATUS.PRINTED || o.status === ORDER_STATUS.DONE) {
+        printedOrders += 1;
+      }
+      const price = Number(o.price) || 0;
+      revenue += price;
+      const pm = PAYMENT_MODES.includes(o.paymentMethod) ? o.paymentMethod : 'counter';
+      byMethod[pm] += price;
+
+      let ordPages = 0;
+      if (Array.isArray(o.items) && o.items.length) {
+        for (const it of o.items) {
+          const p = (Number(it.copies) || 1) * (Number(it.billablePages || it.selectedPages || it.pages) || 0);
+          ordPages += p;
+          if (it.colour === 'Colour') colourPages += p;
+          else bwPages += p;
+        }
+      } else {
+        ordPages = (Number(o.copies) || 1) * (Number(o.billablePages || o.selectedPages || o.pages) || 0);
+        if (o.colour === 'Colour') colourPages += ordPages;
+        else bwPages += ordPages;
+      }
+
+      const custName = String(o.khataCustomerName || o.customer || 'Walk-in').trim() || 'Walk-in';
+      const custKey = custName.toLowerCase();
+      const prev = custMap.get(custKey) || { name: custName, orders: 0, pages: 0, revenue: 0 };
+      prev.orders += 1;
+      prev.pages += ordPages;
+      prev.revenue = Math.round((prev.revenue + price) * 100) / 100;
+      custMap.set(custKey, prev);
+    }
+
+    const topCustomers = [...custMap.values()]
+      .sort((a, b) => b.revenue - a.revenue || b.orders - a.orders)
+      .slice(0, 10);
+
+    const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    return {
+      range: r,
+      orders: validOrders.length,
+      printedOrders,
+      pages: bwPages + colourPages,
+      bwPages,
+      colourPages,
+      revenue: round2(revenue),
+      byMethod: {
+        counter: round2(byMethod.counter),
+        upi: round2(byMethod.upi),
+        khata: round2(byMethod.khata),
+      },
+      topCustomers,
+    };
+  }
+
+  _buildDisplayPayload() {
+    const s = this.store.getSettings();
+    const orders = this.store.listOrders();
+    const orderPages = (o) => {
+      if (Array.isArray(o.items) && o.items.length) {
+        return o.items.reduce((acc, it) => acc + (Number(it.copies) || 1) * (Number(it.billablePages || it.selectedPages || it.pages) || 1), 0);
+      }
+      return (Number(o.copies) || 1) * (Number(o.billablePages || o.selectedPages || o.pages) || 1);
+    };
+    const byTokenAsc = (a, b) => (Number(a.tokenNo) || 0) - (Number(b.tokenNo) || 0) || (Date.parse(a.created || '') || 0) - (Date.parse(b.created || '') || 0);
+
+    const nowPrinting = orders
+      .filter((o) => o.status === ORDER_STATUS.APPROVED)
+      .sort(byTokenAsc)
+      .map((o) => ({
+        tokenNo: o.tokenNo || 0,
+        customerName: o.customer || 'Walk-in',
+        totalPages: orderPages(o),
+      }));
+
+    const ready = orders
+      .filter((o) => o.status === ORDER_STATUS.PRINTED)
+      .slice(0, 12)
+      .map((o) => ({
+        tokenNo: o.tokenNo || 0,
+        customerName: o.customer || 'Walk-in',
+        status: o.status,
+      }));
+
+    const waiting = orders
+      .filter((o) => o.status === ORDER_STATUS.PENDING)
+      .sort(byTokenAsc)
+      .slice(0, 20)
+      .map((o) => ({
+        tokenNo: o.tokenNo || 0,
+        customerName: o.customer || 'Walk-in',
+        totalPages: orderPages(o),
+      }));
+
+    return {
+      shopName: s.shopName,
+      theme: s.theme || 'violet',
+      darkMode: s.darkMode !== false,
+      qrUrl: `${this.baseUrl()}/?shop=${encodeURIComponent(s.shopId)}`,
+      nowPrinting,
+      ready,
+      waiting,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
   _serveFile(req, res, rawName, url) {
     const name = path.basename(rawName);
-    const order = this.store.orders.find((o) => o.saved === name);
+    const order = this.store.orders.find(
+      (o) => o.saved === name || (Array.isArray(o.items) && o.items.some((it) => it.saved === name))
+    );
     if (!order) return this._json(res, 404, { error: 'File not found' });
     const token = url.searchParams.get('token') || req.headers['x-shop-token'] || '';
     const isShop = safeEqual(token, this.store.getSettings().shopToken);
@@ -448,13 +1569,20 @@ class PrintServer {
     if (!file || !fs.existsSync(file)) return this._json(res, 404, { error: 'File expired or removed' });
     const stat = fs.statSync(file);
     const ext = path.extname(file).toLowerCase();
-    res.writeHead(200, {
+    const isDownload = !!url.searchParams.get('dl');
+    const headers = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Content-Length': stat.size,
-      'Content-Disposition': `${url.searchParams.get('dl') ? 'attachment' : 'inline'}; filename="${name}"`,
+      'Content-Disposition': `${isDownload ? 'attachment' : 'inline'}; filename="${name}"`,
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
-    });
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+    };
+    if (!isDownload) {
+      headers['Content-Security-Policy'] = "default-src 'none'; sandbox";
+    }
+    res.writeHead(200, headers);
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(file).pipe(res);
   }

@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrintSmart Arena — Live Queue Display</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI Variable Display', 'Segoe UI', 'Nirmala UI', 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, sans-serif; }
+    :root {
+      --bg: #07090E;
+      --panel: #10141E;
+      --panel-2: #161B28;
+      --border: #232A3B;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --accent: #A78BFA;
+      --primary: #7C3AED;
+      --ok: #22C55E;
+      --ok-bg: rgba(34, 197, 94, 0.14);
+      --warn: #F59E0B;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+    }
+    body.light {
+      --bg: #F1F5F9;
+      --panel: #FFFFFF;
+      --panel-2: #F8FAFC;
+      --border: #CBD5E1;
+      --text: #0F172A;
+      --muted: #475569;
+      --ok: #15803D;
+      --ok-bg: rgba(22, 163, 74, 0.12);
+      --warn: #B45309;
+      --warn-bg: rgba(217, 119, 6, 0.12);
+    }
+    body.theme-blue   { --accent: #60A5FA; --primary: #2563EB; }
+    body.theme-green  { --accent: #4ADE80; --primary: #16A34A; }
+    body.theme-orange { --accent: #FB923C; --primary: #EA580C; }
+    body.theme-pink   { --accent: #F472B6; --primary: #DB2777; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 28px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .brand img {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      object-fit: cover;
+      flex: none;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(20px, 2.4vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand small {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: none;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 4px var(--ok-bg);
+    }
+    .dot.offline {
+      background: #EF4444;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.2);
+    }
+    .sound-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sound-btn.on {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .lang-pill {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+    .lang-pill.on {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: minmax(0, 1.9fr) minmax(280px, 0.9fr);
+      gap: 22px;
+      padding: 22px 28px;
+      min-height: calc(100vh - 80px);
+      align-items: start;
+    }
+    .col-main {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 22px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .panel-title.ready { color: var(--ok); }
+    .panel-title.printing { color: var(--accent); }
+    .count-badge {
+      font-size: 14px;
+      font-weight: 800;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .token-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .token-card {
+      border-radius: 16px;
+      padding: 16px 18px;
+      background: var(--panel-2);
+      border: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .token-card.ready {
+      border-color: var(--ok);
+      background: var(--ok-bg);
+    }
+    .token-card.printing {
+      border-color: var(--accent);
+    }
+    .token-num {
+      font-size: clamp(32px, 3.6vw, 48px);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    .token-card.ready .token-num { color: var(--ok); }
+    .token-card.printing .token-num { color: var(--accent); }
+    .token-name {
+      font-size: 18px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .token-meta {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .wait-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+    }
+    .wait-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .wait-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .wait-tok {
+      font-size: 20px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      flex: none;
+    }
+    .wait-name {
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wait-pages {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      flex: none;
+    }
+    .empty-msg {
+      color: var(--muted);
+      font-size: 16px;
+      font-weight: 600;
+      padding: 8px 0;
+    }
+
+    .qr-panel {
+      position: sticky;
+      top: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+    .qr-kicker {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .qr-heading {
+      margin: 0;
+      font-size: clamp(20px, 2vw, 26px);
+      font-weight: 900;
+      line-height: 1.15;
+    }
+    .qr-box {
+      background: #FFFFFF;
+      padding: 16px;
+      border-radius: 20px;
+      border: 3px solid var(--accent);
+      width: min(100%, 290px);
+    }
+    .qr-box img {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: crisp-edges;
+    }
+    .qr-url {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      word-break: break-all;
+    }
+    .qr-steps {
+      width: 100%;
+      display: grid;
+      gap: 8px;
+      text-align: left;
+      margin-top: 4px;
+    }
+    .qr-step {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .qr-caption {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    @media (max-height: 820px), (max-width: 1400px) {
+      .topbar { padding: 11px 20px; }
+      .brand img { width: 40px; height: 40px; }
+      .board {
+        grid-template-columns: minmax(0, 1.9fr) minmax(260px, 330px);
+        gap: 16px;
+        padding: 14px 20px;
+        min-height: calc(100vh - 64px);
+      }
+      .col-main { gap: 14px; }
+      .panel { padding: 14px 18px; border-radius: 16px; }
+      .panel-head { margin-bottom: 10px; }
+      .token-card { padding: 12px 14px; }
+      .token-num { font-size: clamp(28px, 3vw, 40px); }
+      .qr-panel { top: 14px; gap: 10px; }
+      .qr-box { width: min(100%, 210px); padding: 11px; border-radius: 16px; }
+      .qr-steps { gap: 6px; margin-top: 2px; }
+      .qr-step { padding: 8px 10px; font-size: 13px; }
+    }
+
+    @media (max-width: 900px) {
+      .board { grid-template-columns: 1fr; padding: 16px; }
+      .topbar { padding: 12px 16px; flex-wrap: wrap; }
+      .qr-panel { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/logo.png" alt="">
+      <div>
+        <small data-i18n="liveCounter">Live Counter Queue</small>
+        <h1 id="shopName">PrintSmart Arena</h1>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="lang-switch" id="displayLangSwitch" role="group" aria-label="Language">
+        <button type="button" class="lang-pill on" data-lang="en">EN</button>
+        <button type="button" class="lang-pill" data-lang="hi">हिंदी</button>
+        <button type="button" class="lang-pill" data-lang="te">తెలుగు</button>
+      </div>
+      <button id="soundToggle" type="button" class="sound-btn on">Chime: ON</button>
+      <div class="live-pill">
+        <span id="liveDot" class="dot"></span>
+        <span id="clock">--:--</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="board">
+    <div class="col-main">
+      <section class="panel" aria-live="polite">
+        <div class="panel-head">
+          <span class="panel-title ready" data-i18n="readyTitle">Ready for Pickup</span>
+          <span class="count-badge" id="readyCount">0</span>
+        </div>
+        <div id="readyGrid" class="token-grid">
+          <div class="empty-msg" data-i18n="emptyReady">No ready orders right now</div>
+        </div>
+      </section>
+
+      <section class="panel" aria-live="polite">
+        <div class="panel-head">
+          <span class="panel-title printing" data-i18n="printingTitle">Now Printing</span>
+          <span class="count-badge" id="printingCount">0</span>
+        </div>
+        <div id="printingGrid" class="token-grid">
+          <div class="empty-msg" data-i18n="emptyPrinting">Printer idle</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <span class="panel-title" data-i18n="waitingTitle">In Queue</span>
+          <span class="count-badge" id="waitingCount">0</span>
+        </div>
+        <div id="waitingGrid" class="wait-list">
+          <div class="empty-msg" data-i18n="emptyWaiting">Queue is clear — scan QR to print</div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="panel qr-panel">
+      <span class="qr-kicker" data-i18n="qrKicker">No WhatsApp Needed</span>
+      <h2 class="qr-heading" data-i18n="qrHeading">Scan QR to Send Files</h2>
+      <div class="qr-box">
+        <img id="shopQrImg" src="/api/qr" alt="Scan to upload files">
+      </div>
+      <div id="qrUrlText" class="qr-url"></div>
+      <div class="qr-caption" data-i18n="qrCaption">Scan with any phone camera · Powered by PrintSmart Arena (arenaai.in)</div>
+      <div class="qr-steps">
+        <div class="qr-step" data-i18n="qrStep1">1. Scan QR with Phone Camera</div>
+        <div class="qr-step" data-i18n="qrStep2">2. Pick PDF / Photo &amp; Copies</div>
+        <div class="qr-step" data-i18n="qrStep3">3. Watch Your Token Number Here</div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/display.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
-// Minimal, defensive multipart/form-data parser (single file + text fields).
-// Buffer-level parsing (binary safe), strict size limits, no path trust.
+// Defensive multipart/form-data parser (multi-file + text fields).
+// Buffer-level parsing (binary safe), strict size & count limits, no path trust.
 'use strict';
 
 const { LIMITS } = require('../shared/constants');
@@ -21,18 +21,75 @@ function splitBuffer(buf, delim) {
   return parts;
 }
 
+function parseContentDisposition(line) {
+  const colon = line.indexOf(':');
+  const body = colon === -1 ? line : line.slice(colon + 1);
+  const params = Object.create(null);
+  let i = 0;
+  const len = body.length;
+  while (i < len) {
+    while (i < len && (body[i] === ';' || body[i] === ' ' || body[i] === '\t')) i += 1;
+    if (i >= len) break;
+    const eq = body.indexOf('=', i);
+    const semi = body.indexOf(';', i);
+    if (eq === -1 || (semi !== -1 && semi < eq)) {
+      i = semi === -1 ? len : semi + 1;
+      continue;
+    }
+    const key = body.slice(i, eq).trim().toLowerCase();
+    i = eq + 1;
+    while (i < len && (body[i] === ' ' || body[i] === '\t')) i += 1;
+    let val = '';
+    if (i < len && body[i] === '"') {
+      i += 1;
+      while (i < len) {
+        const ch = body[i];
+        if (ch === '\\' && i + 1 < len) {
+          val += body[i + 1];
+          i += 2;
+        } else if (ch === '"') {
+          i += 1;
+          break;
+        } else {
+          val += ch;
+          i += 1;
+        }
+      }
+      while (i < len && body[i] !== ';') i += 1;
+    } else {
+      const end = body.indexOf(';', i);
+      val = (end === -1 ? body.slice(i) : body.slice(i, end)).trim();
+      i = end === -1 ? len : end;
+    }
+    params[key] = val;
+  }
+  return params;
+}
+
+function decodeRfc5987(extVal) {
+  const m = /^([^']*)'([^']*)'(.*)$/.exec(String(extVal || '').trim());
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[3]);
+  } catch {
+    return m[3];
+  }
+}
+
 /**
- * @returns {{fields: Object<string,string>, file: {name:string, data:Buffer}|null, error?: string}}
+ * @returns {{fields: Object<string,string>, files: Array<{name:string, data:Buffer}>, file: {name:string, data:Buffer}|null, error?: string}}
  */
 function parseMultipart(buf, contentType) {
   const boundary = boundaryFrom(contentType);
-  if (!boundary) return { fields: {}, file: null, error: 'Missing upload boundary' };
-  if (buf.length > LIMITS.MAX_MULTIPART_BYTES) return { fields: {}, file: null, error: 'File is too big (max 25 MB)' };
+  if (!boundary) return { fields: Object.create(null), files: [], file: null, error: 'Missing upload boundary' };
+  if (buf.length > LIMITS.MAX_MULTIPART_BYTES) {
+    return { fields: Object.create(null), files: [], file: null, error: 'Upload is too big (max 60 MB total, 25 MB per file)' };
+  }
 
   const delim = Buffer.from('--' + boundary);
   const parts = splitBuffer(buf, delim);
-  const fields = {};
-  let file = null;
+  const fields = Object.create(null);
+  const files = [];
 
   for (let part of parts) {
     // Skip preamble/empty and the closing "--" part.
@@ -50,20 +107,24 @@ function parseMultipart(buf, contentType) {
 
     const disp = /content-disposition:[^\r\n]*/i.exec(headerText);
     if (!disp) continue;
-    const nameMatch = /name="([^"]*)"/i.exec(disp[0]);
-    const fileMatch = /filename="([^"]*)"/i.exec(disp[0]);
-    const name = nameMatch ? nameMatch[1] : null;
+    const params = parseContentDisposition(disp[0]);
+    const name = params.name || null;
     if (!name) continue;
 
-    if (fileMatch) {
-      if (file) return { fields, file: null, error: 'Only one file per order' };
-      file = { name: fileMatch[1] || 'file', data: Buffer.from(data) };
+    const hasFile = ('filename*' in params) || ('filename' in params);
+    if (hasFile) {
+      if (files.length >= LIMITS.MAX_FILES_PER_ORDER) {
+        return { fields, files: [], file: null, error: `Maximum ${LIMITS.MAX_FILES_PER_ORDER} files per order` };
+      }
+      const extName = 'filename*' in params ? decodeRfc5987(params['filename*']) : null;
+      const fileName = extName || params.filename || 'file';
+      files.push({ name: fileName, data });
     } else {
-      if (data.length > LIMITS.MAX_FIELD_BYTES) return { fields, file: null, error: 'Field too long' };
+      if (data.length > LIMITS.MAX_FIELD_BYTES) return { fields, files: [], file: null, error: 'Field too long' };
       fields[name] = data.toString('utf8').trim();
     }
   }
-  return { fields, file };
+  return { fields, files, file: files[0] || null };
 }
 
 module.exports = { parseMultipart, boundaryFrom };

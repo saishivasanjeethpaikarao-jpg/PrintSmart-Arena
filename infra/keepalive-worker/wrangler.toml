@@ -1,0 +1,11 @@
+name = "printsmart-arena-keepalive"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+[triggers]
+crons = ["0 6 */2 * *"]
+
+# Set secrets via `wrangler secret put`:
+#   wrangler secret put PING_URL      # https://<project-ref>.supabase.co/functions/v1/ping
+#   wrangler secret put SWEEP_URL     # (optional) https://<project-ref>.supabase.co/functions/v1/sweep-files
+#   wrangler secret put SWEEP_SECRET  # (optional) matches Supabase Edge Function SWEEP_SECRET

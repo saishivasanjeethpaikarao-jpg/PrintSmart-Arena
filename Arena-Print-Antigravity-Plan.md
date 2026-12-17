@@ -83,53 +83,54 @@ Legend: ✅ have · 🔜 planned phase · ⭐ Arena extra (not in SmartPrinter p
 | # | Feature | SmartPrinter (theirs) | Arena Print (ours) |
 |---|---|---|---|
 | **Customer upload** | | | |
-| 1 | Shop QR scan → upload page, no app/login | ✅ /s/:branchid | ✅ prototype, 🔜 cloud branch link |
+| 1 | Shop QR scan → upload page, no app/login | ✅ /s/:branchid | ✅ LAN + P1 Cloud `/s/:branchId` (`site/s/`, pending deploy) |
 | 2 | PDF/JPG/PNG upload from phone | ✅ | ✅ ≤25 MB |
-| 3 | PDF preview (pdf.js), auto page-count | ✅ | 🔜 P2 |
-| 4 | Copies, B/W–colour, page range | ✅ | ✅ copies/colour, 🔜 page range |
-| 5 | Duplex, pages-per-sheet, A4 auto-fit | ✅ | 🔜 P2 |
-| 6 | Live price before sending | ✅ dynamic ink pricing | ✅ shop-rate estimate |
+| 3 | PDF preview (pdf.js), auto page-count | ✅ | ✅ P2 bundled + cloud lazy `pdf.js` (`6.5.438`) `< 1 / N >` preview + corrupt rejection |
+| 4 | Copies, B/W–colour, page range | ✅ | ✅ P2 copies, colour, custom `pageRange` (`1-5, 8`) |
+| 5 | Duplex, pages-per-sheet, A4 auto-fit | ✅ | ✅ P2 `1-Side`/`2-Side`, `1/2/4` per sheet, A4 auto-fit |
+| 6 | Live price before sending | ✅ dynamic ink pricing | ✅ shop-rate + billable-sheet live price |
 | 7 | Dynamic ink pricing (cartridge yield + pixel density, min/max caps) | ✅ | 🔜 opt-in only ⭐ transparent shop-set rates default |
-| 8 | Upload limits + session guard | ✅ | 🔜 P2 |
+| 8 | Upload limits + session guard | ✅ | ✅ 25 MB/file, 20 files, magic-byte + corrupt PDF blocked |
 | 9 | Customer order status page | ✅ /status | 🔜 P2 |
-| 10 | Queue display screen page | ✅ /display/:branchId | 🔜 P3 |
-| 11 | Hindi/Telugu customer page labels | — | ⭐ 🔜 Hindi P1, Telugu P3 |
-| 12 | Voice-guided upload for low-literacy customers | — | ⭐ 🔜 P3 |
-| 13 | Photo→document scan cleanup (ID/Aadhaar copies) | — | ⭐ 🔜 P3 |
+| 10 | Queue display screen page | ✅ /display/:branchId | ✅ P3 `/display` + `/api/display` live queue board |
+| 11 | Hindi/Telugu customer page labels | — | ⭐ ✅ English, Hinglish, Telugu (`en`/`hi`/`te`) |
+| 12 | Voice-guided upload for low-literacy customers | — | ⭐ ✅ P3 Voice Token Announcer (`en-IN`/`hi-IN`/`te-IN`) |
+| 13 | Photo→document scan cleanup (ID/Aadhaar copies) | — | ⭐ ✅ P3 `photoEnhance` image print filter |
 | **Shop desktop software** | | | |
-| 14 | Electron desktop app, tray, auto-start | ✅ | ✅ UI, 🔜 auto-start P3 |
+| 14 | Electron desktop app, tray, auto-start | ✅ | ✅ UI + P3 `setLoginItemSettings` auto-start |
 | 15 | New-order pop-up + Approve = auto-print | ✅ | ✅ big Approve=Print |
-| 16 | Sound + Windows notification | ✅ (inferred) | ✅ beep/notification/flash |
-| 17 | Multi-printer (B/W vs colour routing) | ✅ /printers | 🔜 P2 |
-| 18 | Printer status (jam/empty/test page) | ✅ | 🔜 P2 |
-| 19 | Active-job recovery after crash | ✅ | 🔜 P3 |
-| 20 | Offline queue when internet drops | — | ⭐ 🔜 P3 LAN/offline mode |
+| 16 | Sound + Windows notification | ✅ (inferred) | ✅ beep/notification/flash + voice |
+| 17 | Multi-printer (B/W vs colour routing) | ✅ /printers | ✅ P3 `printerBw` / `printerColour` + per-job override |
+| 18 | Printer status (jam/empty/test page) | ✅ | ✅ P3 `classifyPrinterStatus` + Test Print |
+| 19 | Active-job recovery after crash | ✅ | ✅ P1 startup `Approved` → `PrintFailed` recovery |
+| 20 | Offline queue when internet drops | — | ⭐ ✅ LAN fallback + `sync-outbox.json` backoff |
 | 21 | 3-step Hinglish setup wizard + test print | Setup guide/video | ⭐ ✅ wizard, <2 min |
-| 22 | Printable QR counter poster | QR given | ✅ poster print in wizard |
-| 23 | Hindi/English toggle, plain-word errors | — | ⭐ ✅ |
+| 22 | Printable QR counter poster | QR given | ✅ P3 Gen-Z QR Studio (9 templates, QR styles/eyes/badge, A4/A5/A6, PNG/PDF/print) |
+| 23 | Hindi/English/Telugu toggle, plain-word errors | — | ⭐ ✅ `en` / `hi` / `te` parity |
 | 24 | Today stats (orders/₹ collected) | Dashboard | ✅ stats cards |
-| 25 | Day/week reports, top customers | Dashboard | 🔜 P3 reports |
-| 26 | WhatsApp alert to owner on new order | — (anti-WhatsApp pitch) | ⭐ 🔜 P3 optional |
-| 27 | Regular-customer khata/credit book | — | ⭐ 🔜 P3 |
-| 28 | Exam-season rush mode (bulk notes, queue priority) | — | ⭐ 🔜 P3 |
+| 25 | Day/week/month reports, top customers | Dashboard | ✅ P3 `/api/reports` (`today`/`week`/`month`/`all`) + CSV export |
+| 26 | WhatsApp alert to owner on new order | — (anti-WhatsApp pitch) | ⭐ ✅ P3 1-click `wa.me` owner/customer alert |
+| 27 | Regular-customer khata/credit book | — | ⭐ ✅ P3 `KhataStore` + `#view-khata` + order dedupe |
+| 28 | Exam-season rush mode (bulk notes, queue priority) | — | ⭐ ✅ P3 Exam Rush Mode + `Enter`/`K`/`R`/`W` shortcuts |
 | **Cloud / money** | | | |
-| 29 | Shop/branch/admin logins, multi-branch | ✅ | 🔜 P1 |
-| 30 | Supabase cloud orders + realtime push | ✅ | 🔜 P1 |
-| 31 | Online payment (Cashfree) | ✅ | 🔜 P5 UPI optional |
+| 29 | Shop/branch/admin logins, multi-branch | ✅ | ✅ P1 Email + Google PKCE (`mehvmxjpwxhechmcqixu`, Google OAuth creds pending) |
+| 30 | Supabase cloud orders + realtime push | ✅ | ✅ P1 6-table RLS + Edge Functions + Realtime/delta sync + two-shop isolation verified |
+| 31 | Online payment (Cashfree) | ✅ | 🔜 optional future gateway; P5 ships WhatsApp UPI/activation (`+91 7842076378`) |
 | 32 | Counter-pay first, no forced prepay | ✅ approve flow | ✅ core rule |
-| 33 | Subscription + wallet/credits | ✅ | 🔜 P5 |
-| 34 | File auto-delete after print/24h (privacy) | Not stated publicly | ⭐ 🔜 P1, sell as privacy |
-| 35 | Free trial + referral month | Not stated publicly | ⭐ 🔜 P5 |
+| 33 | Subscription + wallet/credits | ✅ | ✅ P5 zero-cost Ed25519 licensing + `PSA1.*` offline keys + 48h starter grace + Registry watermarks (`1M ₹149`, `3M ₹399`, `6M ₹699`, `1Y ₹1,199`, `Lifetime Offline`) |
+| 34 | File auto-delete after print/24h (privacy) | Not stated publicly | ⭐ ✅ P0 + P1 `sweep-files` + P5 immediate post-print Storage delete |
+| 35 | Free trial + referral month | Not stated publicly | ⭐ ✅ P5 30-day anti-farming trial (`trial_machines` + 48h starter) |
 | **Distribution / support** | | | |
-| 36 | 4 builds: Win10/11 x64/x86 + Win7 legacy x64/x86 | ✅ v1.0.5, 128–153 MB | 🔜 modern x64 first, legacy after demand |
-| 37 | Auto-update per channel (latest.yml) | ✅ | 🔜 P4 feed stub exists |
-| 38 | Download portal + setup guide + video | ✅ | ✅ download page, 🔜 video |
-| 39 | SmartScreen/antivirus help for non-technical | ✅ guide | 🔜 Hinglish screenshots P4 |
+| 36 | 4 builds: Win10/11 x64/x86 + Win7 legacy x64/x86 | ✅ v1.0.5, 128–153 MB | ✅ modern x64 built (`v1.6.0`) + P6 `package.legacy.json` (`dist:win7` Electron 22 `x64`+`ia32` config; unbuilt/untested on Win7) |
+| 37 | Auto-update per channel (latest.yml) | ✅ | ✅ P4 `latest` / `beta` generic feed + P6 in-app `#updatePill`/`#updateCard` UX (deploy pending) |
+| 38 | Download portal + setup guide + video | ✅ | ✅ P4 trilingual portal + `#setupVideo` slot (walkthrough video TBD) |
+| 39 | SmartScreen/antivirus help for non-technical | ✅ guide | ✅ P4 4-step SVG guide + `docs/INSTALL-TEST-CHECKLIST.md` |
 | 40 | Remote-install support + WhatsApp support in Hindi/Telugu | Not stated publicly | ⭐ 🔜 selling point |
 | 41 | English/Hindi promo reels + shop demo kit | Reel funnel (comment SHOP) | ⭐ 🔜 reels + 5-min in-shop demo |
 
 **Arena differentiators to lead with (non-technical shops):** Hinglish/Telugu everything, <2-min wizard, counter-pay first, transparent shop-set rates (no surprise ink pricing), offline queue, privacy auto-delete, WhatsApp support + free remote setup/poster, khata book, exam-rush mode.
 
 ## 10. Order of work for Shiv
-1. Paste P0+P1 in Antigravity → review → P2 → P3 → build .exe on Windows (P4) → pilot shop → P5 payments → charge.
-2. Exam first tonight; start after MIS-I paper.
+1. P0 + P1 Cloud & Auth + P2 Upload Pro + P3 Desktop Pro & Gen-Z QR Studio + P4 Packaging & Download Portal + P5 Zero-Cost Licensing + P6 Polish & Legacy Win7 Config (`v1.6.0`) are complete and verified locally (`PrintSmart-Arena-Setup-1.6.0.exe` built with `@electron/fuses` & staged into `site/updates/printsmart-arena/`, `74/74` `npm test` checks green, `npm run test:ui` `SELFTEST OK` + `AUDIT_SCREENS_OK` at `1366×768` with `0` overflows, `002_p2_print_options.sql` + P1/P2 Edge Functions live on Supabase; real shop-PC + dual-printer hardware pass, code-signing, and Win7 binary/OS run remain unverified via `docs/INSTALL-TEST-CHECKLIST.md`).
+2. Pending deploy/config: apply `supabase/migrations/003_p5_licensing.sql` + set `ED25519_PRIVATE_PKCS8` and deploy `lease`/`ping`/`create-order` Edge Functions, deploy `infra/keepalive-worker/` Cloudflare cron, add Google OAuth Client ID/Secret in Supabase Dashboard (`Auth -> Providers -> Google`), deploy `site/` (with staged `updates/printsmart-arena/` or Cloudflare R2 if hosting large binaries separately) to `print.arenaai.in` (owner sign-off), and optionally drop in the 2-min walkthrough video URL + code-signing certificate.
+3. Optional follow-ups: run `npm run dist:win7` + verify on Win7 hardware if requested, and add Razorpay/Cashfree webhook automation + opt-in dynamic ink pricing as shop volume grows.

@@ -3,7 +3,7 @@
 > Yeh guide shop owner ke liye hai. Technical dost ke liye `app/README.md` dekho.
 
 ## 1. Install
-1. `PrintSmart-Arena-Setup-x.y.z.exe` download karo (printsmart.arenaai.in).
+1. `PrintSmart-Arena-Setup-x.y.z.exe` download karo (print.arenaai.in).
 2. Double-click → install.
 3. Windows SmartScreen “Windows protected your PC” dikhaye to **More info → Run anyway**.
 4. Antivirus block kare to **Allow / Restore** karo, phir dobara run karo.

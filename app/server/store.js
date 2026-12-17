@@ -5,13 +5,35 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { ORDER_STATUS, FINISHED_STATUSES, LIMITS, TRIAL_DAYS } = require('../shared/constants');
+const { ORDER_STATUS, FINISHED_STATUSES, LIMITS, TRIAL_DAYS, PAYMENT_MODES, LANGUAGES } = require('../shared/constants');
+const { isValidUpiId } = require('./security');
+
+const POSTER_TEMPLATES = Object.freeze(['neon', 'brutal', 'campus', 'hologram', 'standee', 'inksaver', 'bold', 'split', 'minimal']);
+const POSTER_LANGS = Object.freeze(['hi', 'en', 'bilingual', 'te']);
+const QR_STYLES = Object.freeze(['square', 'dots', 'rounded', 'diamond']);
+const QR_EYES = Object.freeze(['sharp', 'rounded', 'leaf']);
+
+function localDateKey(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
 const DEFAULTS = {
   shopId: 'shop',
   shopName: 'My Print Shop',
   bwRate: 2,
   colourRate: 10,
+  idRate: 0,
+  photoRate: 0,
+  finishBinding: 0,
+  finishLamination: 0,
+  finishStaple: 0,
+  finishPhotoPaper: 0,
+  tierAfter: 0,
+  tierBwRate: 0,
+  tierColourRate: 0,
   upiId: '',
   publicBaseUrl: '',
   theme: 'violet',
@@ -23,16 +45,34 @@ const DEFAULTS = {
   trialStartedAt: '',
   licenseKey: '',
   posterLang: 'hi',
+  posterTemplate: 'standee',
+  posterColor: '#4F46E5',
+  posterTitle: '',
+  posterSubtitle: '',
   posterShowRates: true,
   posterShowUpi: true,
+  posterShowBrand: true,
   posterSize: 'A4',
+  qrStyle: 'rounded',
+  qrEye: 'rounded',
+  qrBadge: '',
+  qrMode: '',
 };
 
 function atomicWriteJson(file, value) {
   const tmp = file + '.tmp';
   const bak = file + '.bak';
-  const json = JSON.stringify(value, null, 2);
-  fs.writeFileSync(tmp, json, 'utf8');
+  const buf = Buffer.from(JSON.stringify(value, null, 2), 'utf8');
+  const fd = fs.openSync(tmp, 'w', 0o600);
+  try {
+    let offset = 0;
+    while (offset < buf.length) {
+      offset += fs.writeSync(fd, buf, offset, buf.length - offset);
+    }
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
   try {
     if (fs.existsSync(file)) fs.copyFileSync(file, bak);
   } catch {
@@ -41,14 +81,27 @@ function atomicWriteJson(file, value) {
   fs.renameSync(tmp, file);
 }
 
-function readJsonSafe(file, fallback) {
+function readJsonSafe(file, fallback, validate) {
+  let sawFile = false;
   for (const candidate of [file, file + '.bak']) {
     try {
       if (!fs.existsSync(candidate)) continue;
+      sawFile = true;
       const parsed = JSON.parse(fs.readFileSync(candidate, 'utf8'));
+      if (validate && !validate(parsed)) continue;
       return parsed;
     } catch {
       continue;
+    }
+  }
+  if (sawFile) {
+    const ts = Date.now();
+    for (const candidate of [file, file + '.bak']) {
+      try {
+        if (fs.existsSync(candidate)) fs.renameSync(candidate, `${candidate}.corrupt-${ts}`);
+      } catch {
+        /* best effort to preserve corrupt evidence */
+      }
     }
   }
   return fallback;
@@ -62,10 +115,13 @@ class Store {
     this.ordersFile = path.join(dataDir, 'orders.json');
     fs.mkdirSync(this.uploadsDir, { recursive: true });
 
-    this.settings = { ...DEFAULTS, ...readJsonSafe(this.settingsFile, {}) };
+    this.settings = {
+      ...DEFAULTS,
+      ...readJsonSafe(this.settingsFile, {}, (v) => v && typeof v === 'object' && !Array.isArray(v)),
+    };
     if (!this.settings.shopToken) this.settings.shopToken = crypto.randomBytes(24).toString('hex');
     if (!this.settings.trialStartedAt) this.settings.trialStartedAt = new Date().toISOString();
-    this.orders = readJsonSafe(this.ordersFile, []);
+    this.orders = readJsonSafe(this.ordersFile, [], (v) => Array.isArray(v));
     if (!Array.isArray(this.orders)) this.orders = [];
     this._flushSettings();
     this._flushOrders();
@@ -129,21 +185,57 @@ class Store {
   /** Public shop info for the customer page (never includes the shop token). */
   getPublicShop() {
     const s = this.settings;
-    return { id: s.shopId, name: s.shopName, bw: s.bwRate, colour: s.colourRate, upiId: s.upiId || '', theme: s.theme, dark: s.darkMode };
+    return { id: s.shopId, name: s.shopName, bw: s.bwRate, colour: s.colourRate, upiId: s.upiId || '', theme: s.theme, dark: s.darkMode, finishing: { binding: s.finishBinding || 0, lamination: s.finishLamination || 0, staple: s.finishStaple || 0, photoPaper: s.finishPhotoPaper || 0 }, tiers: { after: s.tierAfter || 0, bw: s.tierBwRate || 0, colour: s.tierColourRate || 0 } };
   }
 
   updateSettings(patch = {}) {
-    const allowed = ['shopName', 'bwRate', 'colourRate', 'upiId', 'publicBaseUrl', 'theme', 'darkMode', 'language', 'posterLang', 'posterShowRates', 'posterShowUpi', 'posterSize'];
+    const allowed = [
+      'shopName', 'bwRate', 'colourRate', 'idRate', 'photoRate', 'finishBinding', 'finishLamination', 'finishStaple', 'finishPhotoPaper', 'tierAfter', 'tierBwRate', 'tierColourRate', 'upiId', 'publicBaseUrl',
+      'theme', 'darkMode', 'language',
+      'posterLang', 'posterTemplate', 'posterColor', 'posterTitle', 'posterSubtitle',
+      'posterShowRates', 'posterShowUpi', 'posterShowBrand', 'posterSize',
+      'qrStyle', 'qrEye', 'qrBadge',
+      'qrMode',
+    ];
     for (const key of allowed) {
       if (patch[key] === undefined) continue;
-      if (key === 'bwRate' || key === 'colourRate') {
+      if (key === 'qrMode') {
+        const mode = String(patch[key] || '').trim().toLowerCase();
+        if (mode === '' || mode === 'cloud' || mode === 'lan' || mode === 'both') this.settings.qrMode = mode;
+      } else if (key === 'qrStyle') {
+        const s = String(patch[key] || '').trim().toLowerCase();
+        if (QR_STYLES.includes(s)) this.settings.qrStyle = s;
+      } else if (key === 'qrEye') {
+        const e = String(patch[key] || '').trim().toLowerCase();
+        if (QR_EYES.includes(e)) this.settings.qrEye = e;
+      } else if (key === 'qrBadge') {
+        this.settings.qrBadge = String(patch[key] || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().toUpperCase().slice(0, 6);
+      } else if (key === 'posterLang') {
+        const l = String(patch[key] || '').trim().toLowerCase();
+        if (POSTER_LANGS.includes(l)) this.settings.posterLang = l;
+      } else if (key === 'posterTemplate') {
+        const t = String(patch[key] || '').trim().toLowerCase();
+        if (POSTER_TEMPLATES.includes(t)) this.settings.posterTemplate = t;
+      } else if (key === 'language') {
+        const l = String(patch[key] || '').trim().toLowerCase();
+        if (LANGUAGES.includes(l)) this.settings.language = l;
+      } else if (key === 'bwRate' || key === 'colourRate') {
         const n = Number(patch[key]);
         if (Number.isFinite(n) && n >= 0 && n <= 1000) this.settings[key] = n;
-      } else if (key === 'darkMode' || key === 'posterShowRates' || key === 'posterShowUpi') {
+      } else if (key === 'tierAfter') {
+        const n = Number(patch[key]);
+        if (Number.isFinite(n) && n >= 0 && n <= 10000) this.settings.tierAfter = Math.round(n);
+      } else if (key === 'idRate' || key === 'photoRate' || key === 'tierBwRate' || key === 'tierColourRate' || key.startsWith('finish')) {
+        const n = Number(patch[key]);
+        if (Number.isFinite(n) && n >= 0 && n <= 100000) this.settings[key] = Math.round(n * 100) / 100;
+      } else if (key === 'darkMode' || key === 'posterShowRates' || key === 'posterShowUpi' || key === 'posterShowBrand') {
         this.settings[key] = !!patch[key];
+      } else if (key === 'posterColor') {
+        const c = String(patch[key] || '').trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(c)) this.settings.posterColor = c.toUpperCase();
       } else if (key === 'upiId') {
         const v = String(patch[key] || '').trim();
-        if (!v || /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/.test(v)) this.settings.upiId = v;
+        if (!v || isValidUpiId(v)) this.settings.upiId = v;
       } else if (typeof patch[key] === 'string') {
         this.settings[key] = patch[key].slice(0, 300);
       }
@@ -153,25 +245,94 @@ class Store {
   }
 
   addOrder(order) {
-    // Daily token number so paper and customer can be matched at the counter.
-    const today = new Date().toISOString().slice(0, 10);
+    // Daily token number (local shop date) so paper and customer can be matched at the counter.
+    const today = localDateKey();
     if (this.settings.tokenDate !== today) {
       this.settings.tokenDate = today;
       this.settings.tokenSeq = 0;
-      this._flushSettings();
     }
     this.settings.tokenSeq = (this.settings.tokenSeq || 0) + 1;
     this._flushSettings();
     order.tokenNo = this.settings.tokenSeq;
     this.orders.push(order);
+    this._enforceOrderCap();
+    this._flushOrders();
+    return order;
+  }
+
+  _enforceOrderCap() {
     // Keep the file bounded; oldest finished orders fall off first.
     if (this.orders.length > 5000) {
       const finished = this.orders.filter((o) => FINISHED_STATUSES.includes(o.status));
       const drop = new Set(finished.slice(0, this.orders.length - 5000).map((o) => o.id));
       this.orders = this.orders.filter((o) => !drop.has(o.id));
     }
+  }
+
+  /** Insert or update a cloud-originated order without mutating local LAN tokenSeq. */
+  upsertCloudOrder(order) {
+    const existing = this.orders.find(
+      (o) => o.id === order.id || (order.cloudOrderId && o.cloudOrderId === order.cloudOrderId)
+    );
+    const nowIso = new Date().toISOString();
+    const normalizedItems = Array.isArray(order.items)
+      ? order.items.map((it) => ({ ...it, photoEnhance: !!it.photoEnhance }))
+      : order.items;
+    if (existing) {
+      const preserved = {
+        id: existing.id,
+        token: existing.token,
+        created: existing.created || order.created,
+        tokenNo: order.tokenNo || existing.tokenNo,
+        source: 'cloud',
+        cloudOrderId: order.cloudOrderId || existing.cloudOrderId,
+        paymentMethod: existing.paymentMethod || (PAYMENT_MODES.includes(order.paymentMethod) ? order.paymentMethod : 'counter'),
+        khataCustomerId: existing.khataCustomerId || order.khataCustomerId || '',
+        khataCustomerName: existing.khataCustomerName || order.khataCustomerName || '',
+        printerTarget: existing.printerTarget || order.printerTarget || '',
+      };
+      Object.assign(existing, order, { items: normalizedItems }, preserved, { updatedAt: nowIso });
+      this._flushOrders();
+      return { order: existing, inserted: false };
+    }
+    const next = {
+      ...order,
+      items: normalizedItems,
+      source: 'cloud',
+      tokenNo: order.tokenNo || 0,
+      paymentMethod: PAYMENT_MODES.includes(order.paymentMethod) ? order.paymentMethod : 'counter',
+      khataCustomerId: order.khataCustomerId || '',
+      khataCustomerName: order.khataCustomerName || '',
+      printerTarget: order.printerTarget || '',
+      updatedAt: order.updatedAt || nowIso,
+    };
+    this.orders.push(next);
+    this._enforceOrderCap();
     this._flushOrders();
-    return order;
+    return { order: next, inserted: true };
+  }
+
+  /** Move any orders left in Approved after an unclean shutdown to PrintFailed so shop can retry. */
+  recoverInterruptedOrders() {
+    const nowIso = new Date().toISOString();
+    const recovered = [];
+    for (const o of this.orders) {
+      if (o.status === ORDER_STATUS.APPROVED) {
+        o.status = ORDER_STATUS.PRINT_FAILED;
+        o.crashRecoveredAt = nowIso;
+        o.printFailedAt = nowIso;
+        o.updatedAt = nowIso;
+        recovered.push(o);
+      }
+    }
+    if (recovered.length) this._flushOrders();
+    return recovered;
+  }
+
+  getQrMode(branchId) {
+    if (!branchId) return 'lan';
+    if (this.settings.qrMode === 'both') return 'both';
+    return this.settings.qrMode === 'lan' ? 'lan' : 'cloud';
   }
 
   getOrder(id) {
@@ -198,17 +359,33 @@ class Store {
   }
 
   deleteOrderFile(order) {
-    if (!order || !order.saved) return false;
-    const p = this.filePath(order.saved);
-    try {
-      if (p && fs.existsSync(p)) {
-        fs.unlinkSync(p);
-        return true;
+    if (!order) return 0;
+    const names = new Set();
+    if (order.saved) names.add(order.saved);
+    if (Array.isArray(order.items)) {
+      for (const it of order.items) {
+        if (it && it.saved) names.add(it.saved);
       }
-    } catch {
-      /* retried on next sweep */
     }
-    return false;
+    let count = 0;
+    for (const saved of names) {
+      const p = this.filePath(saved);
+      try {
+        if (p && fs.existsSync(p)) {
+          fs.unlinkSync(p);
+          count += 1;
+        }
+      } catch {
+        /* retried on next sweep */
+      }
+    }
+    if (Array.isArray(order.items)) {
+      for (const it of order.items) {
+        const p = it?.saved ? this.filePath(it.saved) : null;
+        if (!p || !fs.existsSync(p)) it.fileDeleted = true;
+      }
+    }
+    return count;
   }
 
   /** Remove old files and prune ancient order records. Returns count removed. */
@@ -216,17 +393,19 @@ class Store {
     const now = Date.now();
     let removed = 0;
     for (const o of this.orders) {
-      if (!o.saved || o.fileDeleted) continue;
+      if (o.fileDeleted) continue;
+      if (!o.saved && !(Array.isArray(o.items) && o.items.length)) continue;
       const finished = FINISHED_STATUSES.includes(o.status);
       const finishedAt = o.finishedAt ? Date.parse(o.finishedAt) : 0;
       const created = Date.parse(o.created || '') || 0;
       const expired = finished && finishedAt && now - finishedAt > LIMITS.FILE_TTL_AFTER_PRINT_MS;
-      const stale = !finished && created && now - created > LIMITS.FILE_MAX_AGE_MS;
+      const stale = o.status === ORDER_STATUS.PENDING && created && now - created > LIMITS.FILE_MAX_AGE_MS;
       if (expired || stale) {
-        if (this.deleteOrderFile(o)) {
-          o.fileDeleted = true;
-          removed += 1;
-        }
+        const count = this.deleteOrderFile(o);
+        if (count > 0) removed += count;
+        const anyLeft = (o.saved && fs.existsSync(this.filePath(o.saved) || '')) ||
+          (Array.isArray(o.items) && o.items.some((it) => it?.saved && fs.existsSync(this.filePath(it.saved) || '')));
+        if (!anyLeft) o.fileDeleted = true;
         if (stale && o.status === ORDER_STATUS.PENDING) {
           o.status = ORDER_STATUS.REJECTED;
           o.rejectedReason = 'expired';
@@ -234,11 +413,17 @@ class Store {
       }
     }
     // Orphan files (crash between file write and order save).
+    const activeNames = new Set();
+    for (const o of this.orders) {
+      if (o.fileDeleted) continue;
+      if (o.saved) activeNames.add(o.saved);
+      if (Array.isArray(o.items)) for (const it of o.items) if (it?.saved) activeNames.add(it.saved);
+    }
     try {
       for (const name of fs.readdirSync(this.uploadsDir)) {
         const full = path.join(this.uploadsDir, name);
         const stat = fs.statSync(full);
-        if (now - stat.mtimeMs > LIMITS.FILE_MAX_AGE_MS && !this.orders.some((o) => o.saved === name && !o.fileDeleted)) {
+        if (now - stat.mtimeMs > LIMITS.FILE_MAX_AGE_MS && !activeNames.has(name)) {
           fs.unlinkSync(full);
           removed += 1;
         }
@@ -254,4 +439,4 @@ class Store {
   }
 }
 
-module.exports = { Store, DEFAULTS };
+module.exports = { Store, DEFAULTS, atomicWriteJson, readJsonSafe };
