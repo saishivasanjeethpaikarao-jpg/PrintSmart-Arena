@@ -20,3 +20,5 @@ site-old-backup/
 # os junk
 .DS_Store
 Thumbs.db
+
+.wrangler/
