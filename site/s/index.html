@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0B0D11">
+  <meta name="theme-color" content="#07060C">
   <title>PrintSmart Arena — File bhejo, print karwao</title>
-  <link rel="icon" type="image/png" href="../assets/logo.png">
-  <link rel="stylesheet" href="/s/style.css">
+  
+<link rel="stylesheet" href="/s/style.css?v=ia1">
+  <link rel="stylesheet" href="/s/responsive.css?v=ia1">
+  <link rel="stylesheet" href="/s/arena-theme.css?v=ia1">
 </head>
 <body>
   <header class="top">
@@ -68,7 +70,7 @@
         <input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.gif,.ppt,.pptx,.doc,.docx">
         <svg class="ficon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>
         <span id="fileLabel">Tap karke files chuno (1 ya zyada)</span>
-        <small data-i18n="fileHint">PDF, PPT/PPTX, DOC/DOCX, Photos · Cloud max 100 MB (Shop Wi-Fi: 1 GB)</small>
+        <small data-i18n="fileHint">PDF, PPT/PPTX, DOC/DOCX, Photos · max 25 MB/file</small>
       </label>
       <div id="fileList" class="cart-list hidden"></div>
       <p id="officeNote" class="hint hidden" data-i18n="officeNote"></p>
@@ -88,13 +90,6 @@
       <div id="progressWrap" class="progress-wrap hidden" aria-live="polite">
         <div class="progress-head"><span id="progressText">Uploading…</span><b id="progressPct">0%</b></div>
         <div class="progress-track"><div id="progressFill" class="progress-fill" style="width:0%"></div></div>
-        <div class="progress-foot">
-          <small id="progressSpeed" class="hint"></small>
-          <div class="progress-actions">
-            <button id="cancelUploadBtn" type="button" class="ghost sm-btn hidden" data-i18n="cancelUpload">Cancel</button>
-            <button id="retryUploadBtn" type="button" class="ghost sm-btn hidden" data-i18n="retry">Retry</button>
-          </div>
-        </div>
       </div>
       <button id="sendBtn" class="send" type="button" data-i18n="send">Send to shop →</button>
       <p id="msg" class="msg" role="alert"></p>

@@ -10,11 +10,10 @@ const THEMES = ['violet', 'blue', 'green', 'orange', 'pink'];
 const ALLOWED_EXT = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'ppt', 'pptx', 'doc', 'docx'];
 const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'];
 const OFFICE_EXT = ['ppt', 'pptx', 'doc', 'docx'];
-const MAX_FILE_BYTES = 100 * 1024 * 1024;
-const LARGE_PDF_PREVIEW_MAX = 25 * 1024 * 1024;
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_FILES = 20;
 const MAX_ATTEMPTS = 4;
-const STALL_MS = 45000;
+const STALL_MS = 35000;
 const LANG_STORE_KEY = 'psa_lang';
 
 const T = {
@@ -22,7 +21,7 @@ const T = {
     pageTitle: 'PrintSmart Arena — File bhejo, print karwao',
     loadingShop: 'Shop load ho rahi hai…', sendTitle: 'File bhejo', yourName: 'Aapka naam', namePh: 'Naam',
     phone: 'Phone (optional)', phonePh: 'Sirf order ke liye', file: 'Files (PDF / PPT / Word / Photo)',
-    fileHint: 'PDF, PPT/PPTX, DOC/DOCX, Photos · Cloud max 100 MB (Shop Wi-Fi: 1 GB)', copies: 'Copies', pages: 'Pages',
+    fileHint: 'PDF, PPT/PPTX, DOC/DOCX, Photos · max 25 MB/file', copies: 'Copies', pages: 'Pages',
     pagesHint: 'PPT/Word me kitne page hain? Pata na ho to 1 rakho — counter par check ho jayega.',
     officeNote: 'Tip: PPT/Word file ko PDF bana kar bhejna best hota hai.',
     bw: 'B/W', colour: 'Colour', rateFmt: 'B/W ₹{bw}/page · Colour ₹{colour}/page',
@@ -40,17 +39,13 @@ const T = {
     pendingText: 'Shop ne order liya. Paisa counter par do, print ke baad file le lo.',
     approvedText: 'Print ho raha hai… thoda ruko.', printedText: 'Print ho gaya! Counter se copy le lo.',
     failedText: 'Printer me dikkat aayi. Shop wale ko dikhao.', rejectedText: 'Order cancel hua. Naya order banao.',
-    needFile: 'Kam se kam ek file chuno.', badSize: 'File 100 MB Cloud limit se badi hai — shop Wi-Fi connect karke counter QR scan karein.',
+    needFile: 'Kam se kam ek file chuno.', badSize: 'File 25 MB se badi hai',
     tooManyFiles: 'Ek baar me max 20 files bhej sakte ho.', badType: 'Sirf PDF, PPT/PPTX, DOC/DOCX, ya Photo bhejo.',
     badName: 'Apna naam likho.', failed: 'Kuch gadbad hui. Dobara try karo.',
-    errTooBig: 'File {size} hai (Cloud limit {limit}). Badi file ke liye shop Wi-Fi se connect hokar counter QR scan karein (1 GB tak).', errType: 'Sirf PDF, PPT/PPTX, DOC/DOCX ya Photo file bhejo.',
-    tooBigCloudWifi: 'File {size} hai (Cloud / 4G limit {limit}). Badi file print karne ke liye shop Wi-Fi se connect hokar counter QR scan karein.',
-    cancelUpload: 'Cancel', uploadCancelled: 'Upload cancel kar diya.', uploadSpeedFmt: '{done} / {total} · {speed} MB/s',
-    duplicateBlocked: 'Order pehle hi bheja ja chuka hai.',
+    errTooBig: 'File 25 MB se badi hai', errType: 'Sirf PDF, PPT/PPTX, DOC/DOCX ya Photo file bhejo.',
     errTrial: 'Abhi online upload band hai — counter par contact karo.',
     errRate: 'Bahut zyada uploads. 1 minute ruk kar try karo.', token: 'Token', upiPay: 'UPI se paisa bhejo', totalLabel: 'Kul bill',
     readingPdf: 'PDF padh rahe hain…', badPdf: 'PDF kharab ya password-locked hai — sahi PDF chuno',
-  pdfLibFailed: 'PDF check load nahi hua - page refresh karke dobara try karo',
     fixErrors: 'Pehle galat PDF hatao ya page range theek karo.', waitPdf: 'PDF pages count ho rahe hain, ek second ruko.',
     previewShow: 'Preview', previewHide: 'Hide', pageRange: 'Page range', allPages: 'All',
     customRangePh: 'All (e.g. 1-5, 8)', badRange: 'Page range galat hai (e.g. 1-5, 8)',
@@ -70,7 +65,7 @@ const T = {
     pageTitle: 'PrintSmart Arena — Send files, grab print',
     loadingShop: 'Loading shop…', sendTitle: 'Send your files', yourName: 'Your name', namePh: 'Name',
     phone: 'Phone (optional)', phonePh: 'Only for this order', file: 'Files (PDF / PPT / Word / Photo)',
-    fileHint: 'PDF, PPT/PPTX, DOC/DOCX, Photos · Cloud max 100 MB (Shop Wi-Fi: 1 GB)', copies: 'Copies', pages: 'Pages',
+    fileHint: 'PDF, PPT/PPTX, DOC/DOCX, Photos · max 25 MB/file', copies: 'Copies', pages: 'Pages',
     pagesHint: 'Not sure of PPT/Word page count? Keep 1 — the shop will check.',
     officeNote: 'Tip: Exporting PPT/Word as PDF prints fastest.',
     bw: 'B/W', colour: 'Colour', rateFmt: 'B/W ₹{bw}/page · Colour ₹{colour}/page',
@@ -88,17 +83,13 @@ const T = {
     pendingText: 'The shop has your order. Pay at the counter and collect the print.',
     approvedText: 'Printing… please wait.', printedText: 'Printed! Collect your copy at the counter.',
     failedText: 'Printer problem. Please show this to the shop.', rejectedText: 'Order rejected. Please make a new one.',
-    needFile: 'Choose at least one file first.', badSize: 'File exceeds 100 MB Cloud limit — connect to shop Wi-Fi and scan counter QR.',
+    needFile: 'Choose at least one file first.', badSize: 'File is over 25 MB',
     tooManyFiles: 'Maximum 20 files per order.', badType: 'Only PDF, PPT/PPTX, DOC/DOCX, or Images.',
     badName: 'Please enter your name.', failed: 'Something went wrong. Please try again.',
-    errTooBig: 'File is too large for Cloud / 4G (max 100 MB). Connect to shop Wi-Fi and scan counter QR for large files.', errType: 'Only PDF, PPT/PPTX, DOC/DOCX or Image files.',
-    tooBigCloudWifi: 'File is {size} (Cloud / 4G limit: {limit}). Connect to shop Wi-Fi and scan counter QR for large files.',
-    cancelUpload: 'Cancel', uploadCancelled: 'Upload cancelled.', uploadSpeedFmt: '{done} / {total} · {speed} MB/s',
-    duplicateBlocked: 'Order already received — showing your token.',
+    errTooBig: 'File is over 25 MB', errType: 'Only PDF, PPT/PPTX, DOC/DOCX or Image files.',
     errTrial: 'Online uploads are paused — please ask at the counter.',
     errRate: 'Too many uploads. Wait a minute and try again.', token: 'Token', upiPay: 'Pay with UPI', totalLabel: 'Total bill',
     readingPdf: 'Reading PDF…', badPdf: 'PDF is corrupt or password-locked — choose a valid PDF',
-  pdfLibFailed: 'PDF checker could not load - refresh the page and try again',
     fixErrors: 'Please remove invalid PDFs or fix the page range first.', waitPdf: 'Still reading PDF pages, please wait.',
     previewShow: 'Preview', previewHide: 'Hide', pageRange: 'Page range', allPages: 'All',
     customRangePh: 'All (e.g. 1-5, 8)', badRange: 'Invalid page range (e.g. 1-5, 8)',
@@ -118,7 +109,7 @@ const T = {
     pageTitle: 'PrintSmart Arena — ఫైల్ పంపండి, ప్రింట్ తీసుకోండి',
     loadingShop: 'షాప్ వివరాలు లోడ్ అవుతున్నాయి…', sendTitle: 'ఫైల్స్ పంపండి', yourName: 'మీ పేరు', namePh: 'పేరు',
     phone: 'ఫోన్ (ఐచ్ఛికం)', phonePh: 'ఆర్డర్ కోసం మాత్రమే', file: 'ఫైల్స్ (PDF / PPT / Word / Photo)',
-    fileHint: 'PDF, PPT/PPTX, DOC/DOCX, ఫోటోలు · Cloud గరిష్టంగా 100 MB (షాప్ Wi-Fi: 1 GB)', copies: 'కాపీలు', pages: 'పేజీలు',
+    fileHint: 'PDF, PPT/PPTX, DOC/DOCX, ఫోటోలు · ఫైల్ గరిష్టంగా 25 MB', copies: 'కాపీలు', pages: 'పేజీలు',
     pagesHint: 'PPT/Word లో ఎన్ని పేజీలు ఉన్నాయో తెలియకపోతే 1 ఉంచండి — కౌంటర్‌లో చెక్ చేస్తారు.',
     officeNote: 'చిట్కా: PPT/Word ను PDF గా మార్చి పంపితే వేగంగా ప్రింట్ అవుతుంది.',
     bw: 'B/W', colour: 'కలర్', rateFmt: 'B/W ₹{bw}/పేజీ · కలర్ ₹{colour}/పేజీ',
@@ -136,17 +127,13 @@ const T = {
     pendingText: 'షాప్ మీ ఆర్డర్ తీసుకుంది. కౌంటర్‌లో చెల్లించి ప్రింట్ తీసుకోండి.',
     approvedText: 'ప్రింట్ అవుతోంది… దయచేసి వేచి ఉండండి.', printedText: 'ప్రింట్ పూర్తయింది! కౌంటర్ నుండి మీ కాపీ తీసుకోండి.',
     failedText: 'ప్రింటర్ సమస్య వచ్చింది. దయచేసి షాప్ వారికి చూపించండి.', rejectedText: 'ఆర్డర్ రద్దు అయింది. కొత్త ఆర్డర్ చేయండి.',
-    needFile: 'కనీసం ఒక ఫైల్ ఎంచుకోండి.', badSize: 'ఫైల్ 100 MB Cloud పరిమితి కంటే పెద్దది — షాప్ Wi-Fi లో కనెక్ట్ అయి కౌంటర్ QR స్కాన్ చేయండి.',
+    needFile: 'కనీసం ఒక ఫైల్ ఎంచుకోండి.', badSize: 'ఫైల్ 25 MB కంటే పెద్దదిగా ఉంది',
     tooManyFiles: 'ఒకసారి గరిష్టంగా 20 ఫైల్స్ మాత్రమే పంపగలరు.', badType: 'కేవలం PDF, PPT/PPTX, DOC/DOCX లేదా ఫోటోలు పంపండి.',
     badName: 'దయచేసి మీ పేరు రాయండి.', failed: 'ఏదో లోపం జరిగింది. మళ్లీ ప్రయత్నించండి.',
-    errTooBig: 'ఫైల్ Cloud / 4G పరిమితి (100 MB) కంటే పెద్దది. పెద్ద ఫైల్స్ కోసం షాప్ Wi-Fi లో కనెక్ట్ అయి కౌంటర్ QR స్కాన్ చేయండి.', errType: 'కేవలం PDF, PPT/PPTX, DOC/DOCX లేదా ఫోటో ఫైల్స్ మాత్రమే.',
-    tooBigCloudWifi: 'ఫైల్ {size} ఉంది (Cloud / 4G పరిమితి: {limit}). పెద్ద ఫైల్స్ కోసం షాప్ Wi-Fi కి కనెక్ట్ అయి కౌంటర్ QR స్కాన్ చేయండి.',
-    cancelUpload: 'రద్దు', uploadCancelled: 'అప్‌లోడ్ రద్దు చేయబడింది.', uploadSpeedFmt: '{done} / {total} · {speed} MB/s',
-    duplicateBlocked: 'ఆర్డర్ ఇప్పటికే పంపబడింది — మీ టోకెన్ చూపిస్తున్నాము.',
+    errTooBig: 'ఫైల్ 25 MB కంటే పెద్దది', errType: 'కేవలం PDF, PPT/PPTX, DOC/DOCX లేదా ఫోటో ఫైల్స్ మాత్రమే.',
     errTrial: 'ఆన్‌లైన్ అప్‌లోడ్ తాత్కాలికంగా ఆపబడింది — కౌంటర్‌లో అడగండి.',
     errRate: 'చాలా ఎక్కువ అప్‌లోడ్లు అయ్యాయి. 1 నిమిషం ఆగి ప్రయత్నించండి.', token: 'టోకెన్', upiPay: 'UPI తో చెల్లించండి', totalLabel: 'మొత్తం బిల్',
     readingPdf: 'PDF చదువుతోంది…', badPdf: 'PDF పాడైంది లేదా పాస్‌వర్డ్ లాక్ ఉంది — సరైన PDF ఎంచుకోండి',
-  pdfLibFailed: 'PDF చెక్ లోడ్ కాలేదు - పేజీ రిఫ్రెష్ చేసి మళ్లీ ప్రయత్నించండి',
     fixErrors: 'ముందుగా తప్పు PDF తొలగించండి లేదా పేజీ రేంజ్ సరిచేయండి.', waitPdf: 'PDF పేజీలు లెక్కిస్తున్నాము, ఒక్క క్షణం ఆగండి.',
     previewShow: 'ప్రివ్యూ', previewHide: 'దాచు', pageRange: 'పేజీ రేంజ్', allPages: 'అన్నీ',
     customRangePh: 'అన్నీ (ఉదా. 1-5, 8)', badRange: 'పేజీ రేంజ్ తప్పుగా ఉంది (ఉదా. 1-5, 8)',
@@ -177,7 +164,7 @@ const t = (k) => T[lang]?.[k] || T.hi[k] || k;
 const fmt = (k, vars) => Object.entries(vars || {}).reduce((s, [key, val]) => s.replaceAll(`{${key}}`, String(val)), t(k));
 
 let branchId = '', shop = { name: 'Print Shop', branchName: '', bw: 2, colour: 10, upiId: '', theme: 'violet', dark: true, trialActive: true };
-let cart = [], pendingUpload = null, currentOrder = null, pollTimer = null, retryHandler = null, isSending = false, pdfJsPromise = null, pdfLoadFailed = false;
+let cart = [], pendingUpload = null, currentOrder = null, pollTimer = null, retryHandler = null, isSending = false, pdfJsPromise = null;
 let voiceAutoConfirm = false, isSpeaking = false, voiceToastTimer = null;
 
 function loadPdfJs() {
@@ -185,10 +172,6 @@ function loadPdfJs() {
     pdfJsPromise = import('/s/vendor/pdf.min.mjs').then((lib) => {
       if (lib && lib.GlobalWorkerOptions) lib.GlobalWorkerOptions.workerSrc = '/s/vendor/pdf.worker.min.mjs';
       return lib;
-    }).catch((err) => {
-      pdfJsPromise = null;
-      pdfLoadFailed = true;
-      throw err;
     });
   }
   return pdfJsPromise;
@@ -352,36 +335,19 @@ function showErrorCard(title, text, onRetry, allowBack) {
   $('errorTitle').textContent = title; $('errorText').textContent = text; retryHandler = onRetry || null;
   $('retryBtn').classList.toggle('hidden', !onRetry); $('errorBackBtn').classList.toggle('hidden', !allowBack); showView('error');
 }
-function fmtBytes(n) {
-  const b = Number(n) || 0;
-  if (b >= 1024 * 1024 * 1024) return (b / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
-  if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(1) + ' MB';
-  return Math.max(1, Math.round(b / 1024)) + ' KB';
-}
-
-let activeCloudXhr = null;
-let cloudUploadCancelled = false;
-let lastCloudSubmittedSig = '';
-let lastCloudSubmittedOrder = null;
-
-function setProgress(vis, text, pct, opts = {}) {
+function setProgress(vis, text, pct) {
   $('progressWrap').classList.toggle('hidden', !vis);
   if (!vis) return;
   const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
   $('progressText').textContent = text || ''; $('progressPct').textContent = p + '%'; $('progressFill').style.width = p + '%';
-  if ($('progressSpeed')) $('progressSpeed').textContent = opts.speedText || '';
-  if ($('cancelUploadBtn')) $('cancelUploadBtn').classList.toggle('hidden', opts.showCancel === false);
-  if ($('retryUploadBtn')) $('retryUploadBtn').classList.toggle('hidden', !opts.showRetry);
 }
 function plainError(err, status) {
   if (status === 402) return t('errTrial');
   if (status === 429) return t('errRate');
   const e = String(err || '');
-  if (status === 413 || /FILE_TOO_LARGE_CLOUD|100 MB|50 MB|25 MB|too big|large|payload/i.test(e)) {
-    return fmt('tooBigCloudWifi', { size: '>100 MB', limit: '100 MB' });
-  }
   if (/plan khatam|trial/i.test(e)) return t('errTrial');
   if (/too many|rate/i.test(e)) return t('errRate');
+  if (/25 MB|too big|large/i.test(e)) return t('errTooBig');
   if (/allowed|PDF, PPT/i.test(e)) return t('errType');
   if (/page range/i.test(e)) return t('badRange');
   if (/choose at least/i.test(e)) return t('needFile');
@@ -439,15 +405,6 @@ async function renderPdfCanvas(idx) {
 
 async function inspectPdf(it) {
   try {
-    if (it.file.size > LARGE_PDF_PREVIEW_MAX) {
-      const head = new Uint8Array(await it.file.slice(0, 16).arrayBuffer());
-      const sig = String.fromCharCode(...head.slice(0, 5));
-      if (!cart.includes(it)) return;
-      it.pdfLoading = false;
-      it.pdfError = sig === '%PDF-' ? '' : 'badPdf';
-      renderCart();
-      return;
-    }
     const bytes = new Uint8Array(await it.file.arrayBuffer());
     const pdfjs = await loadPdfJs();
     const task = pdfjs.getDocument({ data: bytes });
@@ -462,7 +419,7 @@ async function inspectPdf(it) {
     renderCart();
   } catch {
     if (!cart.includes(it)) return;
-    it.pdfLoading = false; it.pdfError = pdfLoadFailed ? 'pdfLibFailed' : 'badPdf'; renderCart();
+    it.pdfLoading = false; it.pdfError = 'badPdf'; renderCart();
   }
 }
 
@@ -529,11 +486,7 @@ function addFiles(fileList) {
     if (cart.length >= MAX_FILES) { msg(t('tooManyFiles'), 'bad'); break; }
     const ext = (f.name.split('.').pop() || '').toLowerCase();
     if (!ALLOWED_EXT.includes(ext)) { msg(t('badType'), 'bad'); continue; }
-    if (f.size <= 0) { msg(t('badSize'), 'bad'); continue; }
-    if (f.size > MAX_FILE_BYTES) {
-      msg(fmt('tooBigCloudWifi', { size: fmtBytes(f.size), limit: '100 MB' }), 'bad');
-      continue;
-    }
+    if (f.size <= 0 || f.size > MAX_FILE_BYTES) { msg(t('badSize'), 'bad'); continue; }
     const isImage = IMAGE_EXT.includes(ext), isPdf = ext === 'pdf';
     const item = {
       file: f, ext, isPdf, isImage, isOffice: OFFICE_EXT.includes(ext),
@@ -585,39 +538,21 @@ async function loadShop() {
 function uploadSignedPut(signedUrl, file, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    activeCloudXhr = xhr;
     let stallTimer = null;
-    const t0 = performance.now();
     const resetStall = () => {
       if (stallTimer) clearTimeout(stallTimer);
       stallTimer = setTimeout(() => { try { xhr.abort(); } catch {} const e = new Error('Stalled'); e.retryable = true; reject(e); }, STALL_MS);
     };
     xhr.open('PUT', signedUrl.startsWith('/') ? SUPABASE_URL + signedUrl : signedUrl, true);
     xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY); xhr.setRequestHeader('x-upsert', 'false');
-    xhr.upload.onprogress = (ev) => {
-      resetStall();
-      if (ev.lengthComputable && ev.total > 0) {
-        const sec = Math.max(0.15, (performance.now() - t0) / 1000);
-        const speed = ((ev.loaded / 1048576) / sec).toFixed(1);
-        onProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100)), ev.loaded, ev.total, speed);
-      }
-    };
+    xhr.upload.onprogress = (ev) => { resetStall(); if (ev.lengthComputable && ev.total > 0) onProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100))); };
     xhr.onload = () => {
       if (stallTimer) clearTimeout(stallTimer);
-      if (activeCloudXhr === xhr) activeCloudXhr = null;
-      if (xhr.status >= 200 && xhr.status < 300) { onProgress(100, file.size, file.size, '0.0'); return resolve(); }
+      if (xhr.status >= 200 && xhr.status < 300) { onProgress(100); return resolve(); }
       const e = new Error('HTTP ' + xhr.status); e.status = xhr.status; e.retryable = xhr.status === 408 || xhr.status === 429 || xhr.status >= 500; reject(e);
     };
-    xhr.onerror = () => {
-      if (stallTimer) clearTimeout(stallTimer);
-      if (activeCloudXhr === xhr) activeCloudXhr = null;
-      const e = new Error('Network'); e.retryable = true; reject(e);
-    };
-    xhr.onabort = () => {
-      if (stallTimer) clearTimeout(stallTimer);
-      if (activeCloudXhr === xhr) activeCloudXhr = null;
-      if (cloudUploadCancelled) { const e = new Error('aborted'); e.retryable = false; reject(e); }
-    };
+    xhr.onerror = () => { if (stallTimer) clearTimeout(stallTimer); const e = new Error('Network'); e.retryable = true; reject(e); };
+    xhr.onabort = () => { if (stallTimer) clearTimeout(stallTimer); };
     const fd = new FormData(); fd.append('cacheControl', '3600'); fd.append('', file, file.name);
     resetStall(); xhr.send(fd);
   });
@@ -626,26 +561,15 @@ function uploadSignedPut(signedUrl, file, onProgress) {
 async function uploadFileWithRetry(file, uploadInfo, idx, total) {
   let lastErr = null;
   for (let a = 0; a < MAX_ATTEMPTS; a += 1) {
-    if (cloudUploadCancelled) throw new Error('aborted');
     const suffix = a > 0 ? t('slowRetry') : '';
-    const onPct = (pct, loaded, totBytes, speed) => setProgress(
-      true,
-      fmt('uploadingFile', { cur: idx + 1, tot: total, pct, suffix }),
-      ((idx + pct / 100) / total) * 100,
-      {
-        speedText: totBytes ? fmt('uploadSpeedFmt', { done: fmtBytes(loaded || 0), total: fmtBytes(totBytes), speed: speed || '0.0' }) : '',
-        showCancel: true,
-        showRetry: false,
-      }
-    );
-    onPct(0, 0, file.size, '0.0');
+    const onPct = (pct) => setProgress(true, fmt('uploadingFile', { cur: idx + 1, tot: total, pct, suffix }), ((idx + pct / 100) / total) * 100);
+    onPct(0);
     try { await uploadSignedPut(uploadInfo.signedUrl, file, onPct); return; }
     catch (err) {
-      if (cloudUploadCancelled || err?.message === 'aborted') throw err;
       lastErr = err;
       if (a > 0 && err.status === 409) return;
       if (!err.retryable || a === MAX_ATTEMPTS - 1) throw err;
-      setProgress(true, fmt('uploadingFile', { cur: idx + 1, tot: total, pct: 0, suffix: t('slowRetry') }), (idx / total) * 100, { showCancel: true, showRetry: false });
+      setProgress(true, fmt('uploadingFile', { cur: idx + 1, tot: total, pct: 0, suffix: t('slowRetry') }), (idx / total) * 100);
       await sleep(Math.min(8000, 1500 * Math.pow(2, a)));
     }
   }
@@ -672,22 +596,13 @@ async function send() {
   if (cart.some((it) => it.pdfLoading)) return msg(t('waitPdf'), 'bad');
   if (cart.some((it) => it.pdfError || it.rangeError)) return msg(t('fixErrors'), 'bad');
   if (!$('customer').value.trim()) return msg(t('badName'), 'bad');
-  const overLimit = cart.find((it) => it.file.size > MAX_FILE_BYTES);
-  if (overLimit) {
-    return msg(fmt('tooBigCloudWifi', { size: fmtBytes(overLimit.file.size), limit: '100 MB' }), 'bad');
-  }
+  isSending = true; $('sendBtn').disabled = true; showView('form'); msg('');
   const sig = cartSignature();
-  if (lastCloudSubmittedSig && lastCloudSubmittedSig === sig && lastCloudSubmittedOrder) {
-    msg(t('duplicateBlocked'));
-    showOrderCard(lastCloudSubmittedOrder, false);
-    return;
-  }
-  isSending = true; cloudUploadCancelled = false; $('sendBtn').disabled = true; showView('form'); msg('');
   if (!pendingUpload || pendingUpload.signature !== sig) pendingUpload = null;
 
   try {
     if (!pendingUpload) {
-      setProgress(true, t('sending'), 3, { showCancel: false, showRetry: false });
+      setProgress(true, t('sending'), 3);
       let out;
       try {
         out = await fetchJson(`${SUPABASE_URL}/functions/v1/create-order`, {
@@ -706,9 +621,6 @@ async function send() {
       if (!res.ok) {
         setProgress(false);
         if (res.status === 402) { shop.trialActive = false; $('trialBanner').textContent = t('errTrial'); $('trialBanner').classList.remove('hidden'); return msg(t('errTrial'), 'bad'); }
-        if (res.status === 413 || data.code === 'FILE_TOO_LARGE_CLOUD') {
-          return msg(fmt('tooBigCloudWifi', { size: '>100 MB', limit: '100 MB' }), 'bad');
-        }
         if (res.status >= 500 || res.status === 429) return showErrorCard(t('netDropTitle'), plainError(data.error, res.status), send, true);
         return msg(plainError(data.error, res.status), 'bad');
       }
@@ -721,27 +633,17 @@ async function send() {
       if (!up || !up.signedUrl) throw new Error('Missing upload URL');
       try { await uploadFileWithRetry(cart[i].file, up, i, cart.length); pendingUpload.doneIndices.add(i); }
       catch (err) {
-        if (cloudUploadCancelled || err?.message === 'aborted') {
-          setProgress(false);
-          return msg(t('uploadCancelled'));
-        }
-        setProgress(true, t('netDropUpload'), (i / cart.length) * 100, { showCancel: true, showRetry: true });
-        if (err.status && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429) {
-          setProgress(false);
-          pendingUpload = null;
-          return msg(plainError(err.message, err.status), 'bad');
-        }
+        setProgress(false);
+        if (err.status && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429) { pendingUpload = null; return msg(plainError(err.message, err.status), 'bad'); }
         return showErrorCard(t('netDropTitle'), t('netDropUpload'), send, true);
       }
     }
 
-    setProgress(true, t('confirming'), 100, { showCancel: false, showRetry: false });
+    setProgress(true, t('confirming'), 100);
     let confirmed;
     try { confirmed = await confirmWithRetry(pendingUpload.orderId, pendingUpload.token); }
     catch { setProgress(false); return showErrorCard(t('netDropTitle'), t('netDropUpload'), send, true); }
     const orderView = Object.assign({}, confirmed, { orderId: confirmed.orderId || pendingUpload.orderId, token: pendingUpload.token });
-    lastCloudSubmittedSig = sig;
-    lastCloudSubmittedOrder = orderView;
     pendingUpload = null; setProgress(false); clearCart(); renderCart(); showOrderCard(orderView, true);
   } finally { isSending = false; $('sendBtn').disabled = !shop.trialActive; }
 }
@@ -831,7 +733,6 @@ function clearCart() { for (const it of cart) disposeItem(it); cart = []; }
 function resetForm() {
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = null; currentOrder = null; pendingUpload = null;
-  lastCloudSubmittedSig = ''; lastCloudSubmittedOrder = null; cloudUploadCancelled = false;
   try { sessionStorage.removeItem(storeKey()); } catch {}
   $('upiPay').classList.add('hidden'); $('billLine').textContent = ''; $('pollNetNote').classList.add('hidden');
   $('file').value = ''; setProgress(false); clearCart(); renderCart(); msg(''); showView('form');
@@ -904,13 +805,6 @@ $('fileList').addEventListener('click', (e) => {
   if (scanBtn) { pendingUpload = null; const it = cart[parseInt(scanBtn.dataset.photoEnhance, 10)]; if (it) { it.photoEnhance = !it.photoEnhance; return renderCart(); } }
 });
 $('sendBtn').addEventListener('click', send);
-if ($('cancelUploadBtn')) {
-  $('cancelUploadBtn').addEventListener('click', () => {
-    cloudUploadCancelled = true;
-    try { if (activeCloudXhr) activeCloudXhr.abort(); } catch {}
-  });
-}
-if ($('retryUploadBtn')) $('retryUploadBtn').addEventListener('click', send);
 $('retryBtn').addEventListener('click', () => { if (retryHandler) retryHandler(); });
 $('errorBackBtn').addEventListener('click', () => { setProgress(false); showView('form'); });
 $('refreshStatusBtn').addEventListener('click', pollStatus);

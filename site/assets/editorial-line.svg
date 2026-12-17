@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" fill="none" stroke="#14111F" stroke-width="2">
+<!-- Original architectural line sketch for PrintSmart: print counter, printer, paper, QR poster -->
+<g opacity=".55">
+<path d="M60 700 L1140 700 M60 700 L240 560 L1020 560 L1140 700 M240 560 L240 700 M1020 560 L1020 700"/>
+<path d="M240 630 L1020 630 M420 560 L420 700 M700 560 L700 700"/>
+<!-- printer body -->
+<rect x="640" y="380" width="330" height="150" rx="14"/>
+<rect x="690" y="300" width="230" height="110"/>
+<path d="M690 340 L920 340 M690 375 L920 375"/>
+<rect x="700" y="470" width="210" height="120"/>
+<path d="M730 505 L880 505 M730 535 L880 535 M730 565 L830 565"/>
+<circle cx="925" cy="425" r="13" stroke="#7E03FC" stroke-width="4"/>
+<path d="M665 425 L820 425" stroke="#7E03FC"/>
+<!-- paper stack left -->
+<path d="M150 560 L330 500 L470 560 L290 620 Z M150 590 L290 650 L470 590 M290 620 L290 650"/>
+<path d="M210 548 L340 505 M235 565 L370 522"/>
+<!-- QR poster frame -->
+<rect x="120" y="120" width="250" height="330"/>
+<rect x="165" y="165" width="70" height="70"/><rect x="255" y="165" width="70" height="70"/><rect x="165" y="255" width="70" height="70"/>
+<path d="M255 255 h35 v35 h-35z M305 305 h20 v20 h-20z M255 320 h20 M185 185 h30 v30 h-30z M275 185 h30 v30 h-30z M185 275 h30 v30 h-30z"/>
+<path d="M165 380 L325 380 M190 410 L300 410" stroke="#7E03FC"/>
+<!-- phone sketch -->
+<rect x="470" y="180" width="130" height="260" rx="22"/>
+<path d="M520 205 L550 205 M505 250 L565 250 M505 290 L565 290 M505 330 L545 330" stroke="#BD62FD"/>
+<circle cx="535" cy="405" r="12"/>
+<!-- dimension lines -->
+<path d="M120 90 L370 90 M120 80 L120 100 M370 80 L370 100 M640 270 L970 270 M640 260 L640 280 M970 260 L970 280"/>
+<path d="M1050 380 L1050 530 M1040 380 L1060 380 M1040 530 L1060 530"/>
+<!-- hatch / floor -->
+<path d="M80 730 L180 730 M220 730 L340 730 M420 730 L560 730 M640 730 L800 730 M880 730 L1060 730" opacity=".5"/>
+<path d="M430 140 L600 90 L760 140 M600 90 L600 180" opacity=".45"/>
+</g>
+</svg>

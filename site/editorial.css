@@ -1,0 +1,124 @@
+/* Editorial upgrade (16 Dec 2026): warm paper canvas, line-art hero,
+   bold grotesk statement, pill CTAs, thin rules, numbered process,
+   list-row services, manifesto + work grid + waiting-list form.
+   Language translated from reference reel; no copied text/images.
+   Layer only: sections/animations/tables/demos/calculator/FAQ/roadmap kept.
+   Content is visible by default; no reveal-gating added here. */
+:root{--paper:#FFF8EE;--paper-2:#EFE7D8;--ink:#0B0F14;--rule:#0B0F1426}
+html[data-theme="light"]{--bg:#FFF8EE;--panel:#FFFDF8;--panel-2:#EFE7D8;--border:#0B0F1426;--rule:#0B0F1426}
+html[data-theme="light"] body{background:var(--paper);color:var(--ink)}
+body{background:var(--bg)}
+/* minimal nav: flat paper bar, thin rule, no glass glow */
+header.site{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+html[data-theme="light"] header.site{background:#FFF8EEF2;border-bottom:1px solid var(--rule)}
+html[data-theme="dark"] header.site,header.site{background:#0B0F14F2;border-bottom:1px solid #FFFFFF1F}
+/* pill CTAs: dark primary + violet accent, instant controls */
+.btn{border-radius:999px;box-shadow:none;transition:transform .15s ease,background .15s ease}
+.btn:hover{transform:translateY(-1px);filter:none}
+.btn:active{transform:scale(.98)}
+html[data-theme="light"] .btn{background:#0B0F14;color:#FFFDF8}
+html[data-theme="light"] .btn:hover{background:#B84A00}
+html[data-theme="light"] .btn.ghost{background:transparent;color:#0B0F14;border:1.5px solid #0B0F14}
+html[data-theme="light"] .btn.ghost:hover{background:#E85D04;border-color:#E85D04;color:#fff}
+.btn.ghost{border-radius:999px;backdrop-filter:none}
+.btn.green,html[data-theme="light"] .btn.green{background:#16A34A;color:#fff}
+header.site .nav-links a.btn{border-radius:999px;backdrop-filter:none;box-shadow:none}
+html[data-theme="light"] header.site .nav-links a.btn{background:#E85D04;color:#fff}
+.theme-toggle,.lang-switch{border-radius:999px;backdrop-filter:none;box-shadow:none}
+.lang-pill{border-radius:999px}
+/* full-bleed line-art hero, statement bottom-left */
+.hero{position:relative;min-height:min(88vh,860px);align-items:end;
+  padding-top:clamp(48px,7vw,96px);padding-bottom:clamp(56px,7vw,88px)}
+.hero::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:url(assets/editorial-line.svg) right -40px top 6%/min(880px,92vw) auto no-repeat;opacity:.5}
+html[data-theme="dark"] .hero::before{filter:invert(1);opacity:.34}
+.hero>*{position:relative;z-index:1}
+.hero h1{font-size:clamp(42px,6.4vw,84px);line-height:1.02;letter-spacing:-.03em;font-weight:700;max-width:11ch}
+html[lang="hi"] .hero h1,html[lang="te"] .hero h1{letter-spacing:0;line-height:1.12;max-width:14ch}
+.hero h1 em{color:#E85D04;font-style:normal}
+html[data-theme="dark"] .hero h1 em{color:#FF8A00}
+.kicker{background:transparent;border:1px solid currentColor;border-radius:999px}
+.hero .lede{font-size:clamp(16px,1.6vw,19px);max-width:52ch}
+.trust span{border-top:1px solid var(--rule);border-radius:0;background:transparent}
+.mock .screen{transform:none;border-radius:18px}
+.mock .phone{transform:rotate(-2deg)}
+/* generous whitespace + thin rules between sections */
+section.block{padding-top:clamp(64px,9vw,120px);padding-bottom:clamp(64px,9vw,120px);border-top:1px solid var(--rule)}
+.section-head h2{font-size:clamp(32px,4.6vw,58px);line-height:1.05;letter-spacing:-.025em;max-width:18ch}
+html[lang="hi"] .section-head h2,html[lang="te"] .section-head h2{letter-spacing:0;line-height:1.15}
+.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:12px}
+/* manifesto */
+.manifesto .big{font-family:var(--font-display);font-size:clamp(30px,4.8vw,60px);line-height:1.12;font-weight:700;max-width:22ch;margin:18px 0}
+.manifesto .big em{color:#E85D04;font-style:normal}
+html[data-theme="dark"] .manifesto .big em{color:#FF8A00}
+.manifesto-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:36px;border-top:1px solid var(--rule)}
+.manifesto-grid div{padding:22px 22px 6px 0;border-bottom:1px solid var(--rule)}
+.manifesto-grid b{font-family:var(--font-mono);color:#E85D04;font-size:13px}
+html[data-theme="dark"] .manifesto-grid b{color:#FF8A00}
+/* numbered process rows (01/02/03) */
+.steps3{display:block;border-top:1px solid var(--rule)}
+.step{display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:baseline;
+  background:transparent;border:0;border-bottom:1px solid var(--rule);border-radius:0;box-shadow:none;padding:30px 0}
+html[data-theme="light"] .step{background:transparent;box-shadow:none}
+.step .n{background:transparent;font-family:var(--font-mono);font-size:15px;color:#E85D04;padding:0}
+.step .n::before{content:"0"}
+html[data-theme="dark"] .step .n{color:#FF8A00}
+.step h3{font-size:clamp(22px,2.6vw,32px);margin:0}
+.step p{margin:0}
+/* services as clean list rows */
+.features{display:grid;grid-template-columns:1fr 1fr;gap:0 56px;border-top:1px solid var(--rule)}
+.feat{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:16px;background:transparent;border:0;
+  border-bottom:1px solid var(--rule);border-radius:0;box-shadow:none;padding:24px 0}
+html[data-theme="light"] .feat{background:transparent;box-shadow:none}
+.feat .ico{grid-row:span 2;background:transparent;color:#E85D04;padding:2px 0}
+html[data-theme="dark"] .feat .ico{color:#FF8A00}
+.feat h3{margin:0 0 6px;font-size:19px}
+.feat p{margin:0}
+.roadmap-grid .feat{grid-template-columns:minmax(0,1fr)}
+/* work grid: photo-led, honest product-flow visuals */
+.work-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:18px;margin-top:34px}
+.work-grid figure{margin:0;border:1px solid var(--rule);border-radius:18px;overflow:hidden;background:var(--panel)}
+.work-grid img{display:block;width:100%;height:280px;object-fit:cover}
+.work-grid .qr-tile{display:grid;place-items:center;height:280px;background:#FFFDF8}
+.work-grid .qr-tile img{width:180px;height:180px;object-fit:contain}
+.work-grid figcaption{padding:14px 16px;font-size:14px;border-top:1px solid var(--rule)}
+.work-grid figcaption b{display:block;font-family:var(--font-display);font-size:16px}
+/* answers / demo / calc / pricing: flat paper cards, thin rules */
+.answer,.demo-card,.calc-card,.price-card,.lifetime-card,.faq details,.dl-card{
+  border-radius:18px;box-shadow:none}
+html[data-theme="light"] .answer,html[data-theme="light"] .demo-card,html[data-theme="light"] .calc-card,
+html[data-theme="light"] .price-card,html[data-theme="light"] .lifetime-card,html[data-theme="light"] .faq details{
+  background:#FFFDF8;border:1px solid var(--rule);box-shadow:none}
+.price-card.featured{border:2px solid #E85D04;background:var(--panel)}
+.price{font-size:clamp(34px,4vw,48px);letter-spacing:-.02em}
+table.compare{border-radius:0;box-shadow:none}
+.compare th{background:transparent;border-bottom:2px solid currentColor;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+/* waiting-list booking form */
+.wait-form{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;margin-top:22px;align-items:end}
+.wait-form label{display:grid;gap:6px;font-size:13px;font-weight:700;text-align:left}
+.wait-form input{min-height:52px;border-radius:999px;padding:0 20px;font-size:16px;width:100%;box-sizing:border-box}
+.wait-form .btn{min-height:52px;white-space:nowrap}
+.final-cta{text-align:left}
+.final-cta h2{font-size:clamp(32px,5vw,60px);line-height:1.05;max-width:16ch}
+footer.site{border-top:1px solid var(--rule)}
+@media(max-width:900px){
+  .hero{min-height:0}
+  .hero::before{background-position:right -160px top 0;opacity:.32}
+  .features{grid-template-columns:1fr}
+  .work-grid{grid-template-columns:1fr}
+  .work-grid img,.work-grid .qr-tile{height:220px}
+  .manifesto-grid{grid-template-columns:1fr}
+  .step{grid-template-columns:56px minmax(0,1fr)}
+  .step p{grid-column:2}
+  .wait-form{grid-template-columns:1fr}
+  .wait-form .btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}.btn:hover{transform:none}}
+/* QA fixes: list rows uniform, step numbers one line, flow bars subtle */
+.features .feat:first-child{grid-column:auto;background:transparent}
+.features .feat:nth-child(4),.features .feat:nth-child(5){background:transparent}
+.features .feat:nth-child(2){transform:none}
+.step .n{white-space:nowrap;width:auto;height:auto;line-height:1.4}
+.flow-panels i{height:3px!important;opacity:.35;border-radius:99px}
+.work-grid figure img{object-fit:contain;background:#0B0F14}
+.work-grid .qr-tile img{background:transparent}

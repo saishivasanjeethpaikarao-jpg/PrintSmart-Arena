@@ -1,0 +1,11 @@
+@import url(/arena-theme.css?v=arena1);
+/* QR page: Arena tokens, body.light = arenaai.in light, default = dark */
+body{--bg:#0B0F14;--panel:#11161D;--panel-2:#0B0F14;--border:#FFFFFF1A;--field:#11161D;--text:#FFFFFFEB;--muted:#FFFFFFA8;--accent:#FF8A00;--primary:#E85D04;font-family:var(--font-body);
+background:radial-gradient(640px 380px at 90% -80px,#E85D0429,transparent 62%),#0B0F14;color:var(--text)}
+body.light{--bg:#FFF8EE;--panel:#FFFFFF;--panel-2:#FFF3E2;--border:#0B0F141C;--field:#FFFFFF;--text:#0B0F14;--muted:#4A4438;--accent:#B84A00;--primary:#E85D04;
+background:radial-gradient(640px 380px at 90% -80px,#E85D041A,transparent 62%),#FFF8EE}
+h1,h2,h3{font-family:var(--font-display)}
+.top{background:var(--glass);backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid var(--border)}
+body.light .top{background:#FFFFFFDB}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-card)}
+button.primary,.primary{background:var(--gradient-accent)!important;color:#fff;border-radius:14px;box-shadow:var(--shadow-glow)}

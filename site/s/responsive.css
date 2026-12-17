@@ -1,0 +1,67 @@
+/* PrintSmart Arena QR upload — responsive layer. Arena palette + type system. */
+:root{--accent:#FF8A00;--primary:#E85D04;--bg:#050409;--panel:#0B0F14;--panel-2:#151021;--border:#ffffff24;--field:#0B0F14;--text:#fff;--muted:#c4bdd6;--ok-text:#4ade80}
+html{overflow-x:clip;-webkit-text-size-adjust:100%}
+body{overflow-x:clip;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI','Noto Sans Devanagari','Noto Sans Telugu','Segoe UI',system-ui,sans-serif;
+ background:radial-gradient(640px 380px at 90% -80px,#E85D0430,transparent 62%),var(--bg);min-height:100dvh}
+body.light{--bg:#f6f3fc;--panel:#fff;--panel-2:#FFF8EE;--border:#0B0F1422;--field:#fff;--text:#0B0F14;--muted:#4c445f;--accent:#B84A00;--ok-text:#15803d}
+h1,h2,.token,.price-line b{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI Variable Display','Segoe UI','Noto Sans Devanagari','Noto Sans Telugu','Segoe UI',system-ui,sans-serif}
+.top{padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top));background:#0B0F14d9;backdrop-filter:blur(14px)}
+body.light .top{background:#ffffffe8}
+.brand{min-height:44px}
+.lang-pill{min-height:44px;min-width:44px;padding:10px 11px;font-size:13px}
+.lang-pill.on{background:linear-gradient(135deg,#FF8A00,#E85D04 55%,#B84A00)}
+main{width:100%;max-width:560px;padding:16px max(16px,env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.card{border-radius:18px;box-shadow:0 18px 44px #00000055}
+.shop h1{font-size:clamp(21px,6vw,27px);overflow-wrap:break-word;text-wrap:balance}
+.rates{color:var(--muted)}
+input[type=text],input:not([type]),input[type=number],input[type=tel]{font-size:16px;min-height:52px;border-radius:12px}
+.cart-controls input{font-size:16px;min-height:48px}
+.p2-range-wrap input{font-size:16px;min-height:44px;min-width:0}
+.filebox{min-height:118px;border-radius:16px}
+.filebox:focus-within{outline:3px solid #FF8A00;outline-offset:3px}
+.voice-pill,.scan-pill{min-height:44px;padding:10px 14px}
+.cart-rm{width:44px;height:44px;flex:none}
+.cart-seg button{min-height:48px}
+.pdf-toggle{min-height:44px;padding:10px 12px}
+.pdf-nav button{width:48px;height:44px}
+.p2-chip{min-height:44px;padding:10px 8px}
+.p2-fit{min-height:44px}
+.send{min-height:56px;border-radius:14px;background:linear-gradient(135deg,#FF8A00,#E85D04 52%,#B84A00);box-shadow:0 12px 30px #E85D0445}
+.send:active{transform:scale(.99)}
+.upi{min-height:54px;display:flex;align-items:center;justify-content:center}
+.ghost{min-height:48px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FF8A00;outline-offset:3px}
+.cart-head{flex-wrap:wrap}
+.cart-price{margin-left:auto}
+.p2-range-wrap{min-width:0;flex:1 1 180px}
+.p2-chip-row{flex-wrap:wrap}
+.p2-chip{flex:1 1 64px}
+.status-steps{flex-wrap:wrap}
+.token{font-size:clamp(34px,11vw,44px)}
+footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+@media(max-width:430px){
+  .brand-text span{display:none}
+  .lang-pill{min-width:40px;padding:10px 8px}
+  .card{padding:16px 14px}
+  .card-head{flex-wrap:wrap}
+  .price-line{flex-wrap:wrap}
+}
+@media(max-width:380px){
+  .cart-controls{grid-template-columns:1fr 1fr}
+  .cart-controls>div:last-child{grid-column:1/-1}
+  .lang-pill{min-width:38px;font-size:12px;padding:10px 6px}
+  .brand-text{font-size:14px}
+  .logo-img{width:32px;height:32px}
+  main{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  .p2-lbl{min-width:0;flex:1 1 100%}
+}
+@media(orientation:landscape) and (max-height:520px){
+  main{max-width:680px;padding-top:10px}
+  .shop{padding-bottom:8px}
+  .filebox{min-height:92px;padding:14px}
+}
+@media(min-width:768px){main{max-width:600px}.card{padding:22px 20px}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .spinner{animation-duration:2.4s}
+}

@@ -1,0 +1,29 @@
+# PrintSmart Arena
+> QR upload and print queue software made for xerox and print shops in India. Product name: PrintSmart Arena. Website: https://print.arenaai.in/
+
+## What it does
+- Customer scans shop QR code and sends PDF/photo files from phone browser. No customer app.
+- Orders appear on shop Windows PC with token, PDF page count and amount.
+- Shop takes counter payment (Cash/UPI/Khata) and presses Approve = Print.
+- B/W and colour jobs route to separate printers. Files auto-delete after printing.
+- LAN mode works on shop Wi-Fi without internet. Cloud QR (/s/) works on mobile data.
+- Languages: English, Hindi, Telugu.
+
+## Pricing
+- 30-day free trial
+- ₹149 for 1 month
+- ₹399 for 3 months (save ₹48)
+- ₹699 for 6 months (save ₹195)
+- ₹1,199 for 1 year (save ₹589)
+- Custom Plan on WhatsApp: +91 7842076378
+
+## Pages
+- Home: https://print.arenaai.in/
+- Download and setup: https://print.arenaai.in/download.html
+- Xerox shop QR software guide: https://print.arenaai.in/xerox-shop-qr-print-software.html
+- Price guide: https://print.arenaai.in/print-shop-software-price.html
+- WhatsApp/pendrive comparison: https://print.arenaai.in/whatsapp-pendrive-vs-printsmart.html
+
+## Roadmap (coming soon, not live)
+- ID card duplex layout, mixed B/W+colour splitter, passport/stamp photo grid, finishing add-ons, bulk tiers, silent spooling status, pre-upload token, cash/UPI/Khata reconciliation, WhatsApp bill/reorder, marketing kit.
+- Languages roadmap: Gujarati, Marathi, Tamil, Kannada. Live today: English, Hindi, Telugu.

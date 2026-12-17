@@ -2,22 +2,23 @@
 <html lang="hi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Download &amp; Setup Guide — PrintSmart Arena</title>
-  <meta name="theme-color" content="#0B0D11">
-  <link rel="icon" type="image/png" href="assets/logo.png">
-  <link rel="stylesheet" href="style.css">
-</head>
+  <meta name="theme-color" content="#07060C">
+  
+<link rel="stylesheet" href="style.css?v=ia1">
+<link rel="canonical" href="https://print.arenaai.in/download.html">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="Download PrintSmart Arena — Windows Print Shop Software">
+<meta property="og:description" content="Download PrintSmart Arena for Windows 10/11. QR upload, shop queue, Approve = Print. 30-day free trial.">
+<meta property="og:url" content="https://print.arenaai.in/download.html"><meta property="og:image" content="https://print.arenaai.in/assets/logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="enhance.css?v=ia1">
+<link rel="stylesheet" href="responsive.css?v=ia1"><link rel="stylesheet" href="research.css?v=ia1"><link rel="stylesheet" href="arena-theme.css?v=ia1"><link rel="stylesheet" href="editorial.css?v=ia1"><link rel="stylesheet" href="ink-amber.css?v=ia9"><script>(function(){try{var t=localStorage.getItem("psa_theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:"light";}catch(e){document.documentElement.dataset.theme="light";}})();</script></head>
 <body>
   <header class="site">
     <div class="wrap nav">
-      <div class="brand-group">
-        <a class="brand" href="index.html"><img src="assets/logo.png" alt="PrintSmart Arena logo"><b>PrintSmart</b><span>Arena</span></a>
-        <a class="arena-badge-link" href="https://arenaai.in" target="_blank" rel="noopener" title="Arena — arenaai.in">
-          <img src="assets/logo.png" alt="Arena">
-          <span>by Arena (arenaai.in)</span>
-        </a>
-      </div>
+      <a class="brand" href="index.html"><img src="assets/logo.png" alt="PrintSmart Arena logo"><b>PrintSmart</b><span>Arena</span></a>
       <div class="nav-links">
         <a href="index.html">Home</a>
         <a href="#download">Downloads</a>
@@ -26,7 +27,7 @@
         <a href="#releases">Releases</a>
         <a href="#help">Help</a>
       </div>
-      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+      <button type="button" class="theme-toggle" aria-label="Toggle black white theme" title="Black / White">◐</button><div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
         <button type="button" class="lang-pill" data-lang="en" aria-pressed="false">EN</button>
         <button type="button" class="lang-pill on" data-lang="hi" aria-pressed="true">हिंदी</button>
         <button type="button" class="lang-pill" data-lang="te" aria-pressed="false">తెలుగు</button>
@@ -69,6 +70,13 @@
           <a id="dlBtn" class="btn" href="#" aria-disabled="true" data-i18n="dlBtnText">Download PrintSmart Arena</a>
           <p class="note" id="dlNote" style="margin-top:12px">Installer check ho raha hai…</p>
           <p class="note" data-i18n="dlUnsignedTip" style="margin-bottom:0">App abhi code-signed nahi hai → Windows SmartScreen warning aa sakti hai. Neeche 4-step visual guide dekho.</p>
+          <div class="ss-strip" role="note" aria-label="SmartScreen steps">
+            <b data-i18n="ssStripTitle">Blue screen aaye to ghabrayein nahi — sirf 2 click:</b>
+            <span class="ss-step"><span class="ss-num">1</span><span data-i18n="ssStep1">Pehle chhote “More info” link par click karein</span></span>
+            <span class="ss-arrow" aria-hidden="true">→</span>
+            <span class="ss-step"><span class="ss-num">2</span><span data-i18n="ssStep2">Phir “Run anyway” button dabayein — installer start ho jayega</span></span>
+            <a class="ss-more" href="#smartscreen" data-i18n="ssStripMore">Photo guide dekhein ↓</a>
+          </div>
         </div>
       </div>
     </section>
@@ -77,7 +85,30 @@
       <div class="wrap">
         <div class="section-head">
           <span class="eyebrow" data-i18n="setupEyebrow">Setup Guide</span>
-          <h2 data-i18n="setupTitle">2 minute mein install kaise karein</h2>
+          <h2 data-i18n="setupTitle">Apne counter par PrintSmart setup karein</h2>
+        </div>
+        <div class="video-card guide-film-card" id="setupGuideFilm" style="margin-bottom:22px">
+          <div class="guide-layout">
+            <div class="video-stage guide-stage">
+              <video id="setupGuideVideo" class="setup-guide-video" controls playsinline preload="none"
+                poster="assets/printsmart-setup-guide-poster-hi.jpg" width="1280" height="720"
+                aria-label="PrintSmart setup guide film">
+                <source src="assets/printsmart-setup-guide-hi.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="video-side">
+              <span class="video-duration" id="guideFilmDuration">1:23 · Hindi guide film</span>
+              <h3 data-i18n="guideFilmTitle">Setup guide film — 2 minute mein counter ready</h3>
+              <p data-i18n="guideFilmSub">Download, wizard, QR poster — phir customer scan, ek bada Approve, print bahar. Step by step, bilkul aise hi hoga.</p>
+              <button type="button" id="guideFilmPlayBtn" class="video-play-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <span data-i18n="guideFilmPlay">Guide film dekho</span>
+              </button>
+              <div class="video-chapters" id="guideChapters" role="group" aria-label="Setup guide chapters"></div>
+              <p id="guideChapterCaption" class="video-caption"></p>
+              <p class="note" data-i18n="guideFilmLangNote" style="margin:12px 0 0">Hindi chunne par Hindi guide film chalegi; English aur Telugu par English guide film.</p>
+            </div>
+          </div>
         </div>
         <div class="steps3">
           <div class="step">
@@ -88,7 +119,7 @@
           <div class="step">
             <div class="n">2</div>
             <h3 data-i18n="step2Title">2-Minute Wizard</h3>
-            <p data-i18n="step2Desc">Shop name, B/W-Colour rate, B/W + Colour printers chuno, Test Print dabao. Gen-Z QR poster print karo.</p>
+            <p data-i18n="step2Desc">Shop name, B/W-Colour rate, B/W + Colour printers chuno, Test Print dabao. QR poster print karo.</p>
           </div>
           <div class="step">
             <div class="n">3</div>
@@ -111,18 +142,18 @@
           <article class="sec-card">
             <div class="svg-frame" aria-hidden="true">
               <svg viewBox="0 0 320 185" xmlns="http://www.w3.org/2000/svg">
-                <rect width="320" height="185" fill="#005A9E"/>
-                <rect x="0" y="0" width="320" height="28" fill="#004578"/>
-                <text x="16" y="18" fill="#E6F2FA" font-size="11" font-weight="700" font-family="Segoe UI, sans-serif">Windows Defender SmartScreen</text>
+                <rect width="320" height="185" fill="#171126"/>
+                <rect x="0" y="0" width="320" height="28" fill="#0D0A17"/>
+                <text x="16" y="18" fill="#F3EFFF" font-size="11" font-weight="700" font-family="Segoe UI, sans-serif">Windows Defender SmartScreen</text>
                 <text x="20" y="54" fill="#FFFFFF" font-size="16" font-weight="700" font-family="Segoe UI, sans-serif">Windows protected your PC</text>
-                <text x="20" y="75" fill="#CDE6F7" font-size="10.5" font-family="Segoe UI, sans-serif">Microsoft Defender SmartScreen prevented an</text>
-                <text x="20" y="90" fill="#CDE6F7" font-size="10.5" font-family="Segoe UI, sans-serif">unrecognized app from starting.</text>
-                <rect x="15" y="101" width="76" height="24" rx="6" fill="#F59E0B" fill-opacity="0.22" stroke="#FBBF24" stroke-width="2"/>
-                <text x="24" y="117" fill="#FEF3C7" font-size="11.5" font-weight="700" text-decoration="underline" font-family="Segoe UI, sans-serif">More info</text>
-                <circle cx="96" cy="113" r="9" fill="#F59E0B"/>
-                <text x="93" y="117" fill="#0B0D11" font-size="11" font-weight="800" font-family="Segoe UI, sans-serif">1</text>
-                <rect x="204" y="140" width="96" height="28" rx="4" fill="#D1D5DB" fill-opacity="0.25" stroke="#93C5FD" stroke-width="1"/>
-                <text x="228" y="158" fill="#E5E7EB" font-size="11.5" font-weight="600" font-family="Segoe UI, sans-serif">Don't run</text>
+                <text x="20" y="75" fill="#D9C8F5" font-size="10.5" font-family="Segoe UI, sans-serif">Microsoft Defender SmartScreen prevented an</text>
+                <text x="20" y="90" fill="#D9C8F5" font-size="10.5" font-family="Segoe UI, sans-serif">unrecognized app from starting.</text>
+                <rect x="15" y="101" width="76" height="24" rx="6" fill="#7E03FC" fill-opacity="0.22" stroke="#BD62FD" stroke-width="2"/>
+                <text x="24" y="117" fill="#F3EFFF" font-size="11.5" font-weight="700" text-decoration="underline" font-family="Segoe UI, sans-serif">More info</text>
+                <circle cx="96" cy="113" r="9" fill="#7E03FC"/>
+                <text x="93" y="117" fill="#07060C" font-size="11" font-weight="800" font-family="Segoe UI, sans-serif">1</text>
+                <rect x="204" y="140" width="96" height="28" rx="4" fill="#D4D4D4" fill-opacity="0.25" stroke="#BD62FD" stroke-width="1"/>
+                <text x="228" y="158" fill="#E5E5E5" font-size="11.5" font-weight="600" font-family="Segoe UI, sans-serif">Don't run</text>
               </svg>
             </div>
             <h3 data-i18n="vg1Title">1. SmartScreen: "More info" dabao</h3>
@@ -132,18 +163,18 @@
           <article class="sec-card">
             <div class="svg-frame" aria-hidden="true">
               <svg viewBox="0 0 320 185" xmlns="http://www.w3.org/2000/svg">
-                <rect width="320" height="185" fill="#005A9E"/>
-                <rect x="0" y="0" width="320" height="28" fill="#004578"/>
-                <text x="16" y="18" fill="#E6F2FA" font-size="11" font-weight="700" font-family="Segoe UI, sans-serif">Windows Defender SmartScreen</text>
+                <rect width="320" height="185" fill="#171126"/>
+                <rect x="0" y="0" width="320" height="28" fill="#0D0A17"/>
+                <text x="16" y="18" fill="#F3EFFF" font-size="11" font-weight="700" font-family="Segoe UI, sans-serif">Windows Defender SmartScreen</text>
                 <text x="20" y="54" fill="#FFFFFF" font-size="15.5" font-weight="700" font-family="Segoe UI, sans-serif">Windows protected your PC</text>
-                <text x="20" y="78" fill="#E6F2FA" font-size="10.5" font-weight="700" font-family="Segoe UI, sans-serif">App: PrintSmart-Arena-Setup.exe</text>
-                <text x="20" y="95" fill="#CDE6F7" font-size="10.5" font-family="Segoe UI, sans-serif">Publisher: Unknown publisher</text>
+                <text x="20" y="78" fill="#F3EFFF" font-size="10.5" font-weight="700" font-family="Segoe UI, sans-serif">App: PrintSmart-Arena-Setup.exe</text>
+                <text x="20" y="95" fill="#D9C8F5" font-size="10.5" font-family="Segoe UI, sans-serif">Publisher: Unknown publisher</text>
                 <rect x="92" y="136" width="102" height="32" rx="6" fill="#16A34A" stroke="#86EFAC" stroke-width="2"/>
                 <text x="110" y="156" fill="#FFFFFF" font-size="12" font-weight="800" font-family="Segoe UI, sans-serif">Run anyway</text>
                 <circle cx="94" cy="136" r="9" fill="#22C55E"/>
-                <text x="91" y="140" fill="#0B0D11" font-size="11" font-weight="800" font-family="Segoe UI, sans-serif">2</text>
-                <rect x="204" y="136" width="96" height="32" rx="4" fill="#D1D5DB" fill-opacity="0.2" stroke="#93C5FD" stroke-width="1"/>
-                <text x="228" y="156" fill="#D1D5DB" font-size="11.5" font-weight="600" font-family="Segoe UI, sans-serif">Don't run</text>
+                <text x="91" y="140" fill="#07060C" font-size="11" font-weight="800" font-family="Segoe UI, sans-serif">2</text>
+                <rect x="204" y="136" width="96" height="32" rx="4" fill="#D4D4D4" fill-opacity="0.2" stroke="#BD62FD" stroke-width="1"/>
+                <text x="228" y="156" fill="#D4D4D4" font-size="11.5" font-weight="600" font-family="Segoe UI, sans-serif">Don't run</text>
               </svg>
             </div>
             <h3 data-i18n="vg2Title">2. SmartScreen: "Run anyway" dabao</h3>
@@ -153,19 +184,19 @@
           <article class="sec-card">
             <div class="svg-frame" aria-hidden="true">
               <svg viewBox="0 0 320 185" xmlns="http://www.w3.org/2000/svg">
-                <rect width="320" height="185" fill="#12151C"/>
-                <rect x="0" y="0" width="320" height="30" fill="#181C25"/>
-                <text x="16" y="19" fill="#F1F3F7" font-size="11" font-weight="700" font-family="Segoe UI, sans-serif">Windows Security · Protection history</text>
-                <rect x="16" y="44" width="288" height="46" rx="8" fill="#1E2430" stroke="#F59E0B" stroke-width="1.2"/>
-                <circle cx="36" cy="67" r="10" fill="#F59E0B" fill-opacity="0.2"/>
-                <text x="33" y="71" fill="#FBBF24" font-size="12" font-weight="800" font-family="Segoe UI, sans-serif">!</text>
-                <text x="54" y="63" fill="#F1F3F7" font-size="11.5" font-weight="700" font-family="Segoe UI, sans-serif">App blocked · PrintSmart-Arena-Setup.exe</text>
-                <text x="54" y="79" fill="#949BA8" font-size="10" font-family="Segoe UI, sans-serif">Actions → Allow on device / Restore</text>
+                <rect width="320" height="185" fill="#101010"/>
+                <rect x="0" y="0" width="320" height="30" fill="#171717"/>
+                <text x="16" y="19" fill="#FAFAFA" font-size="11" font-weight="700" font-family="Segoe UI, sans-serif">Windows Security · Protection history</text>
+                <rect x="16" y="44" width="288" height="46" rx="8" fill="#171717" stroke="#7E03FC" stroke-width="1.2"/>
+                <circle cx="36" cy="67" r="10" fill="#7E03FC" fill-opacity="0.2"/>
+                <text x="33" y="71" fill="#BD62FD" font-size="12" font-weight="800" font-family="Segoe UI, sans-serif">!</text>
+                <text x="54" y="63" fill="#FAFAFA" font-size="11.5" font-weight="700" font-family="Segoe UI, sans-serif">App blocked · PrintSmart-Arena-Setup.exe</text>
+                <text x="54" y="79" fill="#A3A3A3" font-size="10" font-family="Segoe UI, sans-serif">Actions → Allow on device / Restore</text>
                 <rect x="16" y="110" width="144" height="34" rx="7" fill="#16A34A" stroke="#86EFAC" stroke-width="2"/>
                 <text x="30" y="131" fill="#FFFFFF" font-size="11.5" font-weight="800" font-family="Segoe UI, sans-serif">Allow / Restore</text>
-                <rect x="172" y="110" width="132" height="34" rx="7" fill="#181C25" stroke="#252A36" stroke-width="1"/>
-                <text x="206" y="131" fill="#949BA8" font-size="11.5" font-weight="600" font-family="Segoe UI, sans-serif">Remove</text>
-                <text x="16" y="166" fill="#949BA8" font-size="10" font-family="Segoe UI, sans-serif">Defender → Virus &amp; threat protection → Protection history</text>
+                <rect x="172" y="110" width="132" height="34" rx="7" fill="#171717" stroke="#262626" stroke-width="1"/>
+                <text x="206" y="131" fill="#A3A3A3" font-size="11.5" font-weight="600" font-family="Segoe UI, sans-serif">Remove</text>
+                <text x="16" y="166" fill="#A3A3A3" font-size="10" font-family="Segoe UI, sans-serif">Defender → Virus &amp; threat protection → Protection history</text>
               </svg>
             </div>
             <h3 data-i18n="vg3Title">3. Windows Defender / Antivirus</h3>
@@ -175,19 +206,19 @@
           <article class="sec-card">
             <div class="svg-frame" aria-hidden="true">
               <svg viewBox="0 0 320 185" xmlns="http://www.w3.org/2000/svg">
-                <rect width="320" height="185" fill="#141821"/>
-                <rect x="0" y="0" width="320" height="30" fill="#1C2230"/>
-                <text x="16" y="19" fill="#F1F3F7" font-size="11" font-weight="700" font-family="Segoe UI, sans-serif">Windows Defender Firewall</text>
-                <text x="18" y="50" fill="#F1F3F7" font-size="12" font-weight="700" font-family="Segoe UI, sans-serif">Allow PrintSmart Arena on local Wi-Fi</text>
+                <rect width="320" height="185" fill="#101010"/>
+                <rect x="0" y="0" width="320" height="30" fill="#171717"/>
+                <text x="16" y="19" fill="#FAFAFA" font-size="11" font-weight="700" font-family="Segoe UI, sans-serif">Windows Defender Firewall</text>
+                <text x="18" y="50" fill="#FAFAFA" font-size="12" font-weight="700" font-family="Segoe UI, sans-serif">Allow PrintSmart Arena on local Wi-Fi</text>
                 <rect x="18" y="66" width="18" height="18" rx="4" fill="#16A34A"/>
                 <path d="M22 75 L26 79 L32 71" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                <text x="44" y="79" fill="#F1F3F7" font-size="11.5" font-weight="700" font-family="Segoe UI, sans-serif">Private networks (Shop Wi-Fi / LAN)</text>
-                <rect x="18" y="94" width="18" height="18" rx="4" fill="#0E1117" stroke="#374151" stroke-width="1.5"/>
-                <text x="44" y="107" fill="#949BA8" font-size="11" font-family="Segoe UI, sans-serif">Public networks (optional)</text>
-                <rect x="164" y="132" width="136" height="34" rx="7" fill="#4F46E5" stroke="#818CF8" stroke-width="2"/>
+                <text x="44" y="79" fill="#FAFAFA" font-size="11.5" font-weight="700" font-family="Segoe UI, sans-serif">Private networks (Shop Wi-Fi / LAN)</text>
+                <rect x="18" y="94" width="18" height="18" rx="4" fill="#0A0A0A" stroke="#404040" stroke-width="1.5"/>
+                <text x="44" y="107" fill="#A3A3A3" font-size="11" font-family="Segoe UI, sans-serif">Public networks (optional)</text>
+                <rect x="164" y="132" width="136" height="34" rx="7" fill="#7E03FC" stroke="#BD62FD" stroke-width="2"/>
                 <text x="192" y="153" fill="#FFFFFF" font-size="12" font-weight="800" font-family="Segoe UI, sans-serif">Allow access</text>
-                <rect x="18" y="132" width="132" height="34" rx="7" fill="#181C25" stroke="#252A36" stroke-width="1"/>
-                <text x="58" y="153" fill="#949BA8" font-size="11.5" font-weight="600" font-family="Segoe UI, sans-serif">Cancel</text>
+                <rect x="18" y="132" width="132" height="34" rx="7" fill="#171717" stroke="#262626" stroke-width="1"/>
+                <text x="58" y="153" fill="#A3A3A3" font-size="11.5" font-weight="600" font-family="Segoe UI, sans-serif">Cancel</text>
               </svg>
             </div>
             <h3 data-i18n="vg4Title">4. Windows Firewall (QR Upload)</h3>
@@ -197,39 +228,6 @@
       </div>
     </section>
 
-    <section class="block" id="video">
-      <div class="wrap">
-        <div class="section-head">
-          <span class="eyebrow" data-i18n="videoEyebrow">Video Walkthrough</span>
-          <h2 data-i18n="videoTitle">2-Minute Setup Demo</h2>
-          <p data-i18n="videoDesc">Download se lekar pehle QR print tak ka poora flow ek chhote video mein.</p>
-        </div>
-
-        <div class="video-card" id="setupVideo">
-          <!-- DROP-IN VIDEO: Paste an MP4 URL or YouTube embed URL (e.g. https://www.youtube.com/embed/VIDEO_ID) into data-video-url="" below -->
-          <div class="video-stage" data-video-url="">
-            <div class="video-poster">
-              <span class="video-duration">2:10 walkthrough</span>
-              <h3 data-i18n="videoPosterTitle">2-Minute Shop Setup Walkthrough</h3>
-              <p data-i18n="videoPosterSub">SmartScreen · Setup Wizard · Gen-Z QR Studio · Rush Mode &amp; Khata</p>
-              <button type="button" id="videoPlayBtn" class="video-play-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                <span data-i18n="videoPlayText">Demo dekho (2:10)</span>
-              </button>
-              <p id="videoStatusMsg" class="note hidden" style="margin:12px 0 0;color:#FBBF24"></p>
-            </div>
-          </div>
-
-          <div class="video-chapters" role="group" aria-label="Video chapters">
-            <button type="button" class="chapter-pill on" data-chapter="0:00">0:00 Download &amp; SmartScreen</button>
-            <button type="button" class="chapter-pill" data-chapter="0:40">0:40 2-Min Wizard</button>
-            <button type="button" class="chapter-pill" data-chapter="1:20">1:20 Gen-Z QR Poster</button>
-            <button type="button" class="chapter-pill" data-chapter="1:50">1:50 Rush Mode &amp; Khata</button>
-          </div>
-          <p id="videoChapterCaption" class="video-caption">0:00 — Installer download karo aur SmartScreen par More info → Run anyway dabao.</p>
-        </div>
-      </div>
-    </section>
 
     <section class="block" id="checklist">
       <div class="wrap">
@@ -270,18 +268,59 @@
       </div>
     </section>
 
+    <section class="block" id="video">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="videoEyebrow">Film dekho</span>
+          <h2 data-i18n="videoTitle">PrintSmart in 59 Seconds</h2>
+          <p data-i18n="videoDesc">QR scan se lekar Approve, UPI aur Khata tak — poora counter flow ek chhote film mein.</p>
+        </div>
+
+        <div class="video-card" id="setupVideo">
+          <div class="video-layout">
+            <div class="video-stage">
+              <video id="guideVideo" class="guide-video" controls playsinline preload="none"
+                poster="assets/printsmart-film-poster.jpg" width="720" height="1280"
+                aria-label="PrintSmart Arena film, 59 seconds">
+                <source src="assets/printsmart-film-hi.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="video-side">
+              <span class="video-duration" data-i18n="videoDuration">0:59 · English + Hindi</span>
+              <h3 data-i18n="videoPosterTitle">PrintSmart film</h3>
+              <p data-i18n="videoPosterSub">WhatsApp file-hunting band · QR upload · Ek bada Approve · 0% UPI cost · Khata ready</p>
+              <button type="button" id="videoPlayBtn" class="video-play-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <span data-i18n="videoPlayText">Film dekho (0:59)</span>
+              </button>
+              <div class="video-chapters" role="group" aria-label="Video chapters">
+                <button type="button" class="chapter-pill on" data-chapter="0:00" data-seek="0">0:00 Problem</button>
+                <button type="button" class="chapter-pill" data-chapter="0:10" data-seek="10">0:10 QR Upload</button>
+                <button type="button" class="chapter-pill" data-chapter="0:20" data-seek="20">0:20 Approve = Print</button>
+                <button type="button" class="chapter-pill" data-chapter="0:29" data-seek="29">0:29 UPI + Khata</button>
+                <button type="button" class="chapter-pill" data-chapter="0:39" data-seek="39">0:39 More Features</button>
+                <button type="button" class="chapter-pill" data-chapter="0:49" data-seek="49">0:49 Free Trial</button>
+              </div>
+              <p id="videoChapterCaption" class="video-caption">0:00 — WhatsApp par file dhundhna band karo: bheed, pen drive, galat file.</p>
+              <p class="note" data-i18n="videoLangNote" style="margin:12px 0 0">Hindi chunne par Hindi film chalegi; English aur Telugu par English film.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="block" id="releases">
       <div class="wrap">
         <div class="section-head">
           <span class="eyebrow" data-i18n="relEyebrow">Releases</span>
-          <h2 data-i18n="relTitle">Version history (P0–P4)</h2>
+          <h2 data-i18n="relTitle">Version history</h2>
           <p data-i18n="relDesc">Latest build isi page par. Installed app mein auto-update apne aap hota hai.</p>
         </div>
 
         <div class="rel-timeline">
           <div class="rel-item">
             <div class="rel-head">
-              <div><b id="relVersion">v1.4.0</b> <span class="note">· P4 Packaging, Auto-Update &amp; Portal</span></div>
+              <div><b id="relVersion">v1.4.0</b> <span class="note">· Packaging, auto-update &amp; portal</span></div>
               <span class="rel-badge live">latest</span>
             </div>
             <p class="note" style="margin:0">NSIS installer with <span class="mono">deleteAppDataOnUninstall: false</span> (data safe), stable/beta auto-update channels, atomic release staging, trilingual download portal, SmartScreen visual guide &amp; install checklist.</p>
@@ -289,32 +328,32 @@
 
           <div class="rel-item">
             <div class="rel-head">
-              <div><b>v1.3.0</b> <span class="note">· P3 Desktop Pro &amp; Gen-Z QR Studio</span></div>
-              <span class="rel-badge">P3</span>
+              <div><b>v1.3.0</b> <span class="note">· Desktop Pro &amp; QR Poster Studio</span></div>
+              <span class="rel-badge">Release</span>
             </div>
             <p class="note" style="margin:0">9 QR poster templates (Neon, Brutal, Campus, Hologram + more), custom QR eyes &amp; center badge, Exam Rush Mode, Khata credit ledger, B/W + Colour printer routing, live <span class="mono">/display</span> token board, EN/हिंदी/తెలుగు + voice announcer.</p>
           </div>
 
           <div class="rel-item">
             <div class="rel-head">
-              <div><b>v1.2.0</b> <span class="note">· P2 Upload Pro &amp; Pricing Engine</span></div>
-              <span class="rel-badge">P2</span>
+              <div><b>v1.2.0</b> <span class="note">· Upload Pro &amp; pricing engine</span></div>
+              <span class="rel-badge">Release</span>
             </div>
             <p class="note" style="margin:0">Client-side PDF.js page auto-count, multi-file cart, page range, N-up 2-on-1/4-on-1, double-sided &amp; copy controls, Office/ID-photo presets, real-time customer status tracker.</p>
           </div>
 
           <div class="rel-item">
             <div class="rel-head">
-              <div><b>v1.1.0</b> <span class="note">· P1 Cloud Relay &amp; Shop Auth</span></div>
-              <span class="rel-badge">P1</span>
+              <div><b>v1.1.0</b> <span class="note">· Cloud relay &amp; shop sign-in</span></div>
+              <span class="rel-badge">Release</span>
             </div>
             <p class="note" style="margin:0">Cloud branch QR (<span class="mono">/s/:slug</span>) over Supabase/HTTPS, shop login &amp; trial gating, automatic LAN-to-Cloud sync when shop Wi-Fi is busy or separate.</p>
           </div>
 
           <div class="rel-item">
             <div class="rel-head">
-              <div><b>v1.0.0</b> <span class="note">· P0 Local Counter Foundation</span></div>
-              <span class="rel-badge">P0</span>
+              <div><b>v1.0.0</b> <span class="note">· Local counter foundation</span></div>
+              <span class="rel-badge">Release</span>
             </div>
             <p class="note" style="margin:0">Offline LAN Express server, QR upload, shop rates, daily token queue, hardened print pipeline, system tray, and 2-minute setup wizard.</p>
           </div>
@@ -342,7 +381,7 @@
         </div>
 
         <div class="dl-card" style="margin-top:16px">
-          <p class="note" style="margin-top:0" data-i18n="supportNote">Support number app ke andar "Call support" button par milega. Pilot shops ke liye counter par hi setup demo milta hai.</p>
+          <p class="note" style="margin-top:0" data-i18n="supportNote">Support number app ke andar "Call support" button par milega. Setup help WhatsApp par milti hai.</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
             <a class="btn green" href="https://wa.me/917842076378?text=Hi%20PrintSmart%20Arena%2C%20I%20need%20help%20with%20setup%20%2F%20activation." target="_blank" rel="noopener">WhatsApp Support: +91 7842076378</a>
             <a class="btn ghost" href="index.html" data-i18n="backHome">← Home par wapas</a>
@@ -353,18 +392,11 @@
   </main>
 
   <footer class="site">
-    <div class="wrap">
-      <div class="footer-brand">
-        <a class="arena-badge-link" href="https://arenaai.in" target="_blank" rel="noopener">
-          <img src="assets/logo.png" alt="Arena">
-          <span>by Arena (arenaai.in)</span>
-        </a>
-        <span>© 2026 Arena · PrintSmart Arena</span>
-      </div>
-      <span>print.arenaai.in</span>
-    </div>
+    <div class="wrap"><span>© 2026 Arena · PrintSmart Arena</span><span>print.arenaai.in</span></div>
   </footer>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=ia6"></script>
+<nav class="sticky-cta" aria-label="Quick actions"><a class="btn" href="#download">Download karo</a><a class="btn ghost" href="#setup">Setup guide</a></nav>
+<script defer src="core.js?v=ia4"></script>
 </body>
 </html>

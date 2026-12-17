@@ -59,7 +59,7 @@
 - PC restart mid-queue (real hardware validation of startup `Approved` → `PrintFailed` recovery).
 - Internet off + upload via LAN (real Wi-Fi toggle).
 - Installer on a fresh shop PC (SmartScreen `More info -> Run anyway`, Defender `Allow/Restore`, Firewall `Allow access`), `deleteAppDataOnUninstall: false` uninstall/reinstall data survival, Windows `setLoginItemSettings` auto-start after reboot, and live auto-update from `print.arenaai.in`.
-- Supabase migrations `001`–`003` are live (owner-confirmed 2026-12-16); `004_p7_large_files.sql`, `lease`/`ping`/`create-order` Edge Function deploys, and Cloudflare `site/s/*` redeploy still pending (owner confirmation required).
+- Supabase migrations `001`–`003` are live (owner-confirmed 2026-12-16); `lease`/`ping`/`create-order` Edge Functions deployed to production 2026-12-17 (ping verified live). `004_p7_large_files.sql` still pending (needs the DB password or the SQL editor).
 - Honest Cloud storage platform note: Supabase Free plan enforces a 50 MB single-object platform cap and 5 GB/month egress; the app/Edge limit is raised to 100 MB (`004_p7_large_files.sql` + `create-order`) and `site/s/app.js` converts any upstream `413` into the EN/HI/TE Shop Wi-Fi prompt (up to 1 GB local LAN). For >50 MB up to 100 MB over 4G in production, upgrade to Supabase Pro or swap signed upload URLs to Cloudflare R2.
 - Google OAuth real browser login end-to-end on a shop PC (OAuth is already enabled and published in Supabase under arenaai.inofficial@gmail.com as of 2026-12-16; desktop PKCE loopback code is ready).
 - Recorded 2-minute walkthrough video (portal `#setupVideo` slot is ready for drop-in MP4/YouTube URL).
