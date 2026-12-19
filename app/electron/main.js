@@ -14,6 +14,7 @@ const crypto = require('crypto');
 const { PrintServer } = require('../server/index.js');
 const { isValidUpiId } = require('../server/security.js');
 const { LIMITS, PLAN_CATALOG } = require('../shared/constants.js');
+const { RECON_COLUMNS, reconValues } = require('../shared/report-csv.js');
 const { createLicenseManager } = require('./license.js');
 const { printOrderFile, printHtmlToWindow, captureHtmlPage, captureHtmlPdf, createPrintQueue, openFileForManualPrint, sweepPrintQueue, pickPrinterForOrder, classifyPrinterStatus } = require('./print.js');
 const { buildPosterHtml, buildDualQrSheetHtml, posterDimensionsPx } = require('./poster.js');
@@ -150,12 +151,18 @@ function seedSelftestOrders() {
     { customer: 'Sneha Rao', phone: '9700112233', file: 'id-card.png', status: 'PrintFailed', copies: 3, pages: 1, colour: 'Colour', rate: 10, price: 30, ageMin: 9 },
     { customer: 'Walk-in', phone: '', file: 'form.pdf', status: 'Done', copies: 1, pages: 2, colour: 'B/W', rate: 2, price: 4, ageMin: 20 },
   ];
+  // A real 8x8 PNG so the image preview/edit IPC can be exercised by --selftest.
+  const demoPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAklEQVR4AewaftIAAAFrSURBVMXBgQraQBQAwd2Q///lrQ88OERTK4XM2AM3OrjZyZPKNypUlgqVUTFUvlFxsqn4ROWTiqFSsVR8ojIObnbyhsquYlexqFxR2VXsTn6gUrFU/OrgBxU7FZVfHNzs5I2Kv1EZFSpDpWJXceVko/INlYqhUjFUdip/c3Czk6eKX1So7Cq+dfKkUjFURsVQ2VVcURkVi0qFylJxslEZFSoqo+KVyjsqVyp2Bzc72VR8orJULBUqo+KKSsVQqTh5qlAZFaNiqFTsKj5R+URlVIyDm9kDDyrfqlBZKoZKxaJSsagsFcMe+EcqFYvKqBgqo2JRqVBZKk6eVL5RMVReqVRUDJWKKwc3O9lUfKLyTsUVlVGhUrE7eUNlV7GrUBkqFUPlSsWiUnFws5MfqCwVKqNiqLxS2VWMk/+gYqhU7CquHLxRUVFR8apiUVkqVCoqXqm8OrjZyUblGypLxScVKqOiQmVUDHvgRn8AiGcSPZDgFZ8AAAAASUVORK5CYII=',
+    'base64'
+  );
   for (const s of samples) {
     const id = crypto.randomBytes(8).toString('hex');
     const ext = path.extname(s.file);
     const saved = id + ext;
+    const bytes = /\.(png|jpe?g|webp|bmp|gif)$/i.test(s.file) ? demoPng : Buffer.from('%PDF-1.4 demo');
     try {
-      fs.writeFileSync(path.join(server.store.uploadsDir, saved), Buffer.from('%PDF-1.4 demo'));
+      fs.writeFileSync(path.join(server.store.uploadsDir, saved), bytes);
     } catch {}
     server.store.addOrder({
       id,
@@ -166,8 +173,8 @@ function seedSelftestOrders() {
       phone: s.phone,
       file: s.file,
       saved,
-      mime: 'pdf',
-      size: 13,
+      mime: /\.(png|jpe?g|webp|bmp|gif)$/i.test(s.file) ? (/\.png$/i.test(s.file) ? 'png' : 'jpg') : 'pdf',
+      size: /\.(png|jpe?g|webp|bmp|gif)$/i.test(s.file) ? demoPng.length : 13,
       copies: s.copies,
       pages: s.pages,
       colour: s.colour,
@@ -658,6 +665,48 @@ async function apiFetch(p, options = {}) {
   return body;
 }
 
+// ---------------- order image preview / edit (owner counter) ----------------
+const ORDER_IMAGE_KINDS = Object.freeze({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', bmp: 'image/bmp', gif: 'image/gif' });
+const ORDER_PREVIEW_MAX_BYTES = 20 * 1024 * 1024;
+const ORDER_EDIT_MAX_BYTES = 50 * 1024 * 1024;
+
+function orderImageMime(order, item) {
+  const raw = String((item && item.mime) || (order && order.mime) || '').toLowerCase();
+  if (raw.startsWith('image/')) return raw === 'image/jpg' ? 'image/jpeg' : raw;
+  return ORDER_IMAGE_KINDS[raw] || '';
+}
+
+function sniffImageMime(buf) {
+  if (!buf || buf.length < 12) return '';
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
+  if (buf[0] === 0x42 && buf[1] === 0x4d) return 'image/bmp';
+  if (buf.subarray(0, 6).toString('latin1') === 'GIF87a' || buf.subarray(0, 6).toString('latin1') === 'GIF89a') return 'image/gif';
+  return '';
+}
+
+function imageDimensions(buf, mime) {
+  try {
+    const size = nativeImage.createFromBuffer(buf).getSize();
+    if (size && size.width > 0 && size.height > 0) return size;
+  } catch {
+    /* fall through to a manual header read */
+  }
+  if (mime === 'image/gif' && buf.length >= 10) return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+  if (mime === 'image/bmp' && buf.length >= 26) {
+    return { width: Math.abs(buf.readInt32LE(18)), height: Math.abs(buf.readInt32LE(22)) };
+  }
+  return { width: 0, height: 0 };
+}
+
+function orderItemForImage(order, itemIndex) {
+  const idx = Math.max(0, parseInt(itemIndex, 10) || 0);
+  const item = Array.isArray(order.items) && order.items[idx] ? order.items[idx] : order;
+  const saved = (item && item.saved) || order.saved;
+  return { idx, item, saved };
+}
+
 function registerIpc() {
   ipcMain.handle('settings:get', () => settingsPayload());
 
@@ -903,6 +952,143 @@ function registerIpc() {
     if (!file || !fs.existsSync(file)) return { ok: false, reason: 'File server par nahi mili.' };
     const opened = await openFileForManualPrint(file);
     return opened ? { ok: true } : { ok: false, reason: 'File open nahi ho payi.' };
+  });
+
+  ipcMain.handle('orders:preview-image', (_e, id, itemIndex = 0) => {
+    if (!server) return { ok: false, reason: 'Server band hai.' };
+    const orderId = String(id || '');
+    if (!/^[a-f0-9]{16}$/.test(orderId)) return { ok: false, reason: 'Bad request' };
+    const order = server.store.getOrder(orderId);
+    if (!order || order.fileDeleted) return { ok: false, reason: 'File expire ya delete ho chuki hai.' };
+    const { item, saved } = orderItemForImage(order, itemIndex);
+    const declared = orderImageMime(order, item);
+    const file = server.store.filePath(saved);
+    if (!file || !fs.existsSync(file)) return { ok: false, reason: 'File server par nahi mili.' };
+    try {
+      const stat = fs.statSync(file);
+      if (stat.size > ORDER_PREVIEW_MAX_BYTES) return { ok: false, reason: 'File 20 MB se badi hai.' };
+      const buf = fs.readFileSync(file);
+      const mime = sniffImageMime(buf) || declared;
+      if (!mime || !mime.startsWith('image/')) return { ok: false, reason: 'Yeh file image nahi hai.' };
+      const dim = imageDimensions(buf, mime);
+      return { ok: true, dataUrl: `data:${mime};base64,${buf.toString('base64')}`, mime, width: dim.width, height: dim.height };
+    } catch (err) {
+      log('[orders:preview-image]', err);
+      return { ok: false, reason: 'Preview nahi ban paya.' };
+    }
+  });
+
+  ipcMain.handle('orders:save-edited-image', (_e, id, itemIndex, dataUrl) => {
+    if (!server) return { ok: false, reason: 'Server band hai.' };
+    const orderId = String(id || '');
+    if (!/^[a-f0-9]{16}$/.test(orderId)) return { ok: false, reason: 'Bad request' };
+    const order = server.store.getOrder(orderId);
+    if (!order || order.fileDeleted) return { ok: false, reason: 'File expire ya delete ho chuki hai.' };
+    // Safety: never touch a file once the owner has approved (printing) or printed it.
+    if (order.status !== 'Pending' || printingOrders.has(orderId)) {
+      return { ok: false, reason: 'Is order ki image ab edit nahi ho sakti.' };
+    }
+    const match = /^data:image\/png;base64,([A-Za-z0-9+/=\s]+)$/.exec(String(dataUrl || ''));
+    if (!match) return { ok: false, reason: 'Sirf PNG image accepted hai.' };
+    const png = Buffer.from(match[1].replace(/\s+/g, ''), 'base64');
+    if (png.length < 8 || png[0] !== 0x89 || png[1] !== 0x50 || png[2] !== 0x4e || png[3] !== 0x47) {
+      return { ok: false, reason: 'PNG image galat hai.' };
+    }
+    if (png.length > ORDER_EDIT_MAX_BYTES) return { ok: false, reason: 'Edited image bahut badi hai.' };
+    const { item, saved } = orderItemForImage(order, itemIndex);
+    if (!saved) return { ok: false, reason: 'File server par nahi mili.' };
+    const file = server.store.filePath(saved);
+    if (!file || !fs.existsSync(file)) return { ok: false, reason: 'File server par nahi mili.' };
+    const declared = orderImageMime(order, item);
+    let fileIsImage = false;
+    try {
+      const head = Buffer.alloc(16);
+      const fd = fs.openSync(file, 'r');
+      try {
+        fs.readSync(fd, head, 0, 16, 0);
+      } finally {
+        fs.closeSync(fd);
+      }
+      fileIsImage = !!(sniffImageMime(head) || (declared && declared.startsWith('image/')));
+    } catch {
+      fileIsImage = false;
+    }
+    if (!fileIsImage) return { ok: false, reason: 'Sirf image file edit ho sakti hai.' };
+
+    // The print pipeline checks the extension against the real bytes, so keep
+    // the edited file valid for its name: PNG stays PNG, JPEG is re-encoded,
+    // anything else is stored under a .png name.
+    const ext = path.extname(saved).toLowerCase();
+    let outSaved = saved;
+    let outBuf = png;
+    if (ext === '.jpg' || ext === '.jpeg') {
+      try {
+        const img = nativeImage.createFromBuffer(png);
+        if (!img.isEmpty()) {
+          const jpeg = img.toJPEG(92);
+          if (jpeg && jpeg.length) outBuf = jpeg;
+        }
+      } catch {
+        /* keep PNG bytes and rename below */
+      }
+      if (outBuf === png) {
+        outSaved = `${path.basename(saved, ext)}.png`;
+      }
+    } else if (ext !== '.png') {
+      outSaved = `${path.basename(saved, ext)}.png`;
+    }
+    if (outSaved !== saved && fs.existsSync(server.store.filePath(outSaved) || '')) {
+      outSaved = `${path.basename(saved, ext)}-edited-${Date.now()}.png`;
+    }
+    const outPath = server.store.filePath(outSaved);
+    if (!outPath) return { ok: false, reason: 'Storage error' };
+
+    // Keep the original next to the final file; store.deleteOrderFile removes it too.
+    try {
+      fs.copyFileSync(file, outPath + '.bak');
+    } catch (err) {
+      return { ok: false, reason: 'Backup nahi ban paya: ' + err.message };
+    }
+    const tmp = `${outPath}.tmp-${process.pid}-${Date.now()}`;
+    try {
+      const fd = fs.openSync(tmp, 'w', 0o600);
+      try {
+        fs.writeFileSync(fd, outBuf);
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+      fs.renameSync(tmp, outPath);
+    } catch (err) {
+      try { fs.unlinkSync(tmp); } catch {}
+      return { ok: false, reason: 'Save nahi hua: ' + err.message };
+    }
+    if (outSaved !== saved) {
+      try { fs.unlinkSync(file); } catch {}
+    }
+
+    const nextMime = outSaved.toLowerCase().endsWith('.png') ? 'png' : 'jpg';
+    const patch = {};
+    if (Array.isArray(order.items) && order.items.length) {
+      patch.items = order.items.map((it) => {
+        if (!it || (it.saved || saved) !== saved) return it;
+        return { ...it, saved: outSaved, mime: nextMime, size: outBuf.length };
+      });
+      const bySaved = new Map();
+      for (const it of patch.items) {
+        if (it && it.saved) bySaved.set(it.saved, Number(it.size) || 0);
+      }
+      patch.size = [...bySaved.values()].reduce((a, b) => a + b, 0);
+    } else {
+      patch.size = outBuf.length;
+    }
+    if (order.saved === saved) {
+      patch.saved = outSaved;
+      patch.mime = nextMime;
+    }
+    server.store.updateOrder(orderId, patch);
+    log(`[orders:edit] ${orderId} item ${itemIndex} saved ${outSaved} (${outBuf.length} bytes)`);
+    return { ok: true, saved: outSaved, size: outBuf.length };
   });
 
   async function executePrintOrder(id, opts = {}) {
@@ -1449,8 +1635,9 @@ function registerIpc() {
         return `"${s.replace(/"/g, '""')}"`;
       };
 
+      const recon = reconValues(report);
       const lines = [
-        ['Summary', 'Range', 'Orders', 'PrintedOrders', 'Pages', 'BWPages', 'ColourPages', 'RevenueINR', 'CounterINR', 'UpiINR', 'KhataINR'].join(','),
+        ['Summary', 'Range', 'Orders', 'PrintedOrders', 'Pages', 'BWPages', 'ColourPages', 'RevenueINR', 'CounterINR', 'UpiINR', 'KhataINR', ...RECON_COLUMNS].join(','),
         [
           csvCell('TOTAL'),
           csvCell(report.range),
@@ -1463,6 +1650,7 @@ function registerIpc() {
           report.byMethod?.counter || 0,
           report.byMethod?.upi || 0,
           report.byMethod?.khata || 0,
+          ...recon,
         ].join(','),
         '',
         ['Token', 'Created', 'Customer', 'Phone', 'Status', 'Colour', 'Pages', 'Copies', 'PaymentMethod', 'PriceINR', 'File'].join(','),
@@ -1645,6 +1833,30 @@ if (!app.requestSingleInstanceLock()) {
               const poster = await window.psa.poster.preview();
               const upiOkRes = await window.psa.poster.upiQr('sharma@okaxis', 'Sharma Xerox');
               const upiBadRes = await window.psa.poster.upiQr('invalid-upi');
+              const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAklEQVR4AewaftIAAAFrSURBVMXBgQraQBQAwd2Q///lrQ88OERTK4XM2AM3OrjZyZPKNypUlgqVUTFUvlFxsqn4ROWTiqFSsVR8ojIObnbyhsquYlexqFxR2VXsTn6gUrFU/OrgBxU7FZVfHNzs5I2Kv1EZFSpDpWJXceVko/INlYqhUjFUdip/c3Czk6eKX1So7Cq+dfKkUjFURsVQ2VVcURkVi0qFylJxslEZFSoqo+KVyjsqVyp2Bzc72VR8orJULBUqo+KKSsVQqTh5qlAZFaNiqFTsKj5R+URlVIyDm9kDDyrfqlBZKoZKxaJSsagsFcMe+EcqFYvKqBgqo2JRqVBZKk6eVL5RMVReqVRUDJWKKwc3O9lUfKLyTsUVlVGhUrE7eUNlV7GrUBkqFUPlSsWiUnFws5MfqCwVKqNiqLxS2VWMk/+gYqhU7CquHLxRUVFR8apiUVkqVCoqXqm8OrjZyUblGypLxScVKqOiQmVUDHvgRn8AiGcSPZDgFZ8AAAAASUVORK5CYII=';
+              let imgEdit = { found: false };
+              let imgLockRejected = false;
+              try {
+                const orderList = await window.psa.orders.list();
+                const imgOrder = orderList.find((o) => String(o.file || '').endsWith('.jpg'));
+                imgEdit = { found: !!imgOrder };
+                if (imgOrder) {
+                  const before = await window.psa.orders.previewImage(imgOrder.id, 0);
+                  const savedEdit = await window.psa.orders.saveEditedImage(imgOrder.id, 0, tinyPng);
+                  const after = await window.psa.orders.previewImage(imgOrder.id, 0);
+                  imgEdit = {
+                    found: true,
+                    beforeOk: !!(before && before.ok && String(before.mime || '').startsWith('image/')),
+                    saveOk: !!(savedEdit && savedEdit.ok),
+                    afterOk: !!(after && after.ok && String(after.mime || '').startsWith('image/')),
+                  };
+                }
+                const lockedOrder = orderList.find((o) => o.status === 'Approved');
+                const lockedSave = lockedOrder ? await window.psa.orders.saveEditedImage(lockedOrder.id, 0, tinyPng) : null;
+                imgLockRejected = !!(lockedSave && lockedSave.ok === false);
+              } catch (err) {
+                imgEdit.error = String((err && err.message) || err);
+              }
               return {
                 roundtrip,
                 settingsVisible: !document.getElementById('view-settings').classList.contains('hidden'),
@@ -1655,6 +1867,8 @@ if (!app.requestSingleInstanceLock()) {
                 posterVectorOk: !!(poster && poster.ok && poster.html && (poster.html.includes('data:image/svg+xml;charset=utf-8,') || poster.html.includes('data:image/svg+xml;base64,')) && poster.width === 794 && poster.height === 1123 && poster.size === 'A4'),
                 upiQrOk: !!(upiOkRes && upiOkRes.ok && upiOkRes.upiId === 'sharma@okaxis' && (upiOkRes.dataUrl.startsWith('data:image/svg+xml') || upiOkRes.dataUrl.startsWith('data:image/png'))),
                 upiBadRejected: !!(upiBadRes && upiBadRes.ok === false),
+                imgEdit,
+                imgLockRejected,
                 swatches: document.querySelectorAll('#themeSwatches .swatch').length,
                 link: (document.getElementById('wLink')||{}).textContent || ''
               };
@@ -1683,6 +1897,10 @@ if (!app.requestSingleInstanceLock()) {
             if (!wiz.posterVectorOk) problems.push('poster preview vector html/dimensions missing');
             if (!wiz.upiQrOk) problems.push('poster:upi-qr valid check failed');
             if (!wiz.upiBadRejected) problems.push('poster:upi-qr invalid rejection failed');
+            if (!wiz.imgEdit.found || !wiz.imgEdit.beforeOk || !wiz.imgEdit.saveOk || !wiz.imgEdit.afterOk) {
+              problems.push('order image preview/save IPC failed: ' + JSON.stringify(wiz.imgEdit));
+            }
+            if (!wiz.imgLockRejected) problems.push('order image edit must be rejected for an Approved order');
             if (wiz.swatches !== 5) problems.push('theme swatches missing');
             if (wiz.roundtrip.after !== 'Roundtrip Shop' || wiz.roundtrip.bw !== 3) problems.push('settings IPC round-trip failed: ' + JSON.stringify(wiz.roundtrip));
             if (problems.length) {

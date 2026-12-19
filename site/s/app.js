@@ -10,7 +10,7 @@ const THEMES = ['violet', 'blue', 'green', 'orange', 'pink'];
 const ALLOWED_EXT = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'ppt', 'pptx', 'doc', 'docx'];
 const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'];
 const OFFICE_EXT = ['ppt', 'pptx', 'doc', 'docx'];
-const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_FILE_BYTES = 100 * 1024 * 1024; // Cloud/4G cap (Edge Function + storage bucket enforce the same)
 const MAX_FILES = 20;
 const MAX_ATTEMPTS = 4;
 const STALL_MS = 35000;
@@ -21,7 +21,7 @@ const T = {
     pageTitle: 'PrintSmart Arena — File bhejo, print karwao',
     loadingShop: 'Shop load ho rahi hai…', sendTitle: 'File bhejo', yourName: 'Aapka naam', namePh: 'Naam',
     phone: 'Phone (optional)', phonePh: 'Sirf order ke liye', file: 'Files (PDF / PPT / Word / Photo)',
-    fileHint: 'PDF, PPT/PPTX, DOC/DOCX, Photos · max 25 MB/file', copies: 'Copies', pages: 'Pages',
+    fileHint: 'PDF, PPT/PPTX, DOC/DOCX, Photos · max 100 MB/file', copies: 'Copies', pages: 'Pages',
     pagesHint: 'PPT/Word me kitne page hain? Pata na ho to 1 rakho — counter par check ho jayega.',
     officeNote: 'Tip: PPT/Word file ko PDF bana kar bhejna best hota hai.',
     bw: 'B/W', colour: 'Colour', rateFmt: 'B/W ₹{bw}/page · Colour ₹{colour}/page',
@@ -30,6 +30,7 @@ const T = {
     uploadingFile: 'Upload {cur}/{tot} ({pct}%){suffix}', slowRetry: ' — slow network retry...',
     privacy: 'Print ke baad file delete ho jayegi. Phone number private rahega.',
     newOrder: 'Naya order', refresh: 'Status check karo', retry: 'Retry', backToForm: 'Wapas jao',
+  newOrderConfirm: 'Purana order abhi chal raha hai. Naya order kholu?',
     footer: 'Payment counter par', chooseFile: 'Tap karke files chuno (1 ya zyada)', addMoreFiles: '+ Aur file jodo',
     badLinkTitle: 'Shop link galat hai', badLinkText: 'Counter par laga QR code dobara scan karo.',
     shopNotFoundTitle: 'Shop nahi mili', shopNotFoundText: 'Ye QR link valid nahi hai ya branch band hai.',
@@ -39,10 +40,10 @@ const T = {
     pendingText: 'Shop ne order liya. Paisa counter par do, print ke baad file le lo.',
     approvedText: 'Print ho raha hai… thoda ruko.', printedText: 'Print ho gaya! Counter se copy le lo.',
     failedText: 'Printer me dikkat aayi. Shop wale ko dikhao.', rejectedText: 'Order cancel hua. Naya order banao.',
-    needFile: 'Kam se kam ek file chuno.', badSize: 'File 25 MB se badi hai',
+    needFile: 'Kam se kam ek file chuno.', badSize: 'File 100 MB se badi hai', tooBigCloudWifi: 'File 100 MB se badi hai. Shop ke Wi-Fi par QR scan karke bhejo.',
     tooManyFiles: 'Ek baar me max 20 files bhej sakte ho.', badType: 'Sirf PDF, PPT/PPTX, DOC/DOCX, ya Photo bhejo.',
     badName: 'Apna naam likho.', failed: 'Kuch gadbad hui. Dobara try karo.',
-    errTooBig: 'File 25 MB se badi hai', errType: 'Sirf PDF, PPT/PPTX, DOC/DOCX ya Photo file bhejo.',
+    errTooBig: 'File 100 MB se badi hai', errType: 'Sirf PDF, PPT/PPTX, DOC/DOCX ya Photo file bhejo.',
     errTrial: 'Abhi online upload band hai — counter par contact karo.',
     errRate: 'Bahut zyada uploads. 1 minute ruk kar try karo.', token: 'Token', upiPay: 'UPI se paisa bhejo', totalLabel: 'Kul bill',
     readingPdf: 'PDF padh rahe hain…', badPdf: 'PDF kharab ya password-locked hai — sahi PDF chuno',
@@ -52,6 +53,10 @@ const T = {
     sides: 'Sides', oneSide: '1-Side', twoSide: '2-Side (Duplex)', perSheet: 'Per sheet', a4Fit: 'A4 Fit', noA4Fit: 'No A4 Fit',
     pgUnit: 'pg', sideUnit: 'sides', sheetUnit: 'sheets', duplexTag: 'duplex', filesLabel: 'files',
     cleanScan: 'Clean Doc / ID Scan', cleanScanTag: 'Scan Boost', cleanScanHint: 'ID card / notes ke liye B/W contrast boost',
+    editPhoto: 'एडिट', editorTitle: 'फोटो एडिटर', editorRotateL: 'बाईं ओर घुमाएं', editorRotateR: 'दाईं ओर घुमाएं',
+    editorFlipH: 'आड़ा पलटें', editorFlipV: 'खड़ा पलटें', editorZoomIn: 'ज़ूम इन', editorZoomOut: 'ज़ूम आउट', editorReset: 'रीसेट',
+    editorBrightness: 'ब्राइटनेस', editorContrast: 'कंट्रास्ट', editorApply: 'लगाएं', editorCancel: 'रद्द',
+    editorWorking: 'लगा रहे हैं…', editorFailed: 'फोटो एडिट नहीं हो पाई। दोबारा कोशिश करें।',
     voiceGuide: 'आवाज़ गाइड', voiceStop: 'Stop', voiceSpeakToken: 'Token suno',
     voiceUnsupported: 'Is browser me voice guide support nahi hai — neeche 1, 2, 3 steps follow karo.',
     voiceSpeaking: 'Step 1: Naam likho · Step 2: File chuno · Step 3: Send dabao',
@@ -65,7 +70,7 @@ const T = {
     pageTitle: 'PrintSmart Arena — Send files, grab print',
     loadingShop: 'Loading shop…', sendTitle: 'Send your files', yourName: 'Your name', namePh: 'Name',
     phone: 'Phone (optional)', phonePh: 'Only for this order', file: 'Files (PDF / PPT / Word / Photo)',
-    fileHint: 'PDF, PPT/PPTX, DOC/DOCX, Photos · max 25 MB/file', copies: 'Copies', pages: 'Pages',
+    fileHint: 'PDF, PPT/PPTX, DOC/DOCX, Photos · max 100 MB/file', copies: 'Copies', pages: 'Pages',
     pagesHint: 'Not sure of PPT/Word page count? Keep 1 — the shop will check.',
     officeNote: 'Tip: Exporting PPT/Word as PDF prints fastest.',
     bw: 'B/W', colour: 'Colour', rateFmt: 'B/W ₹{bw}/page · Colour ₹{colour}/page',
@@ -74,6 +79,7 @@ const T = {
     uploadingFile: 'Uploading {cur}/{tot} ({pct}%){suffix}', slowRetry: ' — slow network retry...',
     privacy: 'Files are deleted after printing. Your phone stays private.',
     newOrder: 'New order', refresh: 'Refresh status', retry: 'Retry', backToForm: 'Back to files',
+  newOrderConfirm: 'Your current order is still running. Start a new order?',
     footer: 'Pay at the counter', chooseFile: 'Tap to choose files (1 or more)', addMoreFiles: '+ Add more files',
     badLinkTitle: 'Invalid shop link', badLinkText: 'Scan the QR code at the shop counter again.',
     shopNotFoundTitle: 'Shop not found', shopNotFoundText: 'This QR link is invalid or unavailable.',
@@ -83,10 +89,10 @@ const T = {
     pendingText: 'The shop has your order. Pay at the counter and collect the print.',
     approvedText: 'Printing… please wait.', printedText: 'Printed! Collect your copy at the counter.',
     failedText: 'Printer problem. Please show this to the shop.', rejectedText: 'Order rejected. Please make a new one.',
-    needFile: 'Choose at least one file first.', badSize: 'File is over 25 MB',
+    needFile: 'Choose at least one file first.', badSize: 'File is over 100 MB', tooBigCloudWifi: 'File is over 100 MB. Scan the shop QR on shop Wi-Fi to send it.',
     tooManyFiles: 'Maximum 20 files per order.', badType: 'Only PDF, PPT/PPTX, DOC/DOCX, or Images.',
     badName: 'Please enter your name.', failed: 'Something went wrong. Please try again.',
-    errTooBig: 'File is over 25 MB', errType: 'Only PDF, PPT/PPTX, DOC/DOCX or Image files.',
+    errTooBig: 'File is over 100 MB', errType: 'Only PDF, PPT/PPTX, DOC/DOCX or Image files.',
     errTrial: 'Online uploads are paused — please ask at the counter.',
     errRate: 'Too many uploads. Wait a minute and try again.', token: 'Token', upiPay: 'Pay with UPI', totalLabel: 'Total bill',
     readingPdf: 'Reading PDF…', badPdf: 'PDF is corrupt or password-locked — choose a valid PDF',
@@ -96,6 +102,10 @@ const T = {
     sides: 'Sides', oneSide: '1-Side', twoSide: '2-Side (Duplex)', perSheet: 'Per sheet', a4Fit: 'A4 Fit', noA4Fit: 'No A4 Fit',
     pgUnit: 'pg', sideUnit: 'sides', sheetUnit: 'sheets', duplexTag: 'duplex', filesLabel: 'files',
     cleanScan: 'Clean Doc / ID Scan', cleanScanTag: 'Scan Boost', cleanScanHint: 'High-contrast B/W look for IDs & notes',
+    editPhoto: 'Edit', editorTitle: 'Photo Editor', editorRotateL: 'Rotate left', editorRotateR: 'Rotate right',
+    editorFlipH: 'Flip horizontal', editorFlipV: 'Flip vertical', editorZoomIn: 'Zoom in', editorZoomOut: 'Zoom out', editorReset: 'Reset',
+    editorBrightness: 'Brightness', editorContrast: 'Contrast', editorApply: 'Apply', editorCancel: 'Cancel',
+    editorWorking: 'Applying…', editorFailed: 'Could not edit this photo. Please try again.',
     voiceGuide: 'Voice Guide', voiceStop: 'Stop', voiceSpeakToken: 'Speak Token',
     voiceUnsupported: 'Voice guide is not supported in this browser — follow steps 1, 2, 3 below.',
     voiceSpeaking: 'Step 1: Enter name · Step 2: Pick files · Step 3: Tap Send to shop',
@@ -109,7 +119,7 @@ const T = {
     pageTitle: 'PrintSmart Arena — ఫైల్ పంపండి, ప్రింట్ తీసుకోండి',
     loadingShop: 'షాప్ వివరాలు లోడ్ అవుతున్నాయి…', sendTitle: 'ఫైల్స్ పంపండి', yourName: 'మీ పేరు', namePh: 'పేరు',
     phone: 'ఫోన్ (ఐచ్ఛికం)', phonePh: 'ఆర్డర్ కోసం మాత్రమే', file: 'ఫైల్స్ (PDF / PPT / Word / Photo)',
-    fileHint: 'PDF, PPT/PPTX, DOC/DOCX, ఫోటోలు · ఫైల్ గరిష్టంగా 25 MB', copies: 'కాపీలు', pages: 'పేజీలు',
+    fileHint: 'PDF, PPT/PPTX, DOC/DOCX, ఫోటోలు · ఫైల్ గరిష్టంగా 100 MB', copies: 'కాపీలు', pages: 'పేజీలు',
     pagesHint: 'PPT/Word లో ఎన్ని పేజీలు ఉన్నాయో తెలియకపోతే 1 ఉంచండి — కౌంటర్‌లో చెక్ చేస్తారు.',
     officeNote: 'చిట్కా: PPT/Word ను PDF గా మార్చి పంపితే వేగంగా ప్రింట్ అవుతుంది.',
     bw: 'B/W', colour: 'కలర్', rateFmt: 'B/W ₹{bw}/పేజీ · కలర్ ₹{colour}/పేజీ',
@@ -118,6 +128,7 @@ const T = {
     uploadingFile: 'అప్‌లోడ్ {cur}/{tot} ({pct}%){suffix}', slowRetry: ' — నెట్‌వర్క్ మందగించింది, మళ్లీ ప్రయత్నిస్తోంది…',
     privacy: 'ప్రింట్ పూర్తయ్యాక ఫైల్స్ తొలగించబడతాయి. మీ ఫోన్ నంబర్ గోప్యంగా ఉంటుంది.',
     newOrder: 'కొత్త ఆర్డర్', refresh: 'స్టేటస్ చెక్ చేయండి', retry: 'మళ్లీ ప్రయత్నించండి', backToForm: 'ఫైల్స్‌కు వెళ్లండి',
+  newOrderConfirm: 'మీ ప్రస్తుత ఆర్డర్ ఇంకా నడుస్తోంది. కొత్త ఆర్డర్ తెరవాలా?',
     footer: 'కౌంటర్ వద్ద చెల్లించండి', chooseFile: 'ఫైల్స్ ఎంచుకోవడానికి ట్యాప్ చేయండి (1 లేదా ఎక్కువ)', addMoreFiles: '+ మరిన్ని ఫైల్స్ కలపండి',
     badLinkTitle: 'షాప్ లింక్ తప్పుగా ఉంది', badLinkText: 'కౌంటర్ వద్ద ఉన్న QR కోడ్‌ను మళ్లీ స్కాన్ చేయండి.',
     shopNotFoundTitle: 'షాప్ కనబడలేదు', shopNotFoundText: 'ఈ QR లింక్ చెల్లదు లేదా అందుబాటులో లేదు.',
@@ -127,10 +138,10 @@ const T = {
     pendingText: 'షాప్ మీ ఆర్డర్ తీసుకుంది. కౌంటర్‌లో చెల్లించి ప్రింట్ తీసుకోండి.',
     approvedText: 'ప్రింట్ అవుతోంది… దయచేసి వేచి ఉండండి.', printedText: 'ప్రింట్ పూర్తయింది! కౌంటర్ నుండి మీ కాపీ తీసుకోండి.',
     failedText: 'ప్రింటర్ సమస్య వచ్చింది. దయచేసి షాప్ వారికి చూపించండి.', rejectedText: 'ఆర్డర్ రద్దు అయింది. కొత్త ఆర్డర్ చేయండి.',
-    needFile: 'కనీసం ఒక ఫైల్ ఎంచుకోండి.', badSize: 'ఫైల్ 25 MB కంటే పెద్దదిగా ఉంది',
+    needFile: 'కనీసం ఒక ఫైల్ ఎంచుకోండి.', badSize: 'ఫైల్ 100 MB కంటే పెద్దదిగా ఉంది', tooBigCloudWifi: 'ఫైల్ 100 MB కంటే పెద్దది. షాప్ Wi-Fiలో QR స్కాన్ చేసి పంపండి.',
     tooManyFiles: 'ఒకసారి గరిష్టంగా 20 ఫైల్స్ మాత్రమే పంపగలరు.', badType: 'కేవలం PDF, PPT/PPTX, DOC/DOCX లేదా ఫోటోలు పంపండి.',
     badName: 'దయచేసి మీ పేరు రాయండి.', failed: 'ఏదో లోపం జరిగింది. మళ్లీ ప్రయత్నించండి.',
-    errTooBig: 'ఫైల్ 25 MB కంటే పెద్దది', errType: 'కేవలం PDF, PPT/PPTX, DOC/DOCX లేదా ఫోటో ఫైల్స్ మాత్రమే.',
+    errTooBig: 'ఫైల్ 100 MB కంటే పెద్దది', errType: 'కేవలం PDF, PPT/PPTX, DOC/DOCX లేదా ఫోటో ఫైల్స్ మాత్రమే.',
     errTrial: 'ఆన్‌లైన్ అప్‌లోడ్ తాత్కాలికంగా ఆపబడింది — కౌంటర్‌లో అడగండి.',
     errRate: 'చాలా ఎక్కువ అప్‌లోడ్లు అయ్యాయి. 1 నిమిషం ఆగి ప్రయత్నించండి.', token: 'టోకెన్', upiPay: 'UPI తో చెల్లించండి', totalLabel: 'మొత్తం బిల్',
     readingPdf: 'PDF చదువుతోంది…', badPdf: 'PDF పాడైంది లేదా పాస్‌వర్డ్ లాక్ ఉంది — సరైన PDF ఎంచుకోండి',
@@ -140,6 +151,10 @@ const T = {
     sides: 'వైపులు', oneSide: '1-వైపు', twoSide: '2-వైపులా (డ్యూప్లెక్స్)', perSheet: 'షీట్‌కు', a4Fit: 'A4 ఫిట్', noA4Fit: 'A4 ఫిట్ లేదు',
     pgUnit: 'పేజీ', sideUnit: 'సైడ్లు', sheetUnit: 'షీట్లు', duplexTag: 'డ్యూప్లెక్స్', filesLabel: 'ఫైల్స్',
     cleanScan: 'క్లీన్ డాక్ / ఐడీ స్కాన్', cleanScanTag: 'స్కాన్ బూస్ట్', cleanScanHint: 'ఐడీ కార్డు / నోట్స్ కోసం స్పష్టమైన B/W కాంట్రాస్ట్',
+    editPhoto: 'ఎడిట్', editorTitle: 'ఫోటో ఎడిటర్', editorRotateL: 'ఎడమవైపు తిప్పండి', editorRotateR: 'కుడివైపు తిప్పండి',
+    editorFlipH: 'అడ్డంగా తిప్పండి', editorFlipV: 'నిలువుగా తిప్పండి', editorZoomIn: 'జూమ్ ఇన్', editorZoomOut: 'జూమ్ అవుట్', editorReset: 'రీసెట్',
+    editorBrightness: 'బ్రైట్‌నెస్', editorContrast: 'కాంట్రాస్ట్', editorApply: 'అప్లై', editorCancel: 'రద్దు',
+    editorWorking: 'అప్లై అవుతోంది…', editorFailed: 'ఫోటో ఎడిట్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
     voiceGuide: 'వాయిస్ గైడ్', voiceStop: 'ఆపండి', voiceSpeakToken: 'టోకెన్ వినండి',
     voiceUnsupported: 'ఈ బ్రౌజర్‌లో వాయిస్ గైడ్ సపోర్ట్ లేదు — క్రింది 1, 2, 3 స్టెప్పులు చూడండి.',
     voiceSpeaking: 'స్టెప్ 1: పేరు రాయండి · స్టెప్ 2: ఫైల్స్ ఎంచుకోండి · స్టెప్ 3: పంపండి నొక్కండి',
@@ -347,7 +362,7 @@ function plainError(err, status) {
   const e = String(err || '');
   if (/plan khatam|trial/i.test(e)) return t('errTrial');
   if (/too many|rate/i.test(e)) return t('errRate');
-  if (/25 MB|too big|large/i.test(e)) return t('errTooBig');
+  if (/FILE_TOO_LARGE_CLOUD|too big|large|100 MB/i.test(e)) return t('tooBigCloudWifi');
   if (/allowed|PDF, PPT/i.test(e)) return t('errType');
   if (/page range/i.test(e)) return t('badRange');
   if (/choose at least/i.test(e)) return t('needFile');
@@ -366,6 +381,7 @@ function applyLang() {
   });
   $('shopRates').textContent = fmt('rateFmt', { bw: fmtMoney(shop.bw), colour: fmtMoney(shop.colour) });
   if ($('voiceGuideLabel')) $('voiceGuideLabel').textContent = isSpeaking ? t('voiceStop') : t('voiceGuide');
+  if (peNode('photoEditor')) peFillText();
   if (!$('trialBanner').classList.contains('hidden')) $('trialBanner').textContent = t('errTrial');
   renderCart();
   if (currentOrder) {
@@ -443,10 +459,16 @@ function renderCart() {
     const allOn = !String(it.pageRange || '').trim();
     const scanRow = it.isImage
       ? `<div class="scan-row">
-          <button type="button" class="p2-chip scan-pill${it.photoEnhance ? ' on' : ''}" data-photo-enhance="${i}" aria-pressed="${it.photoEnhance ? 'true' : 'false'}">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.3L18 9l-4.1 1.7L12 15l-1.9-4.3L6 9l4.1-1.7L12 3z"/><path d="M5 19l1-2 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg>
-            <span>${esc(t('cleanScan'))}</span>
-          </button>
+          <div class="scan-actions">
+            <button type="button" class="p2-chip scan-pill edit-pill" data-edit-photo="${i}">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <span>${esc(t('editPhoto'))}</span>
+            </button>
+            <button type="button" class="p2-chip scan-pill${it.photoEnhance ? ' on' : ''}" data-photo-enhance="${i}" aria-pressed="${it.photoEnhance ? 'true' : 'false'}">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.3L18 9l-4.1 1.7L12 15l-1.9-4.3L6 9l4.1-1.7L12 3z"/><path d="M5 19l1-2 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg>
+              <span>${esc(t('cleanScan'))}</span>
+            </button>
+          </div>
           <span class="scan-hint">${esc(t('cleanScanHint'))}</span>
         </div>`
       : '';
@@ -486,7 +508,8 @@ function addFiles(fileList) {
     if (cart.length >= MAX_FILES) { msg(t('tooManyFiles'), 'bad'); break; }
     const ext = (f.name.split('.').pop() || '').toLowerCase();
     if (!ALLOWED_EXT.includes(ext)) { msg(t('badType'), 'bad'); continue; }
-    if (f.size <= 0 || f.size > MAX_FILE_BYTES) { msg(t('badSize'), 'bad'); continue; }
+    if (f.size <= 0) { msg(t('badSize'), 'bad'); continue; }
+    if (f.size > MAX_FILE_BYTES) { msg(t('tooBigCloudWifi'), 'bad'); continue; }
     const isImage = IMAGE_EXT.includes(ext), isPdf = ext === 'pdf';
     const item = {
       file: f, ext, isPdf, isImage, isOffice: OFFICE_EXT.includes(ext),
@@ -748,6 +771,228 @@ function updateItemLive(idx) {
   updatePrice();
 }
 
+// ---------- Built-in photo editor (Cropper.js 1.6.2, MIT, vendored offline) ----------
+const PE_MAX_EDGE = 4096;
+let peState = null;
+
+function peNode(id) { return document.getElementById(id); }
+
+function ensurePhotoEditor() {
+  if (peNode('photoEditor')) return peNode('photoEditor');
+  const root = document.createElement('div');
+  root.id = 'photoEditor';
+  root.className = 'photo-editor hidden';
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.innerHTML = `
+    <div class="pe-backdrop" data-pe-close></div>
+    <div class="pe-sheet">
+      <div class="pe-head">
+        <b data-pe-i18n="editorTitle"></b>
+        <button type="button" class="pe-x" data-pe-close aria-label="Close">×</button>
+      </div>
+      <div class="pe-stage" id="peStage"></div>
+      <div class="pe-tools">
+        <button type="button" class="pe-tool" data-pe-act="rotateL" data-pe-aria="editorRotateL">⟲</button>
+        <button type="button" class="pe-tool" data-pe-act="rotateR" data-pe-aria="editorRotateR">⟳</button>
+        <button type="button" class="pe-tool" data-pe-act="flipH" data-pe-aria="editorFlipH">⇆</button>
+        <button type="button" class="pe-tool" data-pe-act="flipV" data-pe-aria="editorFlipV">⇅</button>
+        <button type="button" class="pe-tool" data-pe-act="zoomIn" data-pe-aria="editorZoomIn">＋</button>
+        <button type="button" class="pe-tool" data-pe-act="zoomOut" data-pe-aria="editorZoomOut">−</button>
+        <button type="button" class="pe-tool" data-pe-act="reset" data-pe-aria="editorReset">↺</button>
+      </div>
+      <div class="pe-sliders">
+        <label><span data-pe-i18n="editorBrightness"></span><input id="peBrightness" type="range" min="50" max="150" step="1" value="100"></label>
+        <label><span data-pe-i18n="editorContrast"></span><input id="peContrast" type="range" min="50" max="150" step="1" value="100"></label>
+      </div>
+      <div class="pe-actions">
+        <button type="button" class="ghost" data-pe-close data-pe-i18n="editorCancel"></button>
+        <button type="button" class="send" id="peApply" data-pe-i18n="editorApply"></button>
+      </div>
+    </div>`;
+  document.body.appendChild(root);
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-pe-close]')) return closePhotoEditor();
+    const act = e.target.closest('[data-pe-act]');
+    if (act) peAction(act.dataset.peAct);
+  });
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closePhotoEditor();
+  });
+  peNode('peApply').addEventListener('click', applyPhotoEditor);
+  peNode('peBrightness').addEventListener('input', pePreviewTone);
+  peNode('peContrast').addEventListener('input', pePreviewTone);
+  return root;
+}
+
+function peFillText() {
+  const root = peNode('photoEditor');
+  if (!root) return;
+  root.querySelectorAll('[data-pe-i18n]').forEach((el) => { el.textContent = t(el.dataset.peI18n); });
+  root.querySelectorAll('[data-pe-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.peAria)); });
+}
+
+function pePreviewTone() {
+  const stage = peNode('peStage');
+  if (!stage) return;
+  const b = Number(peNode('peBrightness').value) || 100;
+  const c = Number(peNode('peContrast').value) || 100;
+  const container = stage.querySelector('.cropper-container');
+  if (container) container.style.filter = b === 100 && c === 100 ? '' : `brightness(${b}%) contrast(${c}%)`;
+}
+
+function peAction(act) {
+  const st = peState;
+  if (!st || !st.cropper) return;
+  const c = st.cropper;
+  const d = c.getData();
+  if (act === 'rotateL') c.rotate(-90);
+  else if (act === 'rotateR') c.rotate(90);
+  else if (act === 'flipH') c.scaleX(d.scaleX === -1 ? 1 : -1);
+  else if (act === 'flipV') c.scaleY(d.scaleY === -1 ? 1 : -1);
+  else if (act === 'zoomIn') c.zoom(0.1);
+  else if (act === 'zoomOut') c.zoom(-0.1);
+  else if (act === 'reset') {
+    c.reset();
+    peNode('peBrightness').value = 100;
+    peNode('peContrast').value = 100;
+    pePreviewTone();
+  }
+}
+
+function openPhotoEditor(idx, onApply, maxBytes) {
+  const it = cart[idx];
+  if (!it || !it.isImage) return;
+  ensurePhotoEditor();
+  if (peState) closePhotoEditor();
+  peFillText();
+  const stage = peNode('peStage');
+  peNode('peBrightness').value = 100;
+  peNode('peContrast').value = 100;
+  stage.innerHTML = '';
+  const img = document.createElement('img');
+  img.alt = '';
+  stage.appendChild(img);
+  const state = {
+    url: URL.createObjectURL(it.file),
+    cropper: null,
+    onApply,
+    maxBytes,
+    itType: it.file.type,
+    fileName: it.file.name,
+  };
+  peState = state;
+  img.onload = () => {
+    if (peState !== state) return;
+    state.cropper = new Cropper(img, {
+      viewMode: 1,
+      dragMode: 'move',
+      autoCropArea: 0.9,
+      background: false,
+      checkOrientation: true,
+      responsive: true,
+      toggleDragModeOnDblclick: false,
+    });
+  };
+  img.onerror = () => {
+    if (peState !== state) return;
+    msg(t('editorFailed'), 'bad');
+    closePhotoEditor();
+  };
+  img.src = state.url;
+  peNode('photoEditor').classList.remove('hidden');
+  document.body.classList.add('pe-open');
+  peNode('peApply').focus();
+}
+
+function closePhotoEditor() {
+  const st = peState;
+  peState = null;
+  if (st) {
+    try { if (st.cropper) st.cropper.destroy(); } catch {}
+    if (st.url) URL.revokeObjectURL(st.url);
+  }
+  const root = peNode('photoEditor');
+  if (root) root.classList.add('hidden');
+  const stage = peNode('peStage');
+  if (stage) stage.innerHTML = '';
+  document.body.classList.remove('pe-open');
+}
+
+function peCanvasBlob(canvas, type, quality) {
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), type, quality));
+}
+
+function peApplyTone(canvas, brightness, contrast) {
+  if (brightness === 100 && contrast === 100) return;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = img.data;
+  const bOff = (brightness - 100) * 2.55;
+  const cFac = contrast / 100;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = Math.max(0, Math.min(255, (d[i] - 128) * cFac + 128 + bOff));
+    d[i + 1] = Math.max(0, Math.min(255, (d[i + 1] - 128) * cFac + 128 + bOff));
+    d[i + 2] = Math.max(0, Math.min(255, (d[i + 2] - 128) * cFac + 128 + bOff));
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+async function peExportBlob(canvas, srcType, maxBytes) {
+  const preferPng = /png|gif|webp/i.test(srcType || '');
+  let blob = await peCanvasBlob(canvas, preferPng ? 'image/png' : 'image/jpeg', 0.92);
+  if (blob && blob.size <= maxBytes) return blob;
+  const flat = document.createElement('canvas');
+  flat.width = canvas.width;
+  flat.height = canvas.height;
+  const fctx = flat.getContext('2d');
+  fctx.fillStyle = '#ffffff';
+  fctx.fillRect(0, 0, flat.width, flat.height);
+  fctx.drawImage(canvas, 0, 0);
+  let q = 0.9;
+  blob = await peCanvasBlob(flat, 'image/jpeg', q);
+  while (blob && blob.size > maxBytes && q > 0.6) {
+    q -= 0.1;
+    blob = await peCanvasBlob(flat, 'image/jpeg', q);
+  }
+  let current = flat;
+  let guard = 0;
+  while (blob && blob.size > maxBytes && guard < 3) {
+    guard += 1;
+    const small = document.createElement('canvas');
+    small.width = Math.max(1, Math.round(current.width * 0.75));
+    small.height = Math.max(1, Math.round(current.height * 0.75));
+    small.getContext('2d').drawImage(current, 0, 0, small.width, small.height);
+    current = small;
+    blob = await peCanvasBlob(current, 'image/jpeg', 0.85);
+  }
+  return blob;
+}
+
+async function applyPhotoEditor() {
+  const st = peState;
+  if (!st || !st.cropper) return;
+  const btn = peNode('peApply');
+  if (btn) { btn.disabled = true; btn.textContent = t('editorWorking'); }
+  try {
+    const canvas = st.cropper.getCroppedCanvas({ maxWidth: PE_MAX_EDGE, maxHeight: PE_MAX_EDGE, imageSmoothingEnabled: true, imageSmoothingQuality: 'high' });
+    if (!canvas || !canvas.width || !canvas.height) throw new Error('empty canvas');
+    peApplyTone(canvas, Number(peNode('peBrightness').value) || 100, Number(peNode('peContrast').value) || 100);
+    const blob = await peExportBlob(canvas, st.itType, st.maxBytes);
+    if (!blob) throw new Error('no blob');
+    const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+    const base = String(st.fileName || 'photo').replace(/\.[^.]+$/, '') || 'photo';
+    const file = new File([blob], `${base}-edited.${ext}`, { type: blob.type, lastModified: Date.now() });
+    const apply = st.onApply;
+    closePhotoEditor();
+    if (apply) apply(file, blob);
+  } catch {
+    msg(t('editorFailed'), 'bad');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = t('editorApply'); }
+  }
+}
+
 $('langSwitch').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-lang]');
   if (!btn || !T[btn.dataset.lang]) return;
@@ -803,12 +1048,31 @@ $('fileList').addEventListener('click', (e) => {
   if (fit) { pendingUpload = null; const it = cart[parseInt(fit.dataset.fita4, 10)]; if (it) { it.fitA4 = !it.fitA4; return renderCart(); } }
   const scanBtn = e.target.closest('button[data-photo-enhance]');
   if (scanBtn) { pendingUpload = null; const it = cart[parseInt(scanBtn.dataset.photoEnhance, 10)]; if (it) { it.photoEnhance = !it.photoEnhance; return renderCart(); } }
+  const editPhotoBtn = e.target.closest('button[data-edit-photo]');
+  if (editPhotoBtn) {
+    const idx = parseInt(editPhotoBtn.dataset.editPhoto, 10);
+    return openPhotoEditor(idx, (file, blob) => {
+      const it = cart[idx];
+      if (!it) return;
+      if (it.previewUrl) URL.revokeObjectURL(it.previewUrl);
+      it.file = file;
+      it.ext = (file.name.split('.').pop() || '').toLowerCase();
+      it.previewUrl = URL.createObjectURL(blob);
+      it.previewOpen = true;
+      pendingUpload = null;
+      renderCart();
+    }, MAX_FILE_BYTES);
+  }
 });
 $('sendBtn').addEventListener('click', send);
 $('retryBtn').addEventListener('click', () => { if (retryHandler) retryHandler(); });
 $('errorBackBtn').addEventListener('click', () => { setProgress(false); showView('form'); });
 $('refreshStatusBtn').addEventListener('click', pollStatus);
-$('newOrder').addEventListener('click', resetForm);
+$('newOrder').addEventListener('click', () => {
+  const active = currentOrder && !['Done', 'Rejected'].includes(currentOrder.status);
+  if (active && !confirm(t('newOrderConfirm'))) return;
+  resetForm();
+});
 
 applyLang();
 loadShop();

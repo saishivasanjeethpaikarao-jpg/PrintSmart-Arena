@@ -221,6 +221,21 @@ class KhataStore {
     return this._clone(cust);
   }
 
+  /** Total of settlement payments (`type: 'payment'`) recorded at/after cutoffMs (0 = all time). */
+  paymentsSince(cutoffMs = 0) {
+    const cutoff = Number(cutoffMs) || 0;
+    let total = 0;
+    for (const c of this.customers) {
+      for (const e of c.entries) {
+        if (e.type !== 'payment') continue;
+        const at = Date.parse(e.at || '');
+        if (!Number.isFinite(at) || at < cutoff) continue;
+        total += Number(e.amount) || 0;
+      }
+    }
+    return round2(total);
+  }
+
   remove(id) {
     const key = cleanStr(id, 40);
     const before = this.customers.length;

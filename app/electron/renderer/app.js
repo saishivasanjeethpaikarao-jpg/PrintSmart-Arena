@@ -212,6 +212,11 @@ const T = {
     empty: 'No orders yet. A customer scans the QR and uploads a file.',
     cancel: 'Cancel', ok: 'OK', approve: 'Approve = Print', reject: 'Reject', printNow: 'Print now', retry: 'Retry print', markDone: 'Mark done', done: 'Done', reprint: 'Reprint',
     openFile: 'Open file', editOrder: 'Edit pages / bill', editBillTitle: 'Edit order bill', fileOpened: 'File opened for preview',
+    editImage: 'Edit', imgPreviewAlt: 'File preview', previewUnavailable: 'Preview not available',
+    imgEditTitle: 'Edit image', imgEditRotate: 'Rotate', imgEditFlipH: 'Flip H', imgEditFlipV: 'Flip V',
+    imgEditBrightness: 'Brightness', imgEditContrast: 'Contrast',
+    imgEditHint: 'Crop, rotate, flip or adjust. The edited image is what prints.',
+    imgEditReset: 'Reset', imgEditApply: 'Apply changes', imgEditSaved: 'Image updated', imgEditSaveFail: 'Image could not be saved',
     newOrders: 'New orders', printing: 'Printing', printOk: 'Printed', printFail: 'Print failed',
     noPrinter: 'No printer found in Windows.', testOk: 'Test page sent to printer.', testFail: 'Test print failed',
     confirmReject: 'Reject this order?', rejectBody: 'The customer will not be printed. This cannot be undone.', yesReject: 'Yes, reject',
@@ -226,6 +231,8 @@ const T = {
     statusPending: 'New', statusApproved: 'Ready to print', statusFailed: 'Print failed', statusPrinted: 'Printed', statusDone: 'Done', statusRejected: 'Rejected',
     localServer: 'Local server', version: 'Version',
     today: 'Today', week: '7 days', month: '30 days', all: 'All', historyEmpty: 'No orders in this period.', exportCsv: 'Export CSV', csvSaved: 'CSV report saved',
+    peakHoursTitle: 'Busiest hours', peakBusiest: 'Busiest', peakEmpty: 'No orders in this period.',
+    drawerTitle: 'Drawer tally', drawerCash: 'Cash', drawerUpi: 'UPI', drawerKhataAdded: 'Khata added', drawerKhataCollected: 'Khata collected', drawerReprints: 'Reprints', drawerNet: 'Net',
     payCash: 'Cash', payUpi: 'UPI', payKhata: 'Khata', autoRoute: 'Auto route', whatsappAlert: 'WhatsApp',
     keyApprove: 'Approve & Print', keyKhata: 'Send to Khata', keyRetry: 'Retry', keyWhatsapp: 'WhatsApp',
     khataTitle: 'Khata — Credit Book', khataAdd: '+ Add Customer', khataReceivable: 'Total Receivable', khataCustomers: 'Customers', khataTotalPaid: 'Total Collected',
@@ -326,6 +333,19 @@ const T = {
     phNeedPhoto: 'Choose a photo first.',
     phPrinted: 'Photo sheet sent to the printer.',
     phPrintFail: 'Photo print failed',
+    idRotateL: 'Rotate left',
+    idRotateR: 'Rotate right',
+    idFlipH: 'Flip horizontal',
+    idFlipV: 'Flip vertical',
+    idCrop: 'Crop',
+    idReset: 'Reset',
+    idResetDone: 'Adjustments reset.',
+    idNeedImage: 'Choose a photo first.',
+    cropTitle: 'Crop',
+    cropApply: 'Apply crop',
+    cropFull: 'Full image',
+    cropHint: 'Drag the box or its handles to choose the area.',
+    cropUnavailable: 'Crop tool is not available.',
     switchToCloudQr: 'Enable 4G Cloud QR',
     cloudSyncNow: 'Sync Now',
     cloudSignOut: 'Sign Out',
@@ -488,6 +508,11 @@ const T = {
     empty: 'Abhi koi order nahi. Customer QR scan karke file bhejega.',
     cancel: 'Cancel', ok: 'OK', approve: 'Approve = Print', reject: 'Mana Karo', printNow: 'Print karo', retry: 'Dobara print', markDone: 'Ho gaya', done: 'Ho gaya', reprint: 'Dobara Print',
     openFile: 'File dekho', editOrder: 'Page / bill badlo', editBillTitle: 'Order bill badlo', fileOpened: 'File preview ke liye khuli',
+    editImage: 'Badlo', imgPreviewAlt: 'File preview', previewUnavailable: 'Preview nahi mila',
+    imgEditTitle: 'Image badlo', imgEditRotate: 'Ghumaao', imgEditFlipH: 'Ulta (H)', imgEditFlipV: 'Ulta (V)',
+    imgEditBrightness: 'Brightness', imgEditContrast: 'Contrast',
+    imgEditHint: 'Crop, ghumaao, flip ya adjust karo. Jo image dikhegi wahi print hogi.',
+    imgEditReset: 'Reset', imgEditApply: 'Changes lagao', imgEditSaved: 'Image update ho gayi', imgEditSaveFail: 'Image save nahi hui',
     newOrders: 'Naye order', printing: 'Print ho raha', printOk: 'Print ho gaya', printFail: 'Print nahi hua',
     noPrinter: 'Windows me koi printer nahi mila.', testOk: 'Test page printer ko bheja.', testFail: 'Test print fail',
     confirmReject: 'Is order ko mana karein?', rejectBody: 'Customer ka print nahi hoga. Wapas nahi hoga.', yesReject: 'Haan, mana karo',
@@ -502,6 +527,8 @@ const T = {
     statusPending: 'Naya', statusApproved: 'Print baaki', statusFailed: 'Print fail', statusPrinted: 'Print hua', statusDone: 'Ho gaya', statusRejected: 'Mana kiya',
     localServer: 'Local server', version: 'Version',
     today: 'Aaj', week: '7 din', month: '30 din', all: 'Sab', historyEmpty: 'Is time me koi order nahi.', exportCsv: 'CSV Save', csvSaved: 'CSV report save ho gayi',
+    peakHoursTitle: 'Sabse busy ghante', peakBusiest: 'Sabse busy', peakEmpty: 'Is time me koi order nahi.',
+    drawerTitle: 'Galla hisaab', drawerCash: 'Cash aaya', drawerUpi: 'UPI aaya', drawerKhataAdded: 'Khata chadha', drawerKhataCollected: 'Khata wasool', drawerReprints: 'Reprint', drawerNet: 'Net',
     payCash: 'Cash', payUpi: 'UPI', payKhata: 'Khata', autoRoute: 'Auto route', whatsappAlert: 'WhatsApp',
     keyApprove: 'Approve & Print', keyKhata: 'Khata me dalo', keyRetry: 'Retry', keyWhatsapp: 'WhatsApp',
     khataTitle: 'Khata — Udhaar Book', khataAdd: '+ Naya Customer', khataReceivable: 'Kul Baaki', khataCustomers: 'Customers', khataTotalPaid: 'Kul Jama',
@@ -602,6 +629,19 @@ const T = {
     phNeedPhoto: 'Pehle photo chuno.',
     phPrinted: 'Photo sheet printer par bhej di.',
     phPrintFail: 'Photo print fail hua',
+    idRotateL: 'Baayein ghumaao',
+    idRotateR: 'Daayein ghumaao',
+    idFlipH: 'Horizontal palto',
+    idFlipV: 'Vertical palto',
+    idCrop: 'Crop',
+    idReset: 'Reset',
+    idResetDone: 'Settings reset ho gayi.',
+    idNeedImage: 'Pehle photo chuno.',
+    cropTitle: 'Crop',
+    cropApply: 'Crop lagao',
+    cropFull: 'Poori image',
+    cropHint: 'Area chunne ke liye box ya uske handles kheencho.',
+    cropUnavailable: 'Crop tool available nahi hai.',
     switchToCloudQr: '4G Cloud QR chalu karein',
     cloudSyncNow: 'Abhi Sync Karo',
     cloudSignOut: 'Sign Out',
@@ -764,6 +804,11 @@ const T = {
     empty: 'ఇంకా ఆర్డర్లు లేవు. కస్టమర్ QR స్కాన్ చేసి ఫైల్ పంపిస్తారు.',
     cancel: 'రద్దు', ok: 'సరే', approve: 'ఆమోదించు = ప్రింట్', reject: 'తిరస్కరించు', printNow: 'ఇప్పుడే ప్రింట్', retry: 'మళ్లీ ప్రింట్', markDone: 'పూర్తయింది', done: 'పూర్తయింది', reprint: 'రీప్రింట్',
     openFile: 'ఫైల్ తెరువు', editOrder: 'పేజీలు / బిల్ మార్చు', editBillTitle: 'ఆర్డర్ బిల్ మార్చు', fileOpened: 'ప్రివ్యూ కోసం ఫైల్ తెరవబడింది',
+    editImage: 'మార్చు', imgPreviewAlt: 'ఫైల్ ప్రివ్యూ', previewUnavailable: 'ప్రివ్యూ అందుబాటులో లేదు',
+    imgEditTitle: 'చిత్రం మార్చు', imgEditRotate: 'తిప్పు', imgEditFlipH: 'ఫ్లిప్ H', imgEditFlipV: 'ఫ్లిప్ V',
+    imgEditBrightness: 'బ్రైట్‌నెస్', imgEditContrast: 'కాంట్రాస్ట్',
+    imgEditHint: 'క్రాప్, తిప్పు, ఫ్లిప్ లేదా సర్దుబాటు చేయి. మార్చిన చిత్రమే ప్రింట్ అవుతుంది.',
+    imgEditReset: 'రీసెట్', imgEditApply: 'మార్పులు వర్తించు', imgEditSaved: 'చిత్రం అప్‌డేట్ అయింది', imgEditSaveFail: 'చిత్రం సేవ్ కాలేదు',
     newOrders: 'కొత్త ఆర్డర్లు', printing: 'ప్రింట్ అవుతోంది', printOk: 'ప్రింట్ అయింది', printFail: 'ప్రింట్ విఫలమైంది',
     noPrinter: 'Windows లో ప్రింటర్ దొరకలేదు.', testOk: 'టెస్ట్ పేజీ ప్రింటర్‌కు పంపబడింది.', testFail: 'టెస్ట్ ప్రింట్ విఫలమైంది',
     confirmReject: 'ఈ ఆర్డర్‌ను తిరస్కరించాలా?', rejectBody: 'కస్టమర్ ఫైల్ ప్రింట్ కాదు. దీన్ని వెనక్కి తీసుకోలేము.', yesReject: 'అవును, తిరస్కరించు',
@@ -778,6 +823,8 @@ const T = {
     statusPending: 'కొత్తది', statusApproved: 'ప్రింట్ సిద్ధం', statusFailed: 'ప్రింట్ ఫెయిల్', statusPrinted: 'ప్రింట్ అయింది', statusDone: 'పూర్తయింది', statusRejected: 'తిరస్కరించారు',
     localServer: 'లోకల్ సర్వర్', version: 'వెర్షన్',
     today: 'ఈరోజు', week: '7 రోజులు', month: '30 రోజులు', all: 'అన్నీ', historyEmpty: 'ఈ సమయంలో ఆర్డర్లు లేవు.', exportCsv: 'CSV సేవ్', csvSaved: 'CSV రిపోర్ట్ సేవ్ అయింది',
+    peakHoursTitle: 'అత్యంత రద్దీ గంటలు', peakBusiest: 'అత్యంత రద్దీ', peakEmpty: 'ఈ సమయంలో ఆర్డర్లు లేవు.',
+    drawerTitle: 'డ్రాయర్ లెక్క', drawerCash: 'నగదు', drawerUpi: 'UPI', drawerKhataAdded: 'ఖాతా క్రెడిట్', drawerKhataCollected: 'ఖాతా వసూలు', drawerReprints: 'రీప్రింట్లు', drawerNet: 'నికరం',
     payCash: 'క్యాష్', payUpi: 'UPI', payKhata: 'ఖాతా', autoRoute: 'ఆటో రూట్', whatsappAlert: 'WhatsApp',
     keyApprove: 'ఆమోదించు & ప్రింట్', keyKhata: 'ఖాతాలో వేయి', keyRetry: 'మళ్లీ ప్రింట్', keyWhatsapp: 'WhatsApp',
     khataTitle: 'ఖాతా — ఉధార్ పుస్తకం', khataAdd: '+ కస్టమర్ చేర్చు', khataReceivable: 'మొత్తం రావాల్సినది', khataCustomers: 'కస్టమర్లు', khataTotalPaid: 'మొత్తం వసూలు',
@@ -878,6 +925,19 @@ const T = {
     phNeedPhoto: 'మొదట ఫోటో ఎంచుకోండి.',
     phPrinted: 'ఫోటో షీట్ ప్రింటర్‌కు పంపబడింది.',
     phPrintFail: 'ఫోటో ప్రింట్ విఫలమైంది',
+    idRotateL: 'ఎడమవైపు తిప్పండి',
+    idRotateR: 'కుడివైపు తిప్పండి',
+    idFlipH: 'అడ్డంగా తిప్పండి',
+    idFlipV: 'నిలువుగా తిప్పండి',
+    idCrop: 'క్రాప్',
+    idReset: 'రీసెట్',
+    idResetDone: 'సెట్టింగ్‌లు రీసెట్ అయ్యాయి.',
+    idNeedImage: 'మొదట ఫోటో ఎంచుకోండి.',
+    cropTitle: 'క్రాప్',
+    cropApply: 'క్రాప్ వర్తించు',
+    cropFull: 'పూర్తి చిత్రం',
+    cropHint: 'ప్రాంతాన్ని ఎంచుకోడానికి బాక్స్ లేదా హ్యాండిల్స్ లాగండి.',
+    cropUnavailable: 'క్రాప్ సాధనం అందుబాటులో లేదు.',
     switchToCloudQr: '4G క్లౌడ్ QR ఆన్ చేయండి',
     cloudSyncNow: 'ఇప్పుడే సింక్ చేయి',
     cloudSignOut: 'సైన్ అవుట్',
@@ -1082,6 +1142,12 @@ function applyLang() {
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.dataset.i18n;
     if (key && t(key)) el.textContent = t(key);
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    const key = el.dataset.i18nTitle;
+    if (!key || !t(key)) return;
+    el.title = t(key);
+    el.setAttribute('aria-label', t(key));
   });
   $('langBtn').textContent = S.language === 'en' ? 'हिंदी' : S.language === 'hi' ? 'తెలుగు' : 'English';
   $('soundBtn').textContent = soundOn ? t('soundOn') : t('soundOff');
@@ -1910,6 +1976,7 @@ function renderDetail() {
               <b>${idx + 1}. ${esc(it.file)}</b>
               <small>${itPageTxt} · ${esc(it.colour)} · ₹${esc(it.price)}${itOpts.length ? ` · ${itOpts.join(' · ')}` : ''}${it.printed ? ' · Printed' : ''}</small>
             </div>
+            ${orderImagePreviewHtml(o, idx)}
             ${
               canOpenFile
                 ? `<div class="detail-item-btns">
@@ -1923,7 +1990,8 @@ function renderDetail() {
         )
         .join('')}</div>`
     : canOpenFile
-      ? `<div class="detail-tools">
+      ? `${orderImagePreviewHtml(o, 0)}
+        <div class="detail-tools">
           <button type="button" class="btn-md ghost" data-action="open-file" data-id="${o.id}" data-item="0">${t('openFile')}</button>
           ${canEditBill ? `<button type="button" class="btn-md ghost" data-action="edit-bill" data-id="${o.id}" data-item="0">${t('editOrder')}</button>` : ''}
         </div>`
@@ -1983,6 +2051,7 @@ function renderDetail() {
     <div class="detail-actions">${detailActions(o)}</div>
     ${shortcutBarHtml}
     ${o.status === 'Pending' ? `<p class="detail-hint">${t('paidHint')}</p>` : ''}`;
+  hydrateOrderPreviews();
 }
 
 function renderBatchBar() {
@@ -2014,10 +2083,21 @@ function computeLocalHistoryReport(list) {
       else bwPages += p;
     }
   }
+  const payments = { cash: 0, upi: 0, khataAdded: 0, khataCollected: 0, refunds: 0, net: 0 };
   for (const o of paid) {
     const m = o.paymentMethod === 'upi' ? 'upi' : o.paymentMethod === 'khata' ? 'khata' : 'counter';
     byMethod[m] += Number(o.price || 0);
+    if (m === 'upi') payments.upi += Number(o.price || 0);
+    else if (m === 'khata') payments.khataAdded += Number(o.price || 0);
+    else payments.cash += Number(o.price || 0);
   }
+  // Offline fallback: Khata settlements live in the server's Khata book, so
+  // khataCollected stays 0 here; refunds/reprints are not recorded on orders yet.
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  payments.cash = r2(payments.cash);
+  payments.upi = r2(payments.upi);
+  payments.khataAdded = r2(payments.khataAdded);
+  payments.net = r2(payments.cash + payments.upi + payments.khataCollected - payments.refunds);
   return {
     orders: list.length,
     pages: list.reduce((a, o) => a + orderPages(o), 0),
@@ -2025,7 +2105,72 @@ function computeLocalHistoryReport(list) {
     colourPages,
     revenue: paid.reduce((a, o) => a + (o.price || 0), 0),
     byMethod,
+    payments,
   };
+}
+
+function computePeakHours(list) {
+  const buckets = Array.from({ length: 24 }, (_, hour) => ({ hour, orders: 0, income: 0 }));
+  for (const o of list) {
+    if (o.status === 'Rejected') continue;
+    const ts = Date.parse(o.created || '');
+    if (!Number.isFinite(ts)) continue;
+    const bucket = buckets[new Date(ts).getHours()];
+    bucket.orders += 1;
+    bucket.income = Math.round((bucket.income + (Number(o.price) || 0)) * 100) / 100;
+  }
+  return buckets;
+}
+
+function hourLabel(hour) {
+  const fmt = (h) => {
+    const hh = ((h % 24) + 24) % 24;
+    return `${hh % 12 === 0 ? 12 : hh % 12} ${hh >= 12 ? 'PM' : 'AM'}`;
+  };
+  return `${fmt(hour)} – ${fmt(hour + 1)}`;
+}
+
+function renderPeakHours(peak, busiestHour) {
+  const listEl = $('peakHoursList');
+  const emptyEl = $('peakHoursEmpty');
+  if (!listEl || !emptyEl) return;
+  const active = peak.filter((b) => b.orders > 0);
+  let busiest = Number.isInteger(busiestHour) ? busiestHour : null;
+  if (busiest === null && active.length) {
+    busiest = active.reduce((a, b) => (b.orders > a.orders || (b.orders === a.orders && b.income > a.income) ? b : a), active[0]).hour;
+  }
+  if ($('peakBusiest')) $('peakBusiest').textContent = busiest === null ? '' : `${t('peakBusiest')}: ${hourLabel(busiest)}`;
+  emptyEl.classList.toggle('hidden', active.length > 0);
+  const top = active.sort((a, b) => b.orders - a.orders || b.income - a.income || a.hour - b.hour).slice(0, 5);
+  const max = top.length ? Math.max(...top.map((b) => b.orders)) : 1;
+  listEl.innerHTML = top
+    .map(
+      (b) => `<div class="peak-row">
+        <span class="peak-hour">${hourLabel(b.hour)}</span>
+        <span class="peak-bar"><i style="width:${Math.max(6, Math.round((b.orders / max) * 100))}%"></i></span>
+        <span class="peak-count">${b.orders} ${esc(t('orders'))}</span>
+        <span class="peak-income">₹${esc(b.income)}</span>
+      </div>`
+    )
+    .join('');
+}
+
+function renderDrawerTally(pay) {
+  const p = pay || {};
+  const money = (n) => '₹' + Math.round((Number(n) || 0) * 100) / 100;
+  const cells = {
+    drawerCash: p.cash,
+    drawerUpi: p.upi,
+    drawerKhataAdded: p.khataAdded,
+    drawerKhataCollected: p.khataCollected,
+    drawerReprints: p.refunds,
+    drawerNet: p.net,
+  };
+  for (const [id, val] of Object.entries(cells)) {
+    const el = $(id);
+    if (el) el.textContent = money(val);
+  }
+  if ($('drawerRange')) $('drawerRange').textContent = t(historyFilter);
 }
 
 async function renderHistory() {
@@ -2056,6 +2201,8 @@ async function renderHistory() {
     const bm = rep.byMethod || { counter: 0, upi: 0, khata: 0 };
     $('hPaySplit').textContent = `${t('payCash')} ₹${bm.counter || 0} · ${t('payUpi')} ₹${bm.upi || 0} · ${t('payKhata')} ₹${bm.khata || 0}`;
   }
+  renderPeakHours(Array.isArray(rep.peakHours) && rep.peakHours.length === 24 ? rep.peakHours : computePeakHours(list), rep.busiestHour);
+  renderDrawerTally(rep.payments);
   $('historyEmpty').classList.toggle('hidden', list.length > 0);
   $('historyBody').innerHTML = list
     .map((o) => {
@@ -2771,9 +2918,24 @@ async function printPoster() {
 
 // ---------------- ID & Photo Studio ----------------
 const idState = {
-  front: { img: null, rot: 0, zoom: 1, bright: 1, contrast: 1 },
-  back: { img: null, rot: 0, zoom: 1, bright: 1, contrast: 1 },
+  front: { img: null, rot: 0, zoom: 1, bright: 1, contrast: 1, flipX: false, flipY: false, crop: null },
+  back: { img: null, rot: 0, zoom: 1, bright: 1, contrast: 1, flipX: false, flipY: false, crop: null },
 };
+
+// Crop is kept non-destructively as a source rectangle {x, y, w, h} in original-image
+// pixels; the canvas draw below applies it before rotate / flip / filters.
+function sourceRect(st) {
+  const c = st.crop;
+  if (!c || !st.img) return { x: 0, y: 0, w: st.img ? st.img.width : 1, h: st.img ? st.img.height : 1 };
+  const x = Math.max(0, Math.min(st.img.width - 1, c.x));
+  const y = Math.max(0, Math.min(st.img.height - 1, c.y));
+  return {
+    x,
+    y,
+    w: Math.max(1, Math.min(st.img.width - x, c.w)),
+    h: Math.max(1, Math.min(st.img.height - y, c.h)),
+  };
+}
 
 function drawIdSide(side) {
   const st = idState[side];
@@ -2788,23 +2950,26 @@ function drawIdSide(side) {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
   if (st.img) {
+    const src = sourceRect(st);
     const rad = (st.rot * Math.PI) / 180;
     const rotated = Math.abs(st.rot % 180) === 90;
-    const effW = rotated ? st.img.height : st.img.width;
-    const effH = rotated ? st.img.width : st.img.height;
+    const effW = rotated ? src.h : src.w;
+    const effH = rotated ? src.w : src.h;
     const cover = Math.max(W / effW, H / effH) * st.zoom;
+    const dw = src.w * cover;
+    const dh = src.h * cover;
     ctx.translate(W / 2, H / 2);
     ctx.rotate(rad);
+    ctx.scale(st.flipX ? -1 : 1, st.flipY ? -1 : 1);
     ctx.filter = `brightness(${st.bright}) contrast(${st.contrast})`;
-    const dw = st.img.width * cover;
-    const dh = st.img.height * cover;
-    ctx.drawImage(st.img, -dw / 2, -dh / 2, dw, dh);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(st.img, src.x, src.y, src.w, src.h, -dw / 2, -dh / 2, dw, dh);
   } else {
     ctx.fillStyle = '#9CA3AF';
-    ctx.font = '600 36px "Segoe UI", sans-serif';
+    ctx.font = '600 36px "Segoe UI", "Nirmala UI", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(side === 'front' ? 'Front side' : 'Back side', W / 2, H / 2);
+    ctx.fillText(side === 'front' ? t('idFront') : t('idBack'), W / 2, H / 2);
   }
   ctx.restore();
 }
@@ -2821,6 +2986,28 @@ function loadImageFile(file, onLoad) {
   reader.readAsDataURL(file);
 }
 
+function resetIdInputs(side) {
+  const cap = side === 'front' ? 'Front' : 'Back';
+  for (const [id, val] of [[`id${cap}Zoom`, 1], [`id${cap}Bright`, 1], [`id${cap}Contrast`, 1]]) {
+    if ($(id)) $(id).value = val;
+  }
+}
+
+function resetIdSide(side, quiet) {
+  const st = idState[side];
+  if (!st) return;
+  st.rot = 0;
+  st.zoom = 1;
+  st.bright = 1;
+  st.contrast = 1;
+  st.flipX = false;
+  st.flipY = false;
+  st.crop = null;
+  resetIdInputs(side);
+  drawIdSide(side);
+  if (!quiet && st.img) toast(t('idResetDone'), 'good');
+}
+
 function bindIdSide(side) {
   const cap = side === 'front' ? 'Front' : 'Back';
   const fileEl = $(`id${cap}File`);
@@ -2830,9 +3017,8 @@ function bindIdSide(side) {
       if (!file) return;
       loadImageFile(file, (img) => {
         idState[side].img = img;
-        idState[side].rot = 0;
-        idState[side].zoom = 1;
-        drawIdSide(side);
+        resetIdSide(side, true);
+        fileEl.value = '';
       });
     });
   }
@@ -2854,6 +3040,21 @@ document.querySelectorAll('[data-idrot]').forEach((btn) => {
     idState[side].rot = (idState[side].rot + deg + 360) % 360;
     drawIdSide(side);
   });
+});
+document.querySelectorAll('[data-idflip]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const [side, axis] = String(btn.dataset.idflip).split(':');
+    if (!idState[side]) return;
+    if (axis === 'y') idState[side].flipY = !idState[side].flipY;
+    else idState[side].flipX = !idState[side].flipX;
+    drawIdSide(side);
+  });
+});
+document.querySelectorAll('[data-idreset]').forEach((btn) => {
+  btn.addEventListener('click', () => resetIdSide(btn.dataset.idreset));
+});
+document.querySelectorAll('[data-idcrop]').forEach((btn) => {
+  btn.addEventListener('click', () => openCrop('id', btn.dataset.idcrop));
 });
 bindIdSide('front');
 bindIdSide('back');
@@ -2909,7 +3110,7 @@ if ($('idPrintBtn')) {
 }
 
 // ---------------- Passport / Stamp photo sheet ----------------
-const photoState = { img: null, rot: 0, zoom: 1, bright: 1, contrast: 1, count: 4 };
+const photoState = { img: null, rot: 0, zoom: 1, bright: 1, contrast: 1, flipX: false, flipY: false, crop: null, count: 4 };
 
 // Keep in sync with photoGridCapacity() in electron/idcard.js.
 const PHOTO_CAPACITY = {
@@ -2939,23 +3140,26 @@ function drawPhotoCanvas() {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
   if (photoState.img) {
+    const src = sourceRect(photoState);
     const rad = (photoState.rot * Math.PI) / 180;
     const rotated = Math.abs(photoState.rot % 180) === 90;
-    const effW = rotated ? photoState.img.height : photoState.img.width;
-    const effH = rotated ? photoState.img.width : photoState.img.height;
+    const effW = rotated ? src.h : src.w;
+    const effH = rotated ? src.w : src.h;
     const cover = Math.max(W / effW, H / effH) * photoState.zoom;
+    const dw = src.w * cover;
+    const dh = src.h * cover;
     ctx.translate(W / 2, H / 2);
     ctx.rotate(rad);
+    ctx.scale(photoState.flipX ? -1 : 1, photoState.flipY ? -1 : 1);
     ctx.filter = `brightness(${photoState.bright}) contrast(${photoState.contrast})`;
-    const dw = photoState.img.width * cover;
-    const dh = photoState.img.height * cover;
-    ctx.drawImage(photoState.img, -dw / 2, -dh / 2, dw, dh);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(photoState.img, src.x, src.y, src.w, src.h, -dw / 2, -dh / 2, dw, dh);
   } else {
     ctx.fillStyle = '#9CA3AF';
-    ctx.font = '600 22px "Segoe UI", sans-serif';
+    ctx.font = '600 22px "Segoe UI", "Nirmala UI", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Photo', W / 2, H / 2);
+    ctx.fillText(t('idPhotoHeading'), W / 2, H / 2);
   }
   ctx.restore();
 }
@@ -2993,15 +3197,27 @@ function updatePhotoPrice() {
   if ($('phPrice')) $('phPrice').textContent = rate > 0 ? `₹${rate}` : '—';
 }
 
+function resetPhoto(quiet) {
+  photoState.rot = 0;
+  photoState.zoom = 1;
+  photoState.bright = 1;
+  photoState.contrast = 1;
+  photoState.flipX = false;
+  photoState.flipY = false;
+  photoState.crop = null;
+  for (const id of ['idPhotoZoom', 'idPhotoBright', 'idPhotoContrast']) if ($(id)) $(id).value = 1;
+  drawPhotoCanvas();
+  if (!quiet && photoState.img) toast(t('idResetDone'), 'good');
+}
+
 if ($('idPhotoFile')) {
   $('idPhotoFile').addEventListener('change', () => {
     const file = $('idPhotoFile').files && $('idPhotoFile').files[0];
     if (!file) return;
     loadImageFile(file, (img) => {
       photoState.img = img;
-      photoState.rot = 0;
-      photoState.zoom = 1;
-      drawPhotoCanvas();
+      resetPhoto(true);
+      $('idPhotoFile').value = '';
     });
   });
 }
@@ -3010,6 +3226,19 @@ document.querySelectorAll('[data-phrot]').forEach((btn) => {
     photoState.rot = (photoState.rot + Number(btn.dataset.phrot) + 360) % 360;
     drawPhotoCanvas();
   });
+});
+document.querySelectorAll('[data-phflip]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (btn.dataset.phflip === 'y') photoState.flipY = !photoState.flipY;
+    else photoState.flipX = !photoState.flipX;
+    drawPhotoCanvas();
+  });
+});
+document.querySelectorAll('[data-phreset]').forEach((btn) => {
+  btn.addEventListener('click', () => resetPhoto());
+});
+document.querySelectorAll('[data-phcrop]').forEach((btn) => {
+  btn.addEventListener('click', () => openCrop('photo'));
 });
 for (const [id, key] of [['idPhotoZoom', 'zoom'], ['idPhotoBright', 'bright'], ['idPhotoContrast', 'contrast']]) {
   if ($(id)) $(id).addEventListener('input', () => { photoState[key] = Number($(id).value) || 1; drawPhotoCanvas(); });
@@ -3061,6 +3290,399 @@ document.querySelectorAll('[data-idmode]').forEach((btn) => {
   });
 });
 
+// ---------------- Crop editor (Cropper.js 1.6.2, MIT, vendored offline) ----------------
+const CROP_MAX_EDGE = 1600;
+let cropState = null; // { kind: 'id' | 'photo', side?, cropper, meta }
+
+function cropTargetState() {
+  if (!cropState) return null;
+  return cropState.kind === 'id' ? idState[cropState.side] : photoState;
+}
+
+// Render the current rotated / flipped / filtered view at natural-ish size; the
+// selection made on it is mapped back to original-image pixels on Apply.
+function buildCropView(st) {
+  const img = st.img;
+  const rotated = Math.abs(st.rot % 180) === 90;
+  const effW = rotated ? img.height : img.width;
+  const effH = rotated ? img.width : img.height;
+  const fit = Math.min(1, CROP_MAX_EDGE / Math.max(effW, effH));
+  const scale = fit * st.zoom;
+  const vw = Math.max(1, Math.round(effW * scale));
+  const vh = Math.max(1, Math.round(effH * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = vw;
+  canvas.height = vh;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, vw, vh);
+  ctx.translate(vw / 2, vh / 2);
+  ctx.rotate((st.rot * Math.PI) / 180);
+  ctx.scale(st.flipX ? -1 : 1, st.flipY ? -1 : 1);
+  ctx.filter = `brightness(${st.bright}) contrast(${st.contrast})`;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, (-img.width * scale) / 2, (-img.height * scale) / 2, img.width * scale, img.height * scale);
+  return { canvas, meta: { scale, vw, vh, rot: st.rot, flipX: st.flipX, flipY: st.flipY } };
+}
+
+function cropMapCorners(rect, meta, img, inverse) {
+  const cx = meta.vw / 2;
+  const cy = meta.vh / 2;
+  const rad = (meta.rot * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const fx = meta.flipX ? -1 : 1;
+  const fy = meta.flipY ? -1 : 1;
+  const sx = img.width / 2;
+  const sy = img.height / 2;
+  const pts = [
+    [rect.x, rect.y],
+    [rect.x + rect.width, rect.y],
+    [rect.x, rect.y + rect.height],
+    [rect.x + rect.width, rect.y + rect.height],
+  ].map(([ax, ay]) => {
+    if (inverse) {
+      // view -> source: undo rotation first, then flip, then translate back.
+      const ux = (ax - cx) / meta.scale;
+      const uy = (ay - cy) / meta.scale;
+      const rx = ux * cos + uy * sin;
+      const ry = -ux * sin + uy * cos;
+      return { x: sx + rx * fx, y: sy + ry * fy };
+    }
+    // source -> view: scale, flip, rotation around the image centre.
+    const x = (ax - sx) * meta.scale * fx;
+    const y = (ay - sy) * meta.scale * fy;
+    return { x: cx + x * cos - y * sin, y: cy + x * sin + y * cos };
+  });
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
+}
+
+function cropViewToSource(rect, meta, img) {
+  const m = cropMapCorners(rect, meta, img, true);
+  const x = Math.max(0, Math.min(img.width - 1, m.minX));
+  const y = Math.max(0, Math.min(img.height - 1, m.minY));
+  return {
+    x,
+    y,
+    w: Math.max(1, Math.min(img.width, m.maxX) - x),
+    h: Math.max(1, Math.min(img.height, m.maxY) - y),
+  };
+}
+
+function cropSourceToView(rect, meta, img) {
+  const m = cropMapCorners({ x: rect.x, y: rect.y, width: rect.w, height: rect.h }, meta, img, false);
+  const x = Math.max(0, Math.min(meta.vw - 1, m.minX));
+  const y = Math.max(0, Math.min(meta.vh - 1, m.minY));
+  return {
+    x,
+    y,
+    width: Math.max(1, Math.min(meta.vw, m.maxX) - x),
+    height: Math.max(1, Math.min(meta.vh, m.maxY) - y),
+  };
+}
+
+function closeCrop() {
+  const cs = cropState;
+  cropState = null;
+  if (cs && cs.cropper) {
+    try { cs.cropper.destroy(); } catch {}
+  }
+  const imgEl = $('cropImg');
+  if (imgEl) {
+    imgEl.onload = null;
+    imgEl.onerror = null;
+    imgEl.removeAttribute('src');
+  }
+  if ($('cropModal')) $('cropModal').classList.add('hidden');
+}
+
+function openCrop(kind, side) {
+  const st = kind === 'id' ? idState[side] : photoState;
+  if (!st || !st.img) return toast(t('idNeedImage'), 'bad');
+  if (typeof window.Cropper !== 'function') return toast(t('cropUnavailable'), 'bad');
+  const modal = $('cropModal');
+  const imgEl = $('cropImg');
+  if (!modal || !imgEl) return;
+  if (cropState) closeCrop();
+  const view = buildCropView(st);
+  cropState = { kind, side, cropper: null, meta: view.meta };
+  modal.classList.remove('hidden');
+  imgEl.onload = () => {
+    if (!cropState) return;
+    const cropper = new window.Cropper(imgEl, {
+      viewMode: 1,
+      dragMode: 'move',
+      autoCropArea: 1,
+      background: false,
+      checkOrientation: false,
+      responsive: true,
+      guides: true,
+      center: true,
+      highlight: false,
+      toggleDragModeOnDblclick: false,
+      rotatable: false,
+      scalable: false,
+    });
+    cropState.cropper = cropper;
+    const cur = st.crop || { x: 0, y: 0, w: st.img.width, h: st.img.height };
+    cropper.setData(cropSourceToView(cur, cropState.meta, st.img));
+  };
+  imgEl.onerror = () => closeCrop();
+  imgEl.src = view.canvas.toDataURL('image/jpeg', 0.92);
+}
+
+function applyCrop() {
+  if (!cropState || !cropState.cropper) return;
+  const st = cropTargetState();
+  if (!st || !st.img) return closeCrop();
+  const img = st.img;
+  const data = cropState.cropper.getData(true);
+  const rect = cropViewToSource(data, cropState.meta, img);
+  const isFull = rect.x <= 1 && rect.y <= 1 && rect.w >= img.width - 1 && rect.h >= img.height - 1;
+  st.crop = isFull ? null : { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.max(1, Math.round(rect.w)), h: Math.max(1, Math.round(rect.h)) };
+  // The crop preview includes zoom, so the new source rect already carries it.
+  st.zoom = 1;
+  if (cropState.kind === 'id') {
+    const cap = cropState.side === 'front' ? 'Front' : 'Back';
+    if ($(`id${cap}Zoom`)) $(`id${cap}Zoom`).value = 1;
+    drawIdSide(cropState.side);
+  } else {
+    if ($('idPhotoZoom')) $('idPhotoZoom').value = 1;
+    drawPhotoCanvas();
+  }
+  closeCrop();
+}
+
+if ($('cropApplyBtn')) $('cropApplyBtn').addEventListener('click', applyCrop);
+if ($('cropCancelBtn')) $('cropCancelBtn').addEventListener('click', closeCrop);
+if ($('cropCloseBtn')) $('cropCloseBtn').addEventListener('click', closeCrop);
+if ($('cropFullBtn')) {
+  $('cropFullBtn').addEventListener('click', () => {
+    if (!cropState || !cropState.cropper) return;
+    const st = cropTargetState();
+    if (!st || !st.img) return;
+    cropState.cropper.setData(cropSourceToView({ x: 0, y: 0, w: st.img.width, h: st.img.height }, cropState.meta, st.img));
+  });
+}
+if ($('cropModal')) {
+  $('cropModal').addEventListener('click', (e) => {
+    if (e.target === $('cropModal')) closeCrop();
+  });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && cropState) closeCrop();
+});
+
+// ---------------- Order image preview + editor ----------------
+// The owner sees the actual uploaded image on the active job and can crop /
+// rotate / flip / brighten it before Approve = Print. The edited file replaces
+// the stored upload, so the edited version is what the printer receives.
+const orderPreviewCache = new Map();
+const ORDER_PREVIEW_CACHE_MAX = 24;
+function cacheOrderPreview(key, pending) {
+  orderPreviewCache.set(key, pending);
+  while (orderPreviewCache.size > ORDER_PREVIEW_CACHE_MAX) {
+    orderPreviewCache.delete(orderPreviewCache.keys().next().value);
+  }
+}
+let imgEditState = null; // { id, itemIndex, cropper, flipX, flipY }
+
+function orderItemImageLike(o, idx) {
+  const it = o && Array.isArray(o.items) && o.items[idx] ? o.items[idx] : o;
+  const mime = String((it && it.mime) || (o && o.mime) || '').toLowerCase();
+  return mime.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'].includes(mime);
+}
+
+function orderImagePreviewHtml(o, idx) {
+  if (!o || o.fileDeleted || !orderItemImageLike(o, idx)) return '';
+  const canEdit = o.status === 'Pending';
+  return `<div class="order-preview" data-preview-id="${o.id}" data-preview-item="${idx}">
+    <div class="order-preview-frame"><img class="order-thumb" alt="${esc(t('imgPreviewAlt'))}" data-thumb-id="${o.id}" data-thumb-item="${idx}"></div>
+    ${canEdit ? `<button type="button" class="btn-md ghost order-edit-btn" data-action="edit-image" data-id="${o.id}" data-item="${idx}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> ${esc(t('editImage'))}</button>` : ''}
+  </div>`;
+}
+
+async function hydrateOrderPreviews() {
+  if (!api || !api.orders || typeof api.orders.previewImage !== 'function') return;
+  const nodes = Array.from(document.querySelectorAll('#heroOrder .order-preview[data-preview-id]'));
+  for (const node of nodes) {
+    const id = node.dataset.previewId;
+    const idx = parseInt(node.dataset.previewItem, 10) || 0;
+    const key = `${id}:${idx}`;
+    const img = node.querySelector('img.order-thumb');
+    if (!img) continue;
+    let pending = orderPreviewCache.get(key);
+    if (!pending) {
+      pending = api.orders.previewImage(id, idx).catch((err) => ({ ok: false, reason: err?.message || '' }));
+      cacheOrderPreview(key, pending);
+    }
+    const res = await pending;
+    if (!img.isConnected) continue;
+    if (res && res.ok && res.dataUrl) {
+      img.src = res.dataUrl;
+      node.classList.add('has-preview');
+      node.classList.remove('preview-failed');
+    } else {
+      orderPreviewCache.delete(key);
+      node.classList.add('preview-failed');
+      const frame = node.querySelector('.order-preview-frame');
+      if (frame) frame.textContent = t('previewUnavailable');
+    }
+  }
+}
+
+function applyImageEditFilter() {
+  const imgEl = $('imgEditImg');
+  if (!imgEl) return;
+  const b = parseInt($('imgEditBright')?.value, 10) || 100;
+  const c = parseInt($('imgEditContrast')?.value, 10) || 100;
+  imgEl.style.filter = `brightness(${b}%) contrast(${c}%)`;
+}
+
+function closeImageEditor() {
+  const st = imgEditState;
+  imgEditState = null;
+  if (st && st.cropper) {
+    try { st.cropper.destroy(); } catch {}
+  }
+  const imgEl = $('imgEditImg');
+  if (imgEl) {
+    imgEl.onload = null;
+    imgEl.onerror = null;
+    imgEl.removeAttribute('src');
+    imgEl.style.filter = '';
+  }
+  if ($('imgEditModal')) $('imgEditModal').classList.add('hidden');
+}
+
+async function openImageEditor(id, itemIndex = 0) {
+  if (!api || !api.orders || typeof api.orders.previewImage !== 'function') return toast(t('previewUnavailable'), 'bad');
+  if (typeof window.Cropper !== 'function') return toast(t('cropUnavailable'), 'bad');
+  const modal = $('imgEditModal');
+  const imgEl = $('imgEditImg');
+  if (!modal || !imgEl) return;
+  const key = `${id}:${itemIndex}`;
+  let res = orderPreviewCache.has(key) ? await orderPreviewCache.get(key) : null;
+  if (!res) {
+    res = await api.orders.previewImage(id, itemIndex).catch((err) => ({ ok: false, reason: err?.message || '' }));
+    cacheOrderPreview(key, Promise.resolve(res));
+  }
+  if (!res || !res.ok || !res.dataUrl) return toast((res && res.reason) || t('previewUnavailable'), 'bad');
+  if (imgEditState) closeImageEditor();
+  if ($('imgEditBright')) $('imgEditBright').value = 100;
+  if ($('imgEditContrast')) $('imgEditContrast').value = 100;
+  imgEditState = { id, itemIndex, cropper: null, flipX: 1, flipY: 1 };
+  modal.classList.remove('hidden');
+  imgEl.onload = () => {
+    if (!imgEditState) return;
+    const cropper = new window.Cropper(imgEl, {
+      viewMode: 1,
+      dragMode: 'move',
+      autoCropArea: 1,
+      background: false,
+      checkOrientation: false,
+      responsive: true,
+      guides: true,
+      center: true,
+      highlight: false,
+      toggleDragModeOnDblclick: false,
+      rotatable: true,
+      scalable: true,
+      zoomable: true,
+      mouseWheelZoom: true,
+    });
+    imgEditState.cropper = cropper;
+  };
+  imgEl.onerror = () => closeImageEditor();
+  imgEl.src = res.dataUrl;
+}
+
+async function applyImageEdit() {
+  const st = imgEditState;
+  if (!st || !st.cropper) return;
+  const bright = parseInt($('imgEditBright')?.value, 10) || 100;
+  const contrast = parseInt($('imgEditContrast')?.value, 10) || 100;
+  let dataUrl = '';
+  try {
+    const cropped = st.cropper.getCroppedCanvas({ maxWidth: 4096, maxHeight: 4096, imageSmoothingQuality: 'high' });
+    if (!cropped || !cropped.width || !cropped.height) throw new Error('empty crop');
+    const out = document.createElement('canvas');
+    out.width = cropped.width;
+    out.height = cropped.height;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.filter = `brightness(${bright}%) contrast(${contrast}%)`;
+    ctx.drawImage(cropped, 0, 0);
+    dataUrl = out.toDataURL('image/png');
+  } catch {
+    return toast(t('imgEditSaveFail'), 'bad');
+  }
+  const btn = $('imgEditApply');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await api.orders.saveEditedImage(st.id, st.itemIndex, dataUrl);
+    if (!res || !res.ok) {
+      toast((res && res.reason) || t('imgEditSaveFail'), 'bad');
+      return;
+    }
+    const editedId = st.id;
+    closeImageEditor();
+    for (const k of [...orderPreviewCache.keys()]) if (k.startsWith(editedId + ':')) orderPreviewCache.delete(k);
+    await refreshOrders();
+    renderDetail();
+    toast(t('imgEditSaved'), 'good');
+  } catch (err) {
+    toast(err.message || t('imgEditSaveFail'), 'bad');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+if ($('imgEditApply')) $('imgEditApply').addEventListener('click', applyImageEdit);
+if ($('imgEditCancel')) $('imgEditCancel').addEventListener('click', closeImageEditor);
+if ($('imgEditCloseBtn')) $('imgEditCloseBtn').addEventListener('click', closeImageEditor);
+if ($('imgEditRotate')) {
+  $('imgEditRotate').addEventListener('click', () => imgEditState?.cropper?.rotate(90));
+}
+if ($('imgEditFlipX')) {
+  $('imgEditFlipX').addEventListener('click', () => {
+    if (!imgEditState?.cropper) return;
+    imgEditState.flipX *= -1;
+    imgEditState.cropper.scaleX(imgEditState.flipX);
+  });
+}
+if ($('imgEditFlipY')) {
+  $('imgEditFlipY').addEventListener('click', () => {
+    if (!imgEditState?.cropper) return;
+    imgEditState.flipY *= -1;
+    imgEditState.cropper.scaleY(imgEditState.flipY);
+  });
+}
+if ($('imgEditReset')) {
+  $('imgEditReset').addEventListener('click', () => {
+    if (!imgEditState?.cropper) return;
+    imgEditState.cropper.reset();
+    imgEditState.flipX = 1;
+    imgEditState.flipY = 1;
+    if ($('imgEditBright')) $('imgEditBright').value = 100;
+    if ($('imgEditContrast')) $('imgEditContrast').value = 100;
+    applyImageEditFilter();
+  });
+}
+if ($('imgEditBright')) $('imgEditBright').addEventListener('input', applyImageEditFilter);
+if ($('imgEditContrast')) $('imgEditContrast').addEventListener('input', applyImageEditFilter);
+if ($('imgEditModal')) {
+  $('imgEditModal').addEventListener('click', (e) => {
+    if (e.target === $('imgEditModal')) closeImageEditor();
+  });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && imgEditState) closeImageEditor();
+});
+
 // ---------------- events ----------------
 
 $('railNav').addEventListener('click', (e) => {
@@ -3091,6 +3713,7 @@ document.addEventListener('click', async (e) => {
     else if (action === 'reject') await rejectOrder(id);
     else if (action === 'done') await act(id, 'done');
     else if (action === 'open-file') await openOrderFile(id, itemIdx);
+    else if (action === 'edit-image') await openImageEditor(id, itemIdx);
     else if (action === 'edit-bill') await editOrderBill(id, itemIdx);
     else if (action === 'whatsapp') {
       const ord = orders.find((x) => x.id === id);
@@ -3133,6 +3756,7 @@ document.addEventListener('keydown', (e) => {
   if (currentView !== 'counter') return;
   if (!$('wizard').classList.contains('hidden')) return;
   if (!$('modal').classList.contains('hidden')) return;
+  if ($('imgEditModal') && !$('imgEditModal').classList.contains('hidden')) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;

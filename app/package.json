@@ -40,6 +40,7 @@
     "files": [
       "cloud/**",
       "electron/**",
+      "!electron/marketing.js",
       "server/**",
       "public/**",
       "shared/**",

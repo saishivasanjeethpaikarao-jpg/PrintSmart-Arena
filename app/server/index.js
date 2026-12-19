@@ -1447,8 +1447,14 @@ class PrintServer {
     let bwPages = 0;
     let colourPages = 0;
     let revenue = 0;
+    // Drawer reconciliation: only finished orders count as money collected.
+    let cashIn = 0;
+    let upiIn = 0;
+    let khataAdded = 0;
     const byMethod = { counter: 0, upi: 0, khata: 0 };
     const custMap = new Map();
+    // Peak-hours analytics: one bucket per clock hour (local time), zero-filled.
+    const peakHours = Array.from({ length: 24 }, (_, hour) => ({ hour, orders: 0, income: 0 }));
 
     for (const o of validOrders) {
       if (o.status === ORDER_STATUS.PRINTED || o.status === ORDER_STATUS.DONE) {
@@ -1458,6 +1464,18 @@ class PrintServer {
       revenue += price;
       const pm = PAYMENT_MODES.includes(o.paymentMethod) ? o.paymentMethod : 'counter';
       byMethod[pm] += price;
+      if (o.status === ORDER_STATUS.PRINTED || o.status === ORDER_STATUS.DONE) {
+        if (pm === 'upi') upiIn += price;
+        else if (pm === 'khata') khataAdded += price;
+        else cashIn += price;
+      }
+
+      const createdMs = Date.parse(o.created || '');
+      if (Number.isFinite(createdMs)) {
+        const bucket = peakHours[new Date(createdMs).getHours()];
+        bucket.orders += 1;
+        bucket.income += price;
+      }
 
       let ordPages = 0;
       if (Array.isArray(o.items) && o.items.length) {
@@ -1487,6 +1505,21 @@ class PrintServer {
       .slice(0, 10);
 
     const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    for (const bucket of peakHours) bucket.income = round2(bucket.income);
+    const busiest = peakHours.reduce(
+      (best, cur) => (cur.orders > best.orders || (cur.orders === best.orders && cur.income > best.income) ? cur : best),
+      peakHours[0]
+    );
+
+    // Drawer tally. Cash/UPI/Khata-added come from finished (Printed/Done) orders only;
+    // Khata-collected sums settlement payments in the same range. Orders do not record
+    // reprint/refund totals yet, so `refunds` is 0 unless an order carries
+    // refundAmount/reprintTotal. `net` = money actually received (cash + UPI + Khata
+    // collected - refunds); Khata-added is a receivable, not cash.
+    const khataCollected = this.khata.paymentsSince(cutoff);
+    const refunds = round2(
+      validOrders.reduce((acc, o) => acc + (Number(o.refundAmount) || 0) + (Number(o.reprintTotal) || 0), 0)
+    );
     return {
       range: r,
       orders: validOrders.length,
@@ -1500,7 +1533,17 @@ class PrintServer {
         upi: round2(byMethod.upi),
         khata: round2(byMethod.khata),
       },
+      payments: {
+        cash: round2(cashIn),
+        upi: round2(upiIn),
+        khataAdded: round2(khataAdded),
+        khataCollected,
+        refunds,
+        net: round2(cashIn + upiIn + khataCollected - refunds),
+      },
       topCustomers,
+      peakHours,
+      busiestHour: busiest.orders > 0 ? busiest.hour : null,
     };
   }
 

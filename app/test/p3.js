@@ -11,6 +11,7 @@ const vm = require('vm');
 const { PrintServer } = require('../server/index.js');
 const { KhataStore } = require('../server/khata.js');
 const { Store } = require('../server/store.js');
+const { RECON_COLUMNS, reconValues } = require('../shared/report-csv.js');
 const { QR_STYLES, QR_EYES, buildQrSvg, qrToSvgDataUrl } = require('../electron/qr.js');
 const { buildPosterHtml, posterDimensionsPx, TEMPLATES } = require('../electron/poster.js');
 const { pickPrinterForOrder, classifyPrinterStatus } = require('../electron/print.js');
@@ -422,7 +423,155 @@ async function runP3Tests(ok) {
       assert.strictEqual(repAll.orders, 4);
       assert.strictEqual(repAll.revenue, 74);
       assert.strictEqual(repAll.topCustomers[0].name, 'Display Student');
-      ok('P3 server GET /api/reports?range=today|week|month|all accuracy');
+
+      // Peak-hours analytics: 24 zero-filled hour buckets, totals add up, busiest hour points at the max
+      for (const [label, rep] of [['today', repToday], ['week', repWeek], ['month', repMonth], ['all', repAll]]) {
+        assert.ok(Array.isArray(rep.peakHours), `${label}: peakHours must be an array`);
+        assert.strictEqual(rep.peakHours.length, 24, `${label}: peakHours must have 24 entries`);
+        rep.peakHours.forEach((bucket, i) => {
+          assert.strictEqual(bucket.hour, i, `${label}: peakHours[${i}].hour`);
+          assert.ok(Number.isInteger(bucket.orders) && bucket.orders >= 0, `${label}: peakHours[${i}].orders`);
+          assert.ok(typeof bucket.income === 'number' && bucket.income >= 0, `${label}: peakHours[${i}].income`);
+          if (bucket.orders === 0) assert.strictEqual(bucket.income, 0, `${label}: empty hour ${i} must have 0 income`);
+        });
+        const peakOrders = rep.peakHours.reduce((s, b) => s + b.orders, 0);
+        const peakIncome = rep.peakHours.reduce((s, b) => s + b.income, 0);
+        assert.strictEqual(peakOrders, rep.orders, `${label}: peak-hour orders must add up to rep.orders`);
+        assert.ok(Math.abs(peakIncome - rep.revenue) < 0.01, `${label}: peak-hour income must add up to rep.revenue`);
+        const maxOrders = Math.max(...rep.peakHours.map((b) => b.orders));
+        if (rep.orders > 0) {
+          assert.ok(Number.isInteger(rep.busiestHour) && rep.busiestHour >= 0 && rep.busiestHour < 24, `${label}: busiestHour must be 0..23`);
+          assert.strictEqual(rep.peakHours[rep.busiestHour].orders, maxOrders, `${label}: busiestHour must be the max-orders hour`);
+        } else {
+          assert.strictEqual(rep.busiestHour, null, `${label}: busiestHour must be null when empty`);
+        }
+      }
+      const hourOf = (id) => new Date(Date.parse(srv.store.getOrder(id).created)).getHours();
+      assert.ok(repMonth.peakHours[hourOf('1111222233334444')].orders >= 1, 'month peak hours must contain the 10-day-old order');
+      assert.ok(repAll.peakHours[hourOf('5555666677778888')].orders >= 1, 'all peak hours must contain the 40-day-old order');
+      ok('P3 server GET /api/reports?range=today|week|month|all accuracy (incl. 24-hour peakHours + busiestHour)');
+    } finally {
+      await srv.stop();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  // 4b. Drawer reconciliation (/api/reports payments) + CSV reconciliation columns
+  {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'psa-p3-recon-'));
+    const srv = new PrintServer({
+      dataDir: dir,
+      publicDir: path.join(__dirname, '..', 'public'),
+      preferredPort: 49410,
+      logger: { log() {}, error: console.error },
+    });
+    const port = await srv.start();
+    const base = `http://127.0.0.1:${port}`;
+    const shopHeaders = { 'x-shop-token': srv.store.getSettings().shopToken };
+    const jsonHeaders = { ...shopHeaders, 'Content-Type': 'application/json' };
+    const DAY = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    const seed = (id, createdMs, patch) =>
+      srv.store.addOrder({
+        id,
+        token: `tok-${id}`,
+        customer: `Cust ${id.slice(-2)}`,
+        file: `${id}.pdf`,
+        saved: `${id}.pdf`,
+        copies: 1,
+        pages: 1,
+        billablePages: 1,
+        colour: 'B/W',
+        status: 'Printed',
+        paymentMethod: 'counter',
+        price: 0,
+        ...patch,
+        created: new Date(createdMs).toISOString(),
+      });
+
+    try {
+      // Mixed-payment day: cash + UPI + Khata order, plus a Pending cash order and a Rejected Khata order.
+      seed('aaaa000000000001', now, { price: 100, status: 'Printed', paymentMethod: 'counter' });
+      seed('aaaa000000000002', now, { price: 50, status: 'Done', paymentMethod: 'upi' });
+      seed('aaaa000000000003', now, { price: 30, status: 'Printed', paymentMethod: 'khata' });
+      seed('aaaa000000000004', now, { price: 999, status: 'Pending', paymentMethod: 'counter' });
+      seed('aaaa000000000005', now, { price: 999, status: 'Rejected', paymentMethod: 'khata' });
+      // Date-range boundary: exactly local midnight is "today"; one second earlier is not.
+      seed('aaaa000000000006', midnight.getTime(), { price: 1, status: 'Printed', paymentMethod: 'counter' });
+      seed('aaaa000000000007', midnight.getTime() - 1000, { price: 40, status: 'Printed', paymentMethod: 'counter' });
+      seed('aaaa000000000008', now - 20 * DAY, { price: 7, status: 'Done', paymentMethod: 'upi' });
+      seed('aaaa000000000009', now - 40 * DAY, { price: 11, status: 'Printed', paymentMethod: 'khata' });
+
+      // Khata settlement now (₹20) + one backdated 10-day-old settlement (₹5).
+      const cust = await (
+        await fetch(`${base}/api/khata`, {
+          method: 'POST',
+          headers: jsonHeaders,
+          body: JSON.stringify({ name: 'Ravi Kumar' }),
+        })
+      ).json();
+      const settle = await fetch(`${base}/api/khata/${cust.id}/settle`, {
+        method: 'POST',
+        headers: jsonHeaders,
+        body: JSON.stringify({ amount: 20, method: 'cash' }),
+      });
+      assert.strictEqual(settle.status, 200);
+      srv.khata.customers.find((c) => c.id === cust.id).entries.push({
+        id: 'old-settlement',
+        type: 'payment',
+        amount: 5,
+        orderId: '',
+        tokenNo: 0,
+        method: 'upi',
+        note: 'backdated for range test',
+        at: new Date(now - 10 * DAY).toISOString(),
+      });
+
+      const getRep = async (range) => (await fetch(`${base}/api/reports?range=${range}`, { headers: shopHeaders })).json();
+      const repToday = await getRep('today');
+      assert.deepStrictEqual(
+        Object.keys(repToday.payments).sort(),
+        ['cash', 'khataAdded', 'khataCollected', 'net', 'refunds', 'upi'],
+        'payments must expose exactly cash, upi, khataAdded, khataCollected, refunds, net'
+      );
+      assert.strictEqual(repToday.payments.cash, 101); // ₹100 finished cash + ₹1 at exactly midnight
+      assert.strictEqual(repToday.payments.upi, 50);
+      assert.strictEqual(repToday.payments.khataAdded, 30); // finished Khata order
+      assert.strictEqual(repToday.payments.khataCollected, 20); // settlement recorded now
+      assert.strictEqual(repToday.payments.refunds, 0); // no reprint/refund totals are recorded on orders yet
+      assert.strictEqual(repToday.payments.net, 171); // cash + UPI + Khata collected - refunds
+      // Existing fields stay intact: revenue/byMethod still bill every valid order (incl. Pending),
+      // while `payments` only counts finished ones.
+      assert.strictEqual(repToday.revenue, 1180);
+      assert.strictEqual(repToday.byMethod.counter, 1100);
+      assert.strictEqual(repToday.byMethod.khata, 30);
+      assert.strictEqual(repToday.orders, 5);
+
+      const repWeek = await getRep('week');
+      assert.strictEqual(repWeek.payments.cash, 141); // + ₹40 from 1 second before midnight (yesterday)
+      assert.strictEqual(repWeek.payments.khataCollected, 20); // 10-day-old settlement is outside the week
+      assert.strictEqual(repWeek.payments.net, 211);
+
+      const repMonth = await getRep('month');
+      assert.strictEqual(repMonth.payments.upi, 57); // + ₹7 from 20 days ago
+      assert.strictEqual(repMonth.payments.khataCollected, 25); // + ₹5 from 10 days ago
+      assert.strictEqual(repMonth.payments.net, 223);
+
+      const repAll = await getRep('all');
+      assert.strictEqual(repAll.payments.khataAdded, 41); // + ₹11 from 40 days ago
+      assert.strictEqual(repAll.payments.net, 223);
+
+      // CSV export columns: main.js appends the same reconciliation totals as the screen.
+      assert.deepStrictEqual([...RECON_COLUMNS], ['cash', 'upi', 'khataAdded', 'khataCollected', 'refunds', 'net']);
+      assert.deepStrictEqual(reconValues(repToday), [101, 50, 30, 20, 0, 171]);
+      assert.deepStrictEqual(reconValues({}), [0, 0, 0, 0, 0, 0]);
+      const mainSrc = fs.readFileSync(path.resolve(__dirname, '..', 'electron', 'main.js'), 'utf8');
+      assert.ok(mainSrc.includes('...RECON_COLUMNS'), 'CSV summary header must append the reconciliation columns');
+      assert.ok(mainSrc.includes('...recon'), 'CSV summary row must append the reconciliation totals');
+
+      ok('P3 reconciliation payments (cash/UPI/Khata added/Khata collected), range boundary & CSV columns');
     } finally {
       await srv.stop();
       fs.rmSync(dir, { recursive: true, force: true });

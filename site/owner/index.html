@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF8EE">
+<title>PrintSmart Arena Owner — Shop dashboard</title>
+<meta name="description" content="PrintSmart Arena owner dashboard: live orders, Approve = Print and today's summary from your phone.">
+<link rel="canonical" href="https://print.arenaai.in/owner/">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PS Owner">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://mehvmxjpwxhechmcqixu.supabase.co; img-src 'self' data: https://mehvmxjpwxhechmcqixu.supabase.co; style-src 'self'; font-src 'self'; script-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src https://mehvmxjpwxhechmcqixu.supabase.co">
+<link rel="icon" href="../assets/logo.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="theme-init.js"></script>
+<link href="../assets/fonts/fonts-local.css" rel="stylesheet">
+<link href="vendor/cropper.min.css" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="nav">
+    <div class="brand">
+      <a class="brand-mark" href="./" aria-label="PrintSmart Arena">
+        <img src="../assets/arena-logo.jpg" alt="Arena logo" width="36" height="36">
+      </a>
+      <span class="brand-text">
+        <a class="brand-name" href="./">PrintSmart</a>
+        <a class="by-arena" href="https://arenaai.in" target="_blank" rel="noopener">by Arena</a>
+      </span>
+    </div>
+    <div class="head-actions">
+      <div class="lang-switch" role="group" aria-label="Language / भाषा / భాష">
+        <button type="button" class="lang-pill" data-lang="en">EN</button>
+        <button type="button" class="lang-pill" data-lang="hi">हिंदी</button>
+        <button type="button" class="lang-pill" data-lang="te">తెలుగు</button>
+      </div>
+      <button id="themeBtn" class="icon-btn" type="button">
+        <svg class="ico-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="ico-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button id="logoutBtn" class="icon-btn hidden" type="button" data-i18n-aria="logout">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section id="bootView" class="view">
+    <div class="boot-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <p data-i18n="checkingSession">Login check ho raha hai…</p>
+    </div>
+  </section>
+
+  <section id="loginView" class="view hidden">
+    <div class="login-grid">
+      <div class="hero-min">
+        <span class="eyebrow"><i></i><span data-i18n="loginEyebrow">Owner dashboard</span></span>
+        <h1 data-i18n="loginTitle">Apne shop ka control, phone se.</h1>
+        <p class="lead" data-i18n="loginLead">Live orders dekho, print approve karo, aur aaj ka hisaab check karo.</p>
+        <div class="login-preview" aria-hidden="true">
+          <div class="preview-top">
+            <span class="preview-token">#014</span>
+            <span class="badge Pending" data-i18n="statusPending">Ready</span>
+          </div>
+          <div class="preview-file">
+            <b>Notes.pdf</b>
+            <small>12 pg × 1 · B/W</small>
+          </div>
+          <div class="preview-foot">
+            <span data-i18n="totalLabel">Total</span>
+            <b class="preview-price">₹24</b>
+          </div>
+          <div class="preview-approve" data-i18n="approveBtn">Approve &amp; Print</div>
+        </div>
+      </div>
+      <form id="loginForm" class="card auth-card" novalidate>
+        <h2 class="auth-title" data-i18n="loginCardTitle">Shop login</h2>
+        <button id="googleBtn" class="btn google-btn" type="button">
+          <svg class="google-g" width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span data-i18n="googleBtn">Continue with Google</span>
+        </button>
+        <div class="auth-or" aria-hidden="true"><span data-i18n="loginOr">or</span></div>
+        <label for="email" data-i18n="emailLabel">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" required data-i18n-ph="emailPh" placeholder="shop@email.com">
+        <label for="password" data-i18n="passwordLabel">Password</label>
+        <div class="pass-wrap">
+          <input id="password" name="password" type="password" autocomplete="current-password" required data-i18n-ph="passwordPh" placeholder="Password">
+          <button id="passToggle" class="pass-toggle" type="button" aria-pressed="false" data-i18n-aria="showPass">
+            <svg class="ico-eye" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="ico-eye-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+        <button id="loginBtn" class="btn primary block" type="submit"><span data-i18n="loginBtn">Login</span></button>
+        <p id="loginMsg" class="msg" role="alert"></p>
+        <p class="hint" data-i18n="loginHint">Wahi email/password jo shop PC app me use hota hai.</p>
+      </form>
+    </div>
+  </section>
+
+  <section id="shopMissingView" class="view hidden">
+    <div class="card state-card">
+      <b data-i18n="shopMissingTitle">Shop nahi mili</b>
+      <p data-i18n="shopMissingText">Is account se koi shop linked nahi hai.</p>
+      <button id="retryShopBtn" class="btn ghost" type="button" data-i18n="retry">Retry</button>
+    </div>
+  </section>
+
+  <section id="dashView" class="view hidden">
+    <div id="branchWrap" class="branch-wrap hidden">
+      <span class="branch-label" data-i18n="branchLabel">Branch</span>
+      <div id="branchChips" class="chips"></div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="sum-tile">
+        <small data-i18n="summaryToday">Aaj ke orders</small>
+        <b id="sumToday">0</b>
+      </div>
+      <div class="sum-tile money-tile">
+        <small data-i18n="summaryCollected">Aaj ki kamai</small>
+        <b id="sumCollected" class="money">₹0</b>
+      </div>
+      <div class="sum-tile">
+        <small data-i18n="summaryWaiting">Baaki orders</small>
+        <b id="sumWaiting">0</b>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2 data-i18n="ordersTitle">Live orders</h2>
+      <div class="head-tools">
+        <span id="connChip" class="conn-chip" role="status"><i aria-hidden="true"></i><span id="connText">Live</span></span>
+        <button id="refreshBtn" class="icon-btn" type="button" data-i18n-aria="refresh">
+          <svg class="refresh-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="ordersLoading" class="orders-loading hidden" aria-hidden="true">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+
+    <div id="ordersError" class="empty error-card hidden" role="alert">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <b data-i18n="ordersErrorTitle">Orders load nahi hue</b>
+      <span data-i18n="ordersErrorText">Internet check karke dobara try karo.</span>
+      <button id="ordersRetryBtn" class="btn ghost" type="button" data-i18n="retry">Retry</button>
+    </div>
+
+    <div id="ordersList" class="orders"></div>
+
+    <div id="ordersEmpty" class="empty hidden">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      <b data-i18n="ordersEmpty">Abhi koi order nahi hai.</b>
+      <span data-i18n="ordersEmptyHint">Customer QR se file bhejega to order yahan turant dikhega.</span>
+    </div>
+  </section>
+
+  <section id="khataView" class="view hidden">
+    <div class="section-head">
+      <h2 data-i18n="khataTitle">Customer Khata</h2>
+      <span class="pill-readonly" data-i18n="khataReadOnly">Read only</span>
+    </div>
+    <p class="hint khata-note" data-i18n="khataNote">Read-only hisaab cloud orders se.</p>
+
+    <div id="khataSummary" class="khata-summary hidden">
+      <div class="counter">
+        <small data-i18n="khataTotalLabel">Total</small>
+        <b id="khataTotal">₹0</b>
+      </div>
+      <div class="counter">
+        <small data-i18n="khataCustomersLabel">Customers</small>
+        <b id="khataCustomers">0</b>
+      </div>
+    </div>
+
+    <div id="khataList" class="khata"></div>
+    <div id="khataEmpty" class="empty hidden">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <b data-i18n="khataEmpty">Abhi koi customer hisaab nahi hai.</b>
+    </div>
+  </section>
+
+  <section id="detailView" class="view hidden">
+    <button id="backBtn" class="back-btn" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      <span data-i18n="detailBack">Wapas</span>
+    </button>
+    <div id="detailBody"></div>
+  </section>
+
+</main>
+
+<nav id="tabbar" class="tabbar hidden" aria-label="Main">
+  <button id="tabOrders" class="tab on" type="button">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+    <span data-i18n="ordersTab">Orders</span>
+  </button>
+  <button id="tabKhata" class="tab" type="button">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    <span data-i18n="khataTab">Khata</span>
+  </button>
+</nav>
+
+<footer>
+  <div class="foot-base">
+    <span>PrintSmart Arena</span>
+    <span class="foot-links">
+      <a href="https://arenaai.in" target="_blank" rel="noopener">by Arena</a>
+      <span data-i18n="footerNote">Owner PWA · print.arenaai.in/owner</span>
+    </span>
+  </div>
+</footer>
+
+<section id="editorSheet" class="editor-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+  <header class="editor-head">
+    <button id="editorClose" class="icon-btn editor-x" type="button" data-editor-close data-i18n-aria="editorClose">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div class="editor-head-text">
+      <h2 id="editorTitle" data-i18n="editorTitle">Edit image</h2>
+      <small id="editorFileName" class="editor-file"></small>
+    </div>
+  </header>
+  <div id="editorStage" class="editor-stage"></div>
+  <div class="editor-tools">
+    <div id="editorToolbar" class="editor-toolbar" role="group" aria-label="Image tools">
+      <button type="button" class="editor-tool" data-act="rotateL" data-i18n-aria="editorRotateL">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 2v6h6"/><path d="M2.66 15.57a10 10 0 1 0 .57-8.38"/></svg>
+      </button>
+      <button type="button" class="editor-tool" data-act="rotateR" data-i18n-aria="editorRotateR">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 2v6h-6"/><path d="M21.34 15.57a10 10 0 1 1-.57-8.38"/></svg>
+      </button>
+      <button type="button" class="editor-tool" data-act="flipH" data-i18n-aria="editorFlipH">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><line x1="12" y1="2" x2="12" y2="22" stroke-dasharray="2 3"/></svg>
+      </button>
+      <button type="button" class="editor-tool" data-act="flipV" data-i18n-aria="editorFlipV">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3"/><path d="M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><line x1="2" y1="12" x2="22" y2="12" stroke-dasharray="2 3"/></svg>
+      </button>
+      <button type="button" class="editor-tool" data-act="zoomIn" data-i18n-aria="editorZoomIn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      </button>
+      <button type="button" class="editor-tool" data-act="zoomOut" data-i18n-aria="editorZoomOut">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      </button>
+      <button type="button" class="editor-tool" data-act="reset" data-i18n-aria="editorReset">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      </button>
+    </div>
+    <label class="editor-slider">
+      <span data-i18n="editorBrightness">Brightness</span>
+      <input id="editorBrightness" type="range" min="50" max="150" step="1" value="100">
+      <output id="editorBrightnessVal" for="editorBrightness">100%</output>
+    </label>
+    <label class="editor-slider">
+      <span data-i18n="editorContrast">Contrast</span>
+      <input id="editorContrast" type="range" min="50" max="150" step="1" value="100">
+      <output id="editorContrastVal" for="editorContrast">100%</output>
+    </label>
+    <p id="editorMsg" class="editor-msg hidden" role="alert"></p>
+  </div>
+  <footer class="editor-foot">
+    <button id="editorCancelBtn" class="btn ghost" type="button" data-editor-close data-i18n="editorCancel">Cancel</button>
+    <button id="editorApplyBtn" class="btn primary" type="button"><span data-i18n="editorApply">Apply</span></button>
+  </footer>
+</section>
+
+<div id="offlineBanner" class="offline-banner hidden" role="status" data-i18n="offlineBanner">Internet nahi hai.</div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script src="vendor/cropper.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -17,6 +17,7 @@ import {
   sanitizeFileName,
   sanitizeText,
   sha256Hex,
+  splitColourPages,
 } from '../_shared/cors.ts';
 
 interface PublicBranch {
@@ -24,6 +25,7 @@ interface PublicBranch {
   shop_id: string;
   shop_name: string;
   branch_name: string;
+  counterLabel?: string;
   bw: number;
   colour: number;
   upiId: string;
@@ -32,6 +34,17 @@ interface PublicBranch {
   trialActive: boolean;
   plan?: string;
   cloudPlanRequired?: boolean;
+  finishing?: {
+    binding?: number;
+    lamination?: number;
+    staple?: number;
+    photoPaper?: number;
+  };
+  tiers?: {
+    after?: number;
+    bw?: number;
+    colour?: number;
+  };
 }
 
 interface RawItemInput {
@@ -43,6 +56,7 @@ interface RawItemInput {
   copies?: unknown;
   pages?: unknown;
   colour?: unknown;
+  colourPages?: unknown;
   pageRange?: unknown;
   duplex?: unknown;
   pagesPerSheet?: unknown;
@@ -125,6 +139,12 @@ Deno.serve(async (req: Request) => {
     const token = randomTokenHex(16);
     const tokenHash = await sha256Hex(token);
 
+    const bwRate = Number(branch.bw) || 0;
+    const colourRate = Number(branch.colour) || 0;
+    const tierAfter = Number(branch.tiers?.after) || 0;
+    const tierBwRate = Number(branch.tiers?.bw) || 0;
+    const tierColourRate = Number(branch.tiers?.colour) || 0;
+
     const validatedItems: Array<{
       item_index: number;
       file_name: string;
@@ -143,7 +163,13 @@ Deno.serve(async (req: Request) => {
       colour: 'B/W' | 'Colour';
       unit_rate: number;
       item_price: number;
+      colour_pages: string;
+      tier_applied: boolean;
+      split_group: string;
     }> = [];
+
+    const uploadTargets: Array<{ index: number; storage_path: string }> = [];
+    let firstFileName = '';
 
     for (let i = 0; i < rawItems.length; i += 1) {
       const it = (rawItems[i] || {}) as RawItemInput;
@@ -207,38 +233,95 @@ Deno.serve(async (req: Request) => {
 
       const colourRaw = String(it.colour ?? '').trim().toLowerCase();
       const isColour = colourRaw === 'colour' || colourRaw === 'color' || it.colour === true;
-      const pricing = calculatePrice({
+
+      const basePricing = calculatePrice({
         copies: it.copies,
         pages: effectivePages,
         pageRange: rangeCheck.normalized,
         pagesPerSheet,
         duplex,
         colour: isColour,
-        bwRate: Number(branch.bw) || 0,
-        colourRate: Number(branch.colour) || 0,
+        bwRate,
+        colourRate,
+        tierAfter,
+        tierBwRate,
+        tierColourRate,
       });
 
+      const colourPagesRaw = sanitizeText(it.colourPages ?? '', 200);
+      let parts: Array<ReturnType<typeof calculatePrice> & { isColour: boolean }> | null = null;
+      if (colourPagesRaw && ext === '.pdf' && !isColour) {
+        try {
+          parts = splitColourPages({
+            copies: basePricing.copies,
+            pages: basePricing.pages,
+            pageRange: basePricing.pageRange,
+            colourPages: colourPagesRaw,
+            pagesPerSheet: basePricing.pagesPerSheet,
+            duplex: basePricing.duplex,
+            bwRate,
+            colourRate,
+            tierAfter,
+            tierBwRate,
+            tierColourRate,
+          });
+        } catch (splitErr) {
+          return errorResponse(
+            splitErr instanceof Error ? splitErr.message : 'Invalid colour page range',
+            400,
+          );
+        }
+      }
+
       const storagePath = `${branch.shop_id}/${orderId}/${i}${ext}`;
-      validatedItems.push({
-        item_index: i,
-        file_name: rawName,
-        storage_path: storagePath,
-        mime: EXT_TO_MIME[ext] || 'application/octet-stream',
-        size_bytes: Math.floor(sizeVal),
-        copies: pricing.copies,
-        pages: pricing.pages,
-        selected_pages: pricing.selectedPages,
-        billable_pages: pricing.billablePages,
-        page_range: pricing.pageRange,
-        duplex: pricing.duplex,
-        pages_per_sheet: pricing.pagesPerSheet,
-        fit_a4: fitA4,
-        detected_pages: detectedPages,
-        colour: isColour ? 'Colour' : 'B/W',
-        unit_rate: pricing.rate,
-        item_price: pricing.total,
-      });
+      uploadTargets.push({ index: i, storage_path: storagePath });
+      if (!firstFileName) firstFileName = rawName;
+
+      const partList = Array.isArray(parts) && parts.length
+        ? parts
+        : [{ ...basePricing, isColour }];
+      const splitGroup = partList.length > 1 ? `split-${i}` : '';
+      const mime = EXT_TO_MIME[ext] || 'application/octet-stream';
+      const sizeBytes = Math.floor(sizeVal);
+
+      for (const part of partList) {
+        validatedItems.push({
+          item_index: validatedItems.length,
+          file_name: rawName,
+          storage_path: storagePath,
+          mime,
+          size_bytes: sizeBytes,
+          copies: part.copies,
+          pages: part.pages,
+          selected_pages: part.selectedPages,
+          billable_pages: part.billablePages,
+          page_range: part.pageRange,
+          duplex: part.duplex,
+          pages_per_sheet: part.pagesPerSheet,
+          fit_a4: fitA4,
+          detected_pages: detectedPages,
+          colour: part.isColour ? 'Colour' : 'B/W',
+          unit_rate: part.rate,
+          item_price: part.total,
+          colour_pages: splitGroup ? colourPagesRaw : (part.isColour && colourPagesRaw ? colourPagesRaw : ''),
+          tier_applied: part.tierApplied,
+          split_group: splitGroup,
+        });
+      }
     }
+
+    // Finishing add-ons validated strictly against branch rates
+    const finishPrices: Record<string, number> = {
+      binding: Math.max(0, Number(branch.finishing?.binding) || 0),
+      lamination: Math.max(0, Number(branch.finishing?.lamination) || 0),
+      staple: Math.max(0, Number(branch.finishing?.staple) || 0),
+      photoPaper: Math.max(0, Number(branch.finishing?.photoPaper) || 0),
+    };
+    const rawFinishing = Array.isArray(body.finishing) ? body.finishing : [];
+    const finishing = [...new Set(rawFinishing.map((v) => String(v || '').trim()))]
+      .filter((fid) => finishPrices[fid] > 0)
+      .map((fid) => ({ id: fid, price: Math.round(finishPrices[fid] * 100) / 100 }));
+    const finishingPrice = Math.round(finishing.reduce((s, f) => s + f.price, 0) * 100) / 100;
 
     // Generate atomic daily token for this branch
     const { data: tokenRows, error: tokenErr } = await supabase.rpc('next_daily_token', {
@@ -251,16 +334,19 @@ Deno.serve(async (req: Request) => {
     const tokenNo = Number(tokenRows[0].token_no);
     const tokenDate = String(tokenRows[0].token_date);
 
-    const first = validatedItems[0];
-    const fileSummary = validatedItems.length === 1
-      ? first.file_name
-      : `${first.file_name} (+${validatedItems.length - 1} more)`;
-    const totalPrice = Math.round(
+    const uniqueFileCount = uploadTargets.length;
+    const fileSummary = uniqueFileCount === 1
+      ? firstFileName
+      : `${firstFileName} (+${uniqueFileCount - 1} more)`;
+    const itemsTotal = Math.round(
       validatedItems.reduce((sum, it) => sum + it.item_price, 0) * 100,
     ) / 100;
+    const totalPrice = Math.round((itemsTotal + finishingPrice) * 100) / 100;
 
     const customerName = sanitizeText(body.customer, 60) || 'Walk-in';
     const customerPhone = sanitizeText(body.phone, 20);
+    const createdAt = new Date();
+    const expiresAt = new Date(createdAt.getTime() + 24 * 60 * 60 * 1000).toISOString();
 
     const { error: orderErr } = await supabase.from('orders').insert({
       id: orderId,
@@ -271,11 +357,14 @@ Deno.serve(async (req: Request) => {
       customer_name: customerName,
       customer_phone: customerPhone,
       file_summary: fileSummary,
-      file_count: validatedItems.length,
+      file_count: uniqueFileCount,
       total_price: totalPrice,
+      finishing,
+      finishing_price: finishingPrice,
       status: 'Uploading',
       order_token_hash: tokenHash,
       source: 'cloud',
+      created_at: createdAt.toISOString(),
     });
 
     if (orderErr) {
@@ -302,6 +391,9 @@ Deno.serve(async (req: Request) => {
         colour: it.colour,
         unit_rate: it.unit_rate,
         item_price: it.item_price,
+        colour_pages: it.colour_pages,
+        tier_applied: it.tier_applied,
+        split_group: it.split_group,
       })),
     );
 
@@ -318,17 +410,17 @@ Deno.serve(async (req: Request) => {
       token: string;
     }> = [];
 
-    for (const it of validatedItems) {
+    for (const target of uploadTargets) {
       const { data: signed, error: signErr } = await supabase.storage
         .from('print-files')
-        .createSignedUploadUrl(it.storage_path);
+        .createSignedUploadUrl(target.storage_path);
       if (signErr || !signed) {
         console.error('[create-order] createSignedUploadUrl failed:', signErr);
         await supabase.from('orders').delete().eq('id', orderId);
         return errorResponse('Could not prepare file upload link', 500);
       }
       uploads.push({
-        index: it.item_index,
+        index: target.index,
         path: signed.path,
         signedUrl: signed.signedUrl,
         token: signed.token,
@@ -342,12 +434,17 @@ Deno.serve(async (req: Request) => {
         tokenNo,
         tokenDate,
         price: totalPrice,
+        finishing,
+        finishingPrice,
         status: 'Uploading',
         shopName: branch.shop_name,
         branchName: branch.branch_name,
+        counterLabel: branch.counterLabel || 'Main Counter',
         upiId: branch.upiId,
         file: fileSummary,
-        fileCount: validatedItems.length,
+        fileCount: uniqueFileCount,
+        created: createdAt.toISOString(),
+        expiresAt,
         items: validatedItems.map((it) => ({
           index: it.item_index,
           file: it.file_name,
@@ -363,6 +460,9 @@ Deno.serve(async (req: Request) => {
           colour: it.colour,
           rate: it.unit_rate,
           price: it.item_price,
+          colourPages: it.colour_pages,
+          tierApplied: it.tier_applied,
+          splitGroup: it.split_group,
           mime: it.mime,
           size: it.size_bytes,
         })),

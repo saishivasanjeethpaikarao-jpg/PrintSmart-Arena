@@ -173,7 +173,7 @@ export function parsePageRange(rangeStr: unknown, totalPages: number): PageRange
   return { ok: true, pages, normalized: raw };
 }
 
-// Matches app/server/pricing.js calculatePrice (including P2 pageRange & pagesPerSheet)
+// Matches app/server/pricing.js calculatePrice (including P2 pageRange & pagesPerSheet + P8 tiers)
 export function calculatePrice(opts: {
   copies: unknown;
   pages: unknown;
@@ -183,6 +183,9 @@ export function calculatePrice(opts: {
   colour: boolean;
   bwRate: number;
   colourRate: number;
+  tierAfter?: unknown;
+  tierBwRate?: unknown;
+  tierColourRate?: unknown;
 }): {
   copies: number;
   pages: number;
@@ -192,6 +195,7 @@ export function calculatePrice(opts: {
   pagesPerSheet: 1 | 2 | 4;
   duplex: boolean;
   rate: number;
+  tierApplied: boolean;
   total: number;
 } {
   const c = clamp(toInt(opts.copies, 1), 1, LIMITS.MAX_COPIES);
@@ -208,6 +212,13 @@ export function calculatePrice(opts: {
   const rate = opts.colour
     ? Math.max(0, Number(opts.colourRate) || 0)
     : Math.max(0, Number(opts.bwRate) || 0);
+  const tierRate = opts.colour
+    ? Math.max(0, Number(opts.tierColourRate) || 0)
+    : Math.max(0, Number(opts.tierBwRate) || 0);
+  const tierLimit = Math.max(0, toInt(opts.tierAfter, 0));
+  const perCopy = tierLimit > 0 && tierRate > 0 && billablePages > tierLimit
+    ? tierLimit * rate + (billablePages - tierLimit) * tierRate
+    : billablePages * rate;
   return {
     copies: c,
     pages: p,
@@ -217,8 +228,112 @@ export function calculatePrice(opts: {
     pagesPerSheet: pps,
     duplex,
     rate,
-    total: Math.round(c * billablePages * rate * 100) / 100,
+    tierApplied: perCopy < billablePages * rate,
+    total: Math.round(c * perCopy * 100) / 100,
   };
+}
+
+export function compressRanges(pages: number[]): string {
+  const sorted = [...new Set(pages)].sort((a, b) => a - b);
+  const out: string[] = [];
+  for (let i = 0; i < sorted.length; i += 1) {
+    const start = sorted[i];
+    let end = start;
+    while (i + 1 < sorted.length && sorted[i + 1] === end + 1) {
+      end = sorted[i + 1];
+      i += 1;
+    }
+    out.push(start === end ? String(start) : `${start}-${end}`);
+  }
+  return out.join(',');
+}
+
+export function splitColourPages(opts: {
+  copies: unknown;
+  pages: unknown;
+  pageRange?: unknown;
+  colourPages?: unknown;
+  pagesPerSheet?: unknown;
+  duplex?: unknown;
+  bwRate: number;
+  colourRate: number;
+  tierAfter?: unknown;
+  tierBwRate?: unknown;
+  tierColourRate?: unknown;
+}): Array<ReturnType<typeof calculatePrice> & { isColour: boolean }> | null {
+  const base = calculatePrice({
+    copies: opts.copies,
+    pages: opts.pages,
+    pageRange: opts.pageRange,
+    pagesPerSheet: opts.pagesPerSheet,
+    duplex: opts.duplex,
+    colour: false,
+    bwRate: opts.bwRate,
+    colourRate: opts.colourRate,
+    tierAfter: opts.tierAfter,
+    tierBwRate: opts.tierBwRate,
+    tierColourRate: opts.tierColourRate,
+  });
+  const baseParsed = parsePageRange(base.pageRange, base.pages);
+  if (!baseParsed.ok) {
+    throw new Error(baseParsed.error);
+  }
+  const baseList = baseParsed.pages
+    ? baseParsed.pages
+    : Array.from({ length: base.pages }, (_, k) => k + 1);
+  const baseSet = new Set(baseList);
+
+  const colourParsed = parsePageRange(opts.colourPages, base.pages);
+  if (!colourParsed.ok) {
+    throw new Error(colourParsed.error);
+  }
+  const colourList = colourParsed.pages || [];
+  if (colourList.some((pg) => !baseSet.has(pg))) {
+    throw new Error('Colour pages must be within the selected page range');
+  }
+
+  const colourSet = new Set(colourList);
+  const bwList = baseList.filter((pg) => !colourSet.has(pg));
+  const colourInBase = baseList.filter((pg) => colourSet.has(pg));
+
+  const parts: Array<ReturnType<typeof calculatePrice> & { isColour: boolean }> = [];
+  if (bwList.length) {
+    parts.push({
+      ...calculatePrice({
+        copies: opts.copies,
+        pages: opts.pages,
+        pageRange: compressRanges(bwList),
+        pagesPerSheet: opts.pagesPerSheet,
+        duplex: opts.duplex,
+        colour: false,
+        bwRate: opts.bwRate,
+        colourRate: opts.colourRate,
+        tierAfter: opts.tierAfter,
+        tierBwRate: opts.tierBwRate,
+        tierColourRate: opts.tierColourRate,
+      }),
+      isColour: false,
+    });
+  }
+  if (colourInBase.length) {
+    parts.push({
+      ...calculatePrice({
+        copies: opts.copies,
+        pages: opts.pages,
+        pageRange: compressRanges(colourInBase),
+        pagesPerSheet: opts.pagesPerSheet,
+        duplex: opts.duplex,
+        colour: true,
+        bwRate: opts.bwRate,
+        colourRate: opts.colourRate,
+        tierAfter: opts.tierAfter,
+        tierBwRate: opts.tierBwRate,
+        tierColourRate: opts.tierColourRate,
+      }),
+      isColour: true,
+    });
+  }
+  return parts.length ? parts : null;
 }
 
 export async function sha256Hex(input: string): Promise<string> {

@@ -45,6 +45,8 @@ contextBridge.exposeInMainWorld('psa', {
     act: (id, action, extra) => ipcRenderer.invoke('orders:act', id, action, extra),
     adjust: (id, patch) => ipcRenderer.invoke('orders:adjust', id, patch),
     open: (id, itemIndex) => ipcRenderer.invoke('orders:open', id, itemIndex),
+    previewImage: (id, itemIndex) => ipcRenderer.invoke('orders:preview-image', id, itemIndex),
+    saveEditedImage: (id, itemIndex, dataUrl) => ipcRenderer.invoke('orders:save-edited-image', id, itemIndex, dataUrl),
     onChanged: (cb) => ipcRenderer.on('orders:changed', () => cb()),
   },
   khata: {

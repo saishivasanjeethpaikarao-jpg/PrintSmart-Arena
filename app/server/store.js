@@ -12,6 +12,30 @@ const POSTER_TEMPLATES = Object.freeze(['neon', 'brutal', 'campus', 'hologram', 
 const POSTER_LANGS = Object.freeze(['hi', 'en', 'bilingual', 'te']);
 const QR_STYLES = Object.freeze(['square', 'dots', 'rounded', 'diamond']);
 const QR_EYES = Object.freeze(['sharp', 'rounded', 'leaf']);
+const DEFAULT_STAFF_PERMISSIONS = Object.freeze({ khata: false, reports: false, settings: false, refunds: false });
+const DISPLAY_FONT_SCALES = Object.freeze(['normal', 'large']);
+
+function normalizeStaffPermissions(raw) {
+  const p = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  return {
+    khata: !!p.khata,
+    reports: !!p.reports,
+    settings: !!p.settings,
+    refunds: !!p.refunds,
+  };
+}
+
+const ALLOWED_SETTINGS_KEYS = Object.freeze([
+  'shopName', 'bwRate', 'colourRate', 'idRate', 'photoRate',
+  'finishBinding', 'finishLamination', 'finishStaple', 'finishPhotoPaper',
+  'tierAfter', 'tierBwRate', 'tierColourRate', 'upiId', 'publicBaseUrl',
+  'theme', 'darkMode', 'language',
+  'posterLang', 'posterTemplate', 'posterColor', 'posterTitle', 'posterSubtitle',
+  'posterShowRates', 'posterShowUpi', 'posterShowBrand', 'posterSize',
+  'qrStyle', 'qrEye', 'qrBadge', 'qrMode',
+  'staffPermissions',
+  'displayBanner', 'displayChime', 'displayFontScale', 'displayShowUpi', 'displayCounterLabel',
+]);
 
 function localDateKey(d = new Date()) {
   const y = d.getFullYear();
@@ -42,8 +66,16 @@ const DEFAULTS = {
   pinType: 'pin',
   pinHash: '',
   pinSalt: '',
+  staffPinHash: '',
+  staffPinSalt: '',
+  staffPermissions: { ...DEFAULT_STAFF_PERMISSIONS },
   trialStartedAt: '',
   licenseKey: '',
+  displayBanner: '',
+  displayChime: true,
+  displayFontScale: 'normal',
+  displayShowUpi: false,
+  displayCounterLabel: 'Main Counter',
   posterLang: 'hi',
   posterTemplate: 'standee',
   posterColor: '#4F46E5',
@@ -119,6 +151,7 @@ class Store {
       ...DEFAULTS,
       ...readJsonSafe(this.settingsFile, {}, (v) => v && typeof v === 'object' && !Array.isArray(v)),
     };
+    this.settings.staffPermissions = normalizeStaffPermissions(this.settings.staffPermissions);
     if (!this.settings.shopToken) this.settings.shopToken = crypto.randomBytes(24).toString('hex');
     if (!this.settings.trialStartedAt) this.settings.trialStartedAt = new Date().toISOString();
     this.orders = readJsonSafe(this.ordersFile, [], (v) => Array.isArray(v));
@@ -136,18 +169,30 @@ class Store {
   }
 
   getSettings() {
-    return { ...this.settings };
+    return {
+      ...this.settings,
+      staffPermissions: normalizeStaffPermissions(this.settings.staffPermissions),
+      staffLockEnabled: !!this.settings.staffPinHash,
+    };
   }
 
   /** Settings that are safe to send to a UI/API (never hashes or tokens). */
   getSafeSettings() {
-    const { shopToken, pinHash, pinSalt, licenseKey, ...safe } = this.settings;
-    return safe;
+    const { shopToken, pinHash, pinSalt, staffPinHash, staffPinSalt, licenseKey, ...safe } = this.settings;
+    return {
+      ...safe,
+      staffPermissions: normalizeStaffPermissions(safe.staffPermissions),
+      staffLockEnabled: !!staffPinHash,
+    };
   }
 
   // ---- app lock (PIN or password chosen by the shop) ----
   pinStatus() {
-    return { enabled: !!this.settings.pinHash, type: this.settings.pinType || 'pin' };
+    return {
+      enabled: !!this.settings.pinHash,
+      type: this.settings.pinType || 'pin',
+      staffEnabled: !!this.settings.staffPinHash,
+    };
   }
 
   setPin(type, secret) {
@@ -159,11 +204,45 @@ class Store {
     this._flushSettings();
   }
 
-  verifyPin(secret) {
-    if (!this.settings.pinHash || !this.settings.pinSalt) return false;
-    const hash = crypto.scryptSync(String(secret), this.settings.pinSalt, 32);
-    const known = Buffer.from(this.settings.pinHash, 'hex');
+  setStaffPin(secret) {
+    const s = String(secret ?? '');
+    if (!s) throw new Error('Staff PIN must not be empty');
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = crypto.scryptSync(s, salt, 32).toString('hex');
+    this.settings.staffPinSalt = salt;
+    this.settings.staffPinHash = hash;
+    this._flushSettings();
+  }
+
+  clearStaffPin() {
+    this.settings.staffPinHash = '';
+    this.settings.staffPinSalt = '';
+    this._flushSettings();
+  }
+
+  _verifyScrypt(secret, hashHex, saltHex) {
+    if (!hashHex || !saltHex) return false;
+    const hash = crypto.scryptSync(String(secret), saltHex, 32);
+    const known = Buffer.from(hashHex, 'hex');
     return hash.length === known.length && crypto.timingSafeEqual(hash, known);
+  }
+
+  verifyPin(secret) {
+    return this._verifyScrypt(secret, this.settings.pinHash, this.settings.pinSalt);
+  }
+
+  verifyRolePin(secret) {
+    if (this._verifyScrypt(secret, this.settings.pinHash, this.settings.pinSalt)) {
+      return { ok: true, role: 'owner' };
+    }
+    if (this._verifyScrypt(secret, this.settings.staffPinHash, this.settings.staffPinSalt)) {
+      return {
+        ok: true,
+        role: 'staff',
+        permissions: normalizeStaffPermissions(this.settings.staffPermissions),
+      };
+    }
+    return { ok: false, role: null };
   }
 
   clearPin() {
@@ -185,19 +264,35 @@ class Store {
   /** Public shop info for the customer page (never includes the shop token). */
   getPublicShop() {
     const s = this.settings;
-    return { id: s.shopId, name: s.shopName, bw: s.bwRate, colour: s.colourRate, upiId: s.upiId || '', theme: s.theme, dark: s.darkMode, finishing: { binding: s.finishBinding || 0, lamination: s.finishLamination || 0, staple: s.finishStaple || 0, photoPaper: s.finishPhotoPaper || 0 }, tiers: { after: s.tierAfter || 0, bw: s.tierBwRate || 0, colour: s.tierColourRate || 0 } };
+    return {
+      id: s.shopId,
+      name: s.shopName,
+      bw: s.bwRate,
+      colour: s.colourRate,
+      upiId: s.upiId || '',
+      theme: s.theme,
+      dark: s.darkMode,
+      finishing: {
+        binding: s.finishBinding || 0,
+        lamination: s.finishLamination || 0,
+        staple: s.finishStaple || 0,
+        photoPaper: s.finishPhotoPaper || 0,
+      },
+      tiers: {
+        after: s.tierAfter || 0,
+        bw: s.tierBwRate || 0,
+        colour: s.tierColourRate || 0,
+      },
+      displayBanner: s.displayBanner || '',
+      displayChime: s.displayChime !== false,
+      displayFontScale: s.displayFontScale === 'large' ? 'large' : 'normal',
+      displayShowUpi: !!s.displayShowUpi,
+      displayCounterLabel: s.displayCounterLabel ?? 'Main Counter',
+    };
   }
 
   updateSettings(patch = {}) {
-    const allowed = [
-      'shopName', 'bwRate', 'colourRate', 'idRate', 'photoRate', 'finishBinding', 'finishLamination', 'finishStaple', 'finishPhotoPaper', 'tierAfter', 'tierBwRate', 'tierColourRate', 'upiId', 'publicBaseUrl',
-      'theme', 'darkMode', 'language',
-      'posterLang', 'posterTemplate', 'posterColor', 'posterTitle', 'posterSubtitle',
-      'posterShowRates', 'posterShowUpi', 'posterShowBrand', 'posterSize',
-      'qrStyle', 'qrEye', 'qrBadge',
-      'qrMode',
-    ];
-    for (const key of allowed) {
+    for (const key of ALLOWED_SETTINGS_KEYS) {
       if (patch[key] === undefined) continue;
       if (key === 'qrMode') {
         const mode = String(patch[key] || '').trim().toLowerCase();
@@ -228,8 +323,20 @@ class Store {
       } else if (key === 'idRate' || key === 'photoRate' || key === 'tierBwRate' || key === 'tierColourRate' || key.startsWith('finish')) {
         const n = Number(patch[key]);
         if (Number.isFinite(n) && n >= 0 && n <= 100000) this.settings[key] = Math.round(n * 100) / 100;
-      } else if (key === 'darkMode' || key === 'posterShowRates' || key === 'posterShowUpi' || key === 'posterShowBrand') {
+      } else if (key === 'darkMode' || key === 'posterShowRates' || key === 'posterShowUpi' || key === 'posterShowBrand' || key === 'displayChime' || key === 'displayShowUpi') {
         this.settings[key] = !!patch[key];
+      } else if (key === 'displayFontScale') {
+        const fs = String(patch[key] || '').trim().toLowerCase();
+        if (DISPLAY_FONT_SCALES.includes(fs)) this.settings.displayFontScale = fs;
+      } else if (key === 'displayBanner') {
+        this.settings.displayBanner = String(patch[key] ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 140);
+      } else if (key === 'displayCounterLabel') {
+        const lbl = String(patch[key] ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 40);
+        this.settings.displayCounterLabel = lbl || 'Main Counter';
+      } else if (key === 'staffPermissions') {
+        if (patch[key] && typeof patch[key] === 'object' && !Array.isArray(patch[key])) {
+          this.settings.staffPermissions = normalizeStaffPermissions(patch[key]);
+        }
       } else if (key === 'posterColor') {
         const c = String(patch[key] || '').trim();
         if (/^#[0-9a-fA-F]{6}$/.test(c)) this.settings.posterColor = c.toUpperCase();
@@ -290,6 +397,11 @@ class Store {
         khataCustomerId: existing.khataCustomerId || order.khataCustomerId || '',
         khataCustomerName: existing.khataCustomerName || order.khataCustomerName || '',
         printerTarget: existing.printerTarget || order.printerTarget || '',
+        refundAmount: order.refundAmount !== undefined ? (Number(order.refundAmount) || 0) : (existing.refundAmount || 0),
+        reprintTotal: order.reprintTotal !== undefined ? (Number(order.reprintTotal) || 0) : (existing.reprintTotal || 0),
+        reprintCount: order.reprintCount !== undefined ? (Number(order.reprintCount) || 0) : (existing.reprintCount || 0),
+        refundNote: order.refundNote !== undefined ? order.refundNote : (existing.refundNote || ''),
+        refundedAt: order.refundedAt || existing.refundedAt || '',
       };
       Object.assign(existing, order, { items: normalizedItems }, preserved, { updatedAt: nowIso });
       this._flushOrders();
@@ -375,6 +487,8 @@ class Store {
           fs.unlinkSync(p);
           count += 1;
         }
+        // Edited images keep a .bak next to the file; delete it with the order.
+        if (p && fs.existsSync(p + '.bak')) fs.unlinkSync(p + '.bak');
       } catch {
         /* retried on next sweep */
       }
@@ -439,4 +553,4 @@ class Store {
   }
 }
 
-module.exports = { Store, DEFAULTS, atomicWriteJson, readJsonSafe };
+module.exports = { Store, DEFAULTS, ALLOWED_SETTINGS_KEYS, atomicWriteJson, readJsonSafe };

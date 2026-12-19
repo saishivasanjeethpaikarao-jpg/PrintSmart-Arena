@@ -84,6 +84,8 @@ header.site {
 .btn.green { background: var(--ok); color: var(--ok-ink); }
 .btn.ghost { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
 .btn.sm { padding: 8px 13px; font-size: 13px; }
+.btn.btn-dl { background: linear-gradient(135deg, var(--accent), var(--primary)); color: #1A1207; font-weight: 800; }
+
 
 /* hero */
 .hero { padding: 64px 0 40px; display: grid; grid-template-columns: 1.05fr .95fr; gap: 42px; align-items: center; }
