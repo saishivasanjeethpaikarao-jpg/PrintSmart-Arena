@@ -6,6 +6,16 @@
   ],
   "redirects": [
     {
+      "source": "/updates/printsmart-arena/PrintSmart-Arena-Setup-1.8.0.exe",
+      "destination": "https://github.com/saishivasanjeethpaikarao-jpg/PrintSmart-Arena/releases/download/v1.8.0/PrintSmart-Arena-Setup-1.8.0.exe",
+      "permanent": false
+    },
+    {
+      "source": "/updates/printsmart-arena/PrintSmart-Arena-Setup-1.8.0.exe.blockmap",
+      "destination": "https://github.com/saishivasanjeethpaikarao-jpg/PrintSmart-Arena/releases/download/v1.8.0/PrintSmart-Arena-Setup-1.8.0.exe.blockmap",
+      "permanent": false
+    },
+    {
       "source": "/updates/printsmart-arena/PrintSmart-Arena-Setup-1.7.0.exe",
       "destination": "https://github.com/saishivasanjeethpaikarao-jpg/PrintSmart-Arena/releases/download/v1.7.0/PrintSmart-Arena-Setup-1.7.0.exe",
       "permanent": false

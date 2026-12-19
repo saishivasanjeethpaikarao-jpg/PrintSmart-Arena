@@ -1,5 +1,10 @@
 # Current State — 2026-12-19
 
+## Latest (2026-12-19) — v1.8.0 cut (same day, after the audit below)
+- **Supabase verified live 19 Dec:** bucket `print-files` limit is already 100 MB (004 applied) and all of 005 is present (finishing/tier columns, `push_subscriptions`, `claim_order_lock`, updated `get_public_branch`) — they had been applied via SQL Editor without migration-history rows. Recorded 001–005 as applied (`supabase migration repair`), `db push --dry-run` now reports up-to-date. `create-order` redeployed from disk (v6) and verified HTTP 200 returning `finishing/tiers/counterLabel`; `ping` 200.
+- **Audited tree committed** as `dca9c63` (105 files). **v1.8.0** built: `app/package.json` 1.8.0, `npm test` 85 ✓, `test:ui` ✓, `dist:win` + `stage:release` done (exe 101,170,547 bytes, sha512 in staged `latest.yml`). GitHub Release + site deploy follow in the same step sequence.
+- **Note:** `CONTEXT.md`/`TECHNICAL-PLAN.md` phase tables still describe older pending states (e.g. P5 deploy) — `CURRENT-STATE.md` is the source of truth for status.
+
 ## Latest (2026-12-19) — tree audit, no build/push/deploy
 - **Verified on disk today:** `npm test` → **85 checks passed**; `npm run test:ui` → `SELFTEST OK` + `AUDIT_SCREENS_OK overflows:[]` (1366×768, 14 screens); `node --check` clean on 48 JS files (vendor excluded). Version is still **1.7.0** in `app/package.json`; desktop source is ahead of the published 1.7.0 build, so **v1.8.0 must be cut** (needs Shiv's YES for GitHub/site).
 - **Git state:** branch `master`, HEAD `4616b9d`. Working tree is **dirty and uncommitted**: 27 modified files + 78 untracked files. Nothing was committed, built, pushed, or deployed in this audit.
