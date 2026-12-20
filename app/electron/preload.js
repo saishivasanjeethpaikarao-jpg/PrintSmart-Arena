@@ -20,6 +20,9 @@ contextBridge.exposeInMainWorld('psa', {
   printTest: (printerName) => ipcRenderer.invoke('print:test', printerName),
   poster: {
     preview: () => ipcRenderer.invoke('poster:preview'),
+    marketingPreview: (payload) => ipcRenderer.invoke('poster:marketing-preview', payload || {}),
+    marketingExportPng: (payload) => ipcRenderer.invoke('poster:marketing-export-png', payload || {}),
+    marketingPrint: (payload) => ipcRenderer.invoke('poster:marketing-print', payload || {}),
     dualPreview: () => ipcRenderer.invoke('poster:dual-preview'),
     dualPrint: () => ipcRenderer.invoke('poster:dual-print'),
     print: () => ipcRenderer.invoke('poster:print'),
@@ -45,6 +48,7 @@ contextBridge.exposeInMainWorld('psa', {
     act: (id, action, extra) => ipcRenderer.invoke('orders:act', id, action, extra),
     adjust: (id, patch) => ipcRenderer.invoke('orders:adjust', id, patch),
     open: (id, itemIndex) => ipcRenderer.invoke('orders:open', id, itemIndex),
+    refund: (id, amount) => ipcRenderer.invoke('orders:refund', id, amount),
     previewImage: (id, itemIndex) => ipcRenderer.invoke('orders:preview-image', id, itemIndex),
     saveEditedImage: (id, itemIndex, dataUrl) => ipcRenderer.invoke('orders:save-edited-image', id, itemIndex, dataUrl),
     onChanged: (cb) => ipcRenderer.on('orders:changed', () => cb()),
@@ -103,6 +107,8 @@ contextBridge.exposeInMainWorld('psa', {
     lock: () => ipcRenderer.invoke('pin:lock'),
     set: (payload) => ipcRenderer.invoke('pin:set', payload),
     clear: (current) => ipcRenderer.invoke('pin:clear', current),
+    setStaff: (secret) => ipcRenderer.invoke('pin:set-staff', secret),
+    clearStaff: () => ipcRenderer.invoke('pin:clear-staff'),
   },
   license: {
     status: () => ipcRenderer.invoke('license:status'),

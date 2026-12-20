@@ -1,9 +1,8 @@
 // PrintSmart Arena — Ink & Amber Editorial Marketing Kit
 // Generates authentic, print-ready shop creatives (SVG & HTML) from real shop data.
-// PARKED (audit 2026-12-19): not required by any IPC handler or UI yet, and excluded
-// from the installer build in app/package.json ("!electron/marketing.js"). Wire it
-// into Poster Studio (main.js/preload.js/renderer + tests) before removing the exclusion.
-// HI/TE copy below must be quality-checked by a human before shipping (owner rule).
+// WIRED 2026-12-20: Poster Studio IPC (poster:marketing-*) in main.js/preload.js
+// + renderer marketing row. Included in the installer build again.
+// HI/TE copy below still needs a human quality check before wider rollout (owner rule).
 'use strict';
 
 const INK = '#0B0F14';

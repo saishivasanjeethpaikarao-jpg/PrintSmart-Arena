@@ -611,8 +611,15 @@ async function captureHtmlPage({ html, filePath, width = 794, height = 1123, sca
     fs.mkdirSync(path.dirname(uniqueFile), { recursive: true });
     const renderHtml = scale !== 1 ? html.replace('</head>', `<style>html{zoom:${scale};}</style></head>`) : html;
     fs.writeFileSync(uniqueFile, renderHtml, 'utf8');
+    // A never-shown window may capture blank white before its first paint;
+    // wait for ready-to-paint (with a timeout fallback) before capturing.
+    const painted = new Promise((r) => {
+      const t = setTimeout(r, 1500);
+      win.webContents.once('ready-to-paint', () => { clearTimeout(t); r(); });
+    });
     await win.loadURL(pathToFileURL(uniqueFile).href);
-    await new Promise((r) => setTimeout(r, 400));
+    await painted;
+    await new Promise((r) => setTimeout(r, 150));
     const image = await win.webContents.capturePage();
     return image.toPNG();
   } finally {
@@ -642,8 +649,13 @@ async function captureHtmlPdf({ html, filePath, widthIn = 8.27, heightIn = 11.69
   try {
     fs.mkdirSync(path.dirname(uniqueFile), { recursive: true });
     fs.writeFileSync(uniqueFile, html, 'utf8');
+    const painted = new Promise((r) => {
+      const t = setTimeout(r, 1500);
+      win.webContents.once('ready-to-paint', () => { clearTimeout(t); r(); });
+    });
     await win.loadURL(pathToFileURL(uniqueFile).href);
-    await new Promise((r) => setTimeout(r, 350));
+    await painted;
+    await new Promise((r) => setTimeout(r, 150));
     return await win.webContents.printToPDF({
       printBackground: true,
       pageSize: { width: widthIn, height: heightIn },

@@ -219,7 +219,7 @@ async function runP6Tests(ok) {
     ok(`P6 trilingual /display (DISPLAY_T ${enKeys.length} keys × 3 langs) & 1366x768 CSS rules`);
   }
 
-  // 5. T.en/T.hi/T.te 521-key parity in renderer/app.js, unique IDs, and node --check on all JS files
+  // 5. T.en/T.hi/T.te 561-key parity in renderer/app.js, unique IDs, and node --check on all JS files
   {
     const rendererHtmlPath = path.join(appRoot, 'electron', 'renderer', 'index.html');
     const rendererJsPath = path.join(appRoot, 'electron', 'renderer', 'app.js');
@@ -231,7 +231,7 @@ async function runP6Tests(ok) {
     const enKeys = Object.keys(T.en).sort();
     const hiKeys = Object.keys(T.hi).sort();
     const teKeys = Object.keys(T.te).sort();
-    assert.strictEqual(enKeys.length, 521, `renderer/app.js T.en expected 521 keys, got ${enKeys.length}`);
+    assert.strictEqual(enKeys.length, 561, `renderer/app.js T.en expected 561 keys, got ${enKeys.length}`);
     assert.deepStrictEqual(hiKeys, enKeys, 'renderer/app.js T.hi keys must match T.en');
     assert.deepStrictEqual(teKeys, enKeys, 'renderer/app.js T.te keys must match T.en');
     for (const lang of ['en', 'hi', 'te']) {

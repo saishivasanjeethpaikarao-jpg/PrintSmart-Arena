@@ -49,6 +49,10 @@ const T = {
     readingPdf: 'PDF padh rahe hain…', badPdf: 'PDF kharab ya password-locked hai — sahi PDF chuno',
     fixErrors: 'Pehle galat PDF hatao ya page range theek karo.', waitPdf: 'PDF pages count ho rahe hain, ek second ruko.',
     previewShow: 'Preview', previewHide: 'Hide', pageRange: 'Page range', allPages: 'All',
+    colourPages: 'Colour pages (optional)', colourPagesPh: 'jaise 2, 5-6',
+    finishBinding: 'Binding', finishLamination: 'Lamination', finishStaple: 'Stapling', finishPhotoPaper: 'Photo paper',
+    finishingLabel: 'Finishing', bulkTier: 'Bulk rate',
+    badColourPages: 'Colour pages galat hain — page range ke andar rakho (e.g. 2, 5-6)',
     customRangePh: 'All (e.g. 1-5, 8)', badRange: 'Page range galat hai (e.g. 1-5, 8)',
     sides: 'Sides', oneSide: '1-Side', twoSide: '2-Side (Duplex)', perSheet: 'Per sheet', a4Fit: 'A4 Fit', noA4Fit: 'No A4 Fit',
     pgUnit: 'pg', sideUnit: 'sides', sheetUnit: 'sheets', duplexTag: 'duplex', filesLabel: 'files',
@@ -98,6 +102,10 @@ const T = {
     readingPdf: 'Reading PDF…', badPdf: 'PDF is corrupt or password-locked — choose a valid PDF',
     fixErrors: 'Please remove invalid PDFs or fix the page range first.', waitPdf: 'Still reading PDF pages, please wait.',
     previewShow: 'Preview', previewHide: 'Hide', pageRange: 'Page range', allPages: 'All',
+    colourPages: 'Colour pages (optional)', colourPagesPh: 'e.g. 2, 5-6',
+    finishBinding: 'Binding', finishLamination: 'Lamination', finishStaple: 'Stapling', finishPhotoPaper: 'Photo paper',
+    finishingLabel: 'Finishing', bulkTier: 'Bulk rate',
+    badColourPages: 'Invalid colour pages — keep them inside the page range (e.g. 2, 5-6)',
     customRangePh: 'All (e.g. 1-5, 8)', badRange: 'Invalid page range (e.g. 1-5, 8)',
     sides: 'Sides', oneSide: '1-Side', twoSide: '2-Side (Duplex)', perSheet: 'Per sheet', a4Fit: 'A4 Fit', noA4Fit: 'No A4 Fit',
     pgUnit: 'pg', sideUnit: 'sides', sheetUnit: 'sheets', duplexTag: 'duplex', filesLabel: 'files',
@@ -147,6 +155,10 @@ const T = {
     readingPdf: 'PDF చదువుతోంది…', badPdf: 'PDF పాడైంది లేదా పాస్‌వర్డ్ లాక్ ఉంది — సరైన PDF ఎంచుకోండి',
     fixErrors: 'ముందుగా తప్పు PDF తొలగించండి లేదా పేజీ రేంజ్ సరిచేయండి.', waitPdf: 'PDF పేజీలు లెక్కిస్తున్నాము, ఒక్క క్షణం ఆగండి.',
     previewShow: 'ప్రివ్యూ', previewHide: 'దాచు', pageRange: 'పేజీ రేంజ్', allPages: 'అన్నీ',
+    colourPages: 'కలర్ పేజీలు (ఐచ్ఛికం)', colourPagesPh: 'ఉదా. 2, 5-6',
+    finishBinding: 'బైండింగ్', finishLamination: 'లామినేషన్', finishStaple: 'స్టేపులింగ్', finishPhotoPaper: 'ఫోటో పేపర్',
+    finishingLabel: 'ఫినిషింగ్', bulkTier: 'బల్క్ రేటు',
+    badColourPages: 'కలర్ పేజీలు తప్పు — పేజీ రేంజ్ లోపల ఉంచండి (ఉదా. 2, 5-6)',
     customRangePh: 'అన్నీ (ఉదా. 1-5, 8)', badRange: 'పేజీ రేంజ్ తప్పుగా ఉంది (ఉదా. 1-5, 8)',
     sides: 'వైపులు', oneSide: '1-వైపు', twoSide: '2-వైపులా (డ్యూప్లెక్స్)', perSheet: 'షీట్‌కు', a4Fit: 'A4 ఫిట్', noA4Fit: 'A4 ఫిట్ లేదు',
     pgUnit: 'పేజీ', sideUnit: 'సైడ్లు', sheetUnit: 'షీట్లు', duplexTag: 'డ్యూప్లెక్స్', filesLabel: 'ఫైల్స్',
@@ -178,7 +190,8 @@ let lang = readSavedLang();
 const t = (k) => T[lang]?.[k] || T.hi[k] || k;
 const fmt = (k, vars) => Object.entries(vars || {}).reduce((s, [key, val]) => s.replaceAll(`{${key}}`, String(val)), t(k));
 
-let branchId = '', shop = { name: 'Print Shop', branchName: '', bw: 2, colour: 10, upiId: '', theme: 'violet', dark: true, trialActive: true };
+let branchId = '', shop = { name: 'Print Shop', branchName: '', bw: 2, colour: 10, upiId: '', theme: 'violet', dark: true, trialActive: true, finishing: {}, tiers: {}, counterLabel: '' };
+let finishingSel = new Set();
 let cart = [], pendingUpload = null, currentOrder = null, pollTimer = null, retryHandler = null, isSending = false, pdfJsPromise = null;
 let voiceAutoConfirm = false, isSpeaking = false, voiceToastTimer = null;
 
@@ -225,22 +238,88 @@ function parsePageRange(rangeStr, totalPages) {
 }
 
 function itemCalc(it) {
+  // Mirrors app/public/app.js + server pricing.js exactly: bulk tiers are marginal
+  // (pages above tierAfter at the tier rate, per copy-part), splitter splits the
+  // selected page list into B/W and Colour parts priced separately.
   const parsed = parsePageRange(it.pageRange, it.pages);
-  const selectedPages = parsed.ok && parsed.pages ? parsed.pages.length : it.pages;
+  const baseList = parsed.ok && parsed.pages
+    ? parsed.pages
+    : Array.from({ length: it.pages }, (_, k) => k + 1);
+  const selectedPages = baseList.length;
   const pps = [1, 2, 4].includes(it.pagesPerSheet) ? it.pagesPerSheet : 1;
   const sidesPerCopy = Math.ceil(selectedPages / pps);
   const totalSides = it.copies * sidesPerCopy;
   const sheets = it.duplex ? it.copies * Math.ceil(sidesPerCopy / 2) : totalSides;
+  const tiers = shop.tiers || {};
+  const tierAfter = Number(tiers.after) || 0;
+  const tierRateFor = (isColour) => Number(isColour ? tiers.colour : tiers.bw) || 0;
+  const partPrice = (n, rate, tierRate) =>
+    tierAfter > 0 && tierRate > 0 && n > tierAfter ? tierAfter * rate + (n - tierAfter) * tierRate : n * rate;
   const rate = it.colour === 'colour' ? shop.colour : shop.bw;
-  return { parsed, selectedPages, pps, totalSides, sheets, price: Math.round(totalSides * rate * 100) / 100 };
+  const basePrice = Math.round(totalSides * rate * 100) / 100;
+  let price = Math.round(it.copies * partPrice(sidesPerCopy, rate, tierRateFor(it.colour === 'colour')) * 100) / 100;
+  let mixed = null;
+  if (it.isPdf && it.colour === 'bw' && String(it.colourPages || '').trim()) {
+    const c = parsePageRange(it.colourPages, it.pages);
+    if (c.ok && Array.isArray(c.pages)) {
+      const baseSet = new Set(baseList);
+      const colourList = c.pages.filter((pg) => baseSet.has(pg));
+      const bwPages = selectedPages - colourList.length;
+      if (colourList.length) {
+        price = Math.round(it.copies * (
+          partPrice(Math.ceil(bwPages / pps), shop.bw, tierRateFor(false)) +
+          partPrice(Math.ceil(colourList.length / pps), shop.colour, tierRateFor(true))
+        ) * 100) / 100;
+        if (bwPages > 0) mixed = { bwPages, colourPages: colourList.length };
+      }
+    }
+  }
+  return { parsed, selectedPages, pps, totalSides, sheets, price, mixed, tierApplied: !mixed && price < basePrice };
+}
+
+function colourRangeError(it) {
+  if (!it.isPdf || it.colour !== 'bw' || !String(it.colourPages || '').trim()) return '';
+  const parsed = parsePageRange(it.pageRange, it.pages);
+  const baseList = parsed.ok && parsed.pages ? parsed.pages : Array.from({ length: it.pages }, (_, k) => k + 1);
+  const c = parsePageRange(it.colourPages, it.pages);
+  if (!c.ok || !Array.isArray(c.pages)) return 'badColourPages';
+  const baseSet = new Set(baseList);
+  return c.pages.some((pg) => !baseSet.has(pg)) ? 'badColourPages' : '';
 }
 
 const itemPrice = (it) => itemCalc(it).price;
 const totalPrice = () => Math.round(cart.reduce((s, it) => s + itemPrice(it), 0) * 100) / 100;
+
+function finishingTotal() {
+  const prices = shop.finishing || {};
+  let sum = 0;
+  for (const id of finishingSel) sum += Number(prices[id]) || 0;
+  return Math.round(sum * 100) / 100;
+}
+
+function renderFinishing() {
+  const box = $('finishingBox');
+  if (!box) return;
+  const prices = shop.finishing || {};
+  const rows = [
+    ['binding', t('finishBinding')],
+    ['lamination', t('finishLamination')],
+    ['staple', t('finishStaple')],
+    ['photoPaper', t('finishPhotoPaper')],
+  ].filter(([id]) => Number(prices[id]) > 0);
+  const head = box.querySelector('.finish-head');
+  box.innerHTML = rows.length
+    ? `${head ? head.outerHTML : `<div class="finish-head">${esc(t('finishingLabel'))}</div>`}` + rows.map(([id, label]) => `<label class="finish-check"><input type="checkbox" data-finish="${id}" ${finishingSel.has(id) ? 'checked' : ''}> <span>${label}</span> <b>₹${fmtMoney(prices[id])}</b></label>`).join('')
+    : '';
+  box.classList.toggle('hidden', !rows.length);
+  updatePrice();
+}
 function itemSummaryText(it) {
   const c = itemCalc(it);
   const parts = [`${c.totalSides} ${t('sideUnit')}`, `${c.sheets} ${t('sheetUnit')}${it.duplex ? ' ' + t('duplexTag') : ''}`];
   if (c.pps > 1) parts.push(`${c.pps}/${t('pgUnit')}`);
+  if (c.mixed) parts.push(`${c.mixed.bwPages} B/W + ${c.mixed.colourPages} ${t('colour')}`);
+  if (c.tierApplied) parts.push(t('bulkTier'));
   if (it.isImage && it.photoEnhance) parts.push(t('cleanScanTag'));
   return parts.join(' · ');
 }
@@ -384,6 +463,7 @@ function applyLang() {
   if (peNode('photoEditor')) peFillText();
   if (!$('trialBanner').classList.contains('hidden')) $('trialBanner').textContent = t('errTrial');
   renderCart();
+  renderFinishing();
   if (currentOrder) {
     $('statusBadge').textContent = statusBadgeLabel(currentOrder.status || 'Pending');
     renderBill(currentOrder); renderUpi(currentOrder); updateStatusCopy(currentOrder.status, currentOrder.rejectedReason);
@@ -391,14 +471,16 @@ function applyLang() {
 }
 
 const updatePrice = () => {
-  const total = totalPrice();
+  const finTotal = finishingTotal();
+  const total = Math.round((totalPrice() + finTotal) * 100) / 100;
   $('price').textContent = '₹' + fmtMoney(total);
   const bd = $('priceBreakdown');
   if (!bd) return;
-  if (!cart.length) { bd.classList.add('hidden'); bd.textContent = ''; return; }
+  if (!cart.length && !finishingSel.size) { bd.classList.add('hidden'); bd.textContent = ''; return; }
   let totalSides = 0, totalSheets = 0;
   for (const it of cart) { const c = itemCalc(it); totalSides += c.totalSides; totalSheets += c.sheets; }
-  bd.innerHTML = `<span>${cart.length} ${esc(t('filesLabel'))} · ${totalSides} ${esc(t('sideUnit'))} · ${totalSheets} ${esc(t('sheetUnit'))}</span><b>₹${fmtMoney(total)}</b>`;
+  const finishBit = finishingSel.size ? ` · ${esc(t('finishingLabel'))} ₹${fmtMoney(finTotal)}` : '';
+  bd.innerHTML = `<span>${cart.length} ${esc(t('filesLabel'))} · ${totalSides} ${esc(t('sideUnit'))} · ${totalSheets} ${esc(t('sheetUnit'))}${finishBit}</span><b>₹${fmtMoney(total)}</b>`;
   bd.classList.remove('hidden');
 };
 
@@ -492,6 +574,7 @@ function renderCart() {
         ${scanRow}
         <div class="p2-row"><span class="p2-lbl">${esc(t('pageRange'))}</span><div class="p2-range-wrap"><button type="button" class="p2-chip p2-fit${allOn ? ' on' : ''}" data-range-all="${i}">${esc(t('allPages'))}</button><input type="text" data-field="pageRange" data-idx="${i}" class="${it.rangeError ? 'invalid' : ''}" value="${esc(it.pageRange)}" placeholder="${esc(t('customRangePh'))}"></div></div>
         <div class="range-err${it.rangeError ? '' : ' hidden'}" data-range-err="${i}">${esc(t('badRange'))}</div>
+        ${it.isPdf && it.colour === 'bw' ? `<div class="p2-row"><span class="p2-lbl">${esc(t('colourPages'))}</span><div class="p2-range-wrap"><input type="text" data-field="colourPages" data-idx="${i}" class="${it.colourRangeError ? 'invalid' : ''}" value="${esc(it.colourPages || '')}" placeholder="${esc(t('colourPagesPh'))}"></div></div><div class="range-err${it.colourRangeError ? '' : ' hidden'}" data-colour-err="${i}">${esc(t('badColourPages'))}</div>` : ''}
         <div class="p2-row"><span class="p2-lbl">${esc(t('sides'))}</span><div class="p2-chip-row"><button type="button" class="p2-chip${!it.duplex ? ' on' : ''}" data-duplex="0" data-idx="${i}">${esc(t('oneSide'))}</button><button type="button" class="p2-chip${it.duplex ? ' on' : ''}" data-duplex="1" data-idx="${i}">${esc(t('twoSide'))}</button></div></div>
         <div class="p2-row"><span class="p2-lbl">${esc(t('perSheet'))}</span><div class="p2-chip-row"><button type="button" class="p2-chip${it.pagesPerSheet === 1 ? ' on' : ''}" data-pps="1" data-idx="${i}">1/${esc(t('pgUnit'))}</button><button type="button" class="p2-chip${it.pagesPerSheet === 2 ? ' on' : ''}" data-pps="2" data-idx="${i}">2/${esc(t('pgUnit'))}</button><button type="button" class="p2-chip${it.pagesPerSheet === 4 ? ' on' : ''}" data-pps="4" data-idx="${i}">4/${esc(t('pgUnit'))}</button></div><button type="button" class="p2-chip p2-fit${it.fitA4 ? ' on' : ''}" data-fita4="${i}">${esc(t('a4Fit'))}</button></div>
         <div class="p2-summary" data-item-summary="${i}">${esc(itemSummaryText(it))}</div>
@@ -514,7 +597,7 @@ function addFiles(fileList) {
     const item = {
       file: f, ext, isPdf, isImage, isOffice: OFFICE_EXT.includes(ext),
       previewUrl: isImage ? URL.createObjectURL(f) : '',
-      copies: 1, pages: 1, colour: 'bw', pageRange: '', rangeError: '', duplex: false, pagesPerSheet: 1, fitA4: true, photoEnhance: false,
+      copies: 1, pages: 1, colour: 'bw', pageRange: '', rangeError: '', colourPages: '', colourRangeError: '', duplex: false, pagesPerSheet: 1, fitA4: true, photoEnhance: false,
       detectedPages: null, pdfLoading: isPdf, pdfError: '', pdfDoc: null, previewOpen: false, previewPage: 1, renderTask: null,
     };
     cart.push(item);
@@ -532,7 +615,7 @@ async function fetchJson(url, opts, timeoutMs = 20000) {
 }
 
 function applyShop(d) {
-  shop = { id: d.id || branchId, name: d.shop_name || 'Print Shop', branchName: d.branch_name || '', bw: Number(d.bw) || 2, colour: Number(d.colour) || 10, upiId: d.upiId || '', theme: d.theme || 'violet', dark: d.dark !== false, trialActive: d.trialActive !== false };
+  shop = { id: d.id || branchId, name: d.shop_name || 'Print Shop', branchName: d.branch_name || '', bw: Number(d.bw) || 2, colour: Number(d.colour) || 10, upiId: d.upiId || '', theme: d.theme || 'violet', dark: d.dark !== false, trialActive: d.trialActive !== false, finishing: d.finishing || {}, tiers: d.tiers || {}, counterLabel: d.counterLabel || '' };
   document.body.className = `${shop.dark === false ? 'light' : 'dark'} theme-${THEMES.includes(shop.theme) ? shop.theme : 'violet'}`;
   $('shopName').textContent = shop.name;
   $('shopRates').textContent = fmt('rateFmt', { bw: fmtMoney(shop.bw), colour: fmtMoney(shop.colour) });
@@ -541,6 +624,7 @@ function applyShop(d) {
   const paused = !shop.trialActive;
   $('trialBanner').textContent = paused ? t('errTrial') : ''; $('trialBanner').classList.toggle('hidden', !paused);
   $('sendBtn').disabled = paused;
+  renderFinishing();
 }
 
 async function loadShop() {
@@ -611,13 +695,14 @@ async function confirmWithRetry(orderId, token) {
   throw lastErr || new Error('Confirm failed');
 }
 
-const cartSignature = () => JSON.stringify([branchId, $('customer').value.trim(), $('phone').value.trim(), cart.map((it) => [it.file.name, it.file.size, it.copies, it.pages, it.colour, it.pageRange, it.duplex, it.pagesPerSheet, it.fitA4, !!it.photoEnhance])]);
+const cartSignature = () => JSON.stringify([branchId, $('customer').value.trim(), $('phone').value.trim(), [...finishingSel].sort(), cart.map((it) => [it.file.name, it.file.size, it.copies, it.pages, it.colour, it.pageRange, it.colour === 'bw' ? String(it.colourPages || '') : '', it.duplex, it.pagesPerSheet, it.fitA4, !!it.photoEnhance])]);
 
 async function send() {
   if (isSending || !branchId) return;
   if (!cart.length) return msg(t('needFile'), 'bad');
   if (cart.some((it) => it.pdfLoading)) return msg(t('waitPdf'), 'bad');
   if (cart.some((it) => it.pdfError || it.rangeError)) return msg(t('fixErrors'), 'bad');
+  for (const it of cart) { it.colourRangeError = colourRangeError(it); if (it.colourRangeError) { renderCart(); return msg(t('badColourPages'), 'bad'); } }
   if (!$('customer').value.trim()) return msg(t('badName'), 'bad');
   isSending = true; $('sendBtn').disabled = true; showView('form'); msg('');
   const sig = cartSignature();
@@ -632,11 +717,12 @@ async function send() {
           method: 'POST', headers: fnHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             branchId, customer: $('customer').value.trim(), phone: $('phone').value.trim(),
+            finishing: [...finishingSel],
             items: cart.map((it) => Object.assign({
               name: it.file.name, size: it.file.size, copies: it.copies, pages: it.pages, colour: it.colour,
               pageRange: String(it.pageRange || '').trim(), duplex: !!it.duplex, pagesPerSheet: it.pagesPerSheet, fitA4: !!it.fitA4,
               photoEnhance: !!it.photoEnhance,
-            }, it.detectedPages ? { detectedPages: it.detectedPages } : {})),
+            }, it.colour === 'bw' && String(it.colourPages || '').trim() ? { colourPages: String(it.colourPages).trim() } : {}, it.detectedPages ? { detectedPages: it.detectedPages } : {})),
           }),
         }, 20000);
       } catch { setProgress(false); return showErrorCard(t('netDropTitle'), t('netDropUpload'), send, true); }
@@ -667,7 +753,7 @@ async function send() {
     try { confirmed = await confirmWithRetry(pendingUpload.orderId, pendingUpload.token); }
     catch { setProgress(false); return showErrorCard(t('netDropTitle'), t('netDropUpload'), send, true); }
     const orderView = Object.assign({}, confirmed, { orderId: confirmed.orderId || pendingUpload.orderId, token: pendingUpload.token });
-    pendingUpload = null; setProgress(false); clearCart(); renderCart(); showOrderCard(orderView, true);
+    pendingUpload = null; setProgress(false); clearCart(); finishingSel.clear(); renderCart(); renderFinishing(); showOrderCard(orderView, true);
   } finally { isSending = false; $('sendBtn').disabled = !shop.trialActive; }
 }
 
@@ -686,7 +772,13 @@ function renderBill(o) {
   const el = $('billLine'), items = Array.isArray(o.items) ? o.items : [];
   if (items.length > 0) {
     const rows = items.map((it) => `<div><span>${esc(it.file)} (${esc(formatBillOpts(it))})</span><b>₹${fmtMoney(it.price)}</b></div>`).join('');
-    el.innerHTML = `<div class="bill-items">${rows}</div>${items.length > 1 ? `<div class="bill-total"><span>${esc(t('totalLabel'))}</span><b>₹${fmtMoney(o.price)}</b></div>` : ''}`;
+    const finIds = Array.isArray(o.finishing) ? o.finishing.map((f) => (typeof f === 'string' ? f : f && f.id) || '').filter(Boolean) : [];
+    const finPrice = Number(o.finishingPrice) || 0;
+    const finKeys = { binding: 'finishBinding', lamination: 'finishLamination', staple: 'finishStaple', photoPaper: 'finishPhotoPaper' };
+    const finRow = finIds.length || finPrice > 0
+      ? `<div><span>${esc(t('finishingLabel'))}${finIds.length ? ' — ' + esc(finIds.map((id) => t(finKeys[id] || id)).join(', ')) : ''}</span><b>₹${fmtMoney(finPrice)}</b></div>`
+      : '';
+    el.innerHTML = `<div class="bill-items">${rows}${finRow}</div>${items.length > 1 || finRow ? `<div class="bill-total"><span>${esc(t('totalLabel'))}</span><b>₹${fmtMoney(o.price)}</b></div>` : ''}`;
     return;
   }
   el.textContent = `${o.file || 'Order'} — ₹${fmtMoney(o.price)}`;
@@ -758,7 +850,7 @@ function resetForm() {
   pollTimer = null; currentOrder = null; pendingUpload = null;
   try { sessionStorage.removeItem(storeKey()); } catch {}
   $('upiPay').classList.add('hidden'); $('billLine').textContent = ''; $('pollNetNote').classList.add('hidden');
-  $('file').value = ''; setProgress(false); clearCart(); renderCart(); msg(''); showView('form');
+  $('file').value = ''; setProgress(false); clearCart(); finishingSel.clear(); renderCart(); renderFinishing(); msg(''); showView('form');
 }
 
 function updateItemLive(idx) {
@@ -766,6 +858,8 @@ function updateItemLive(idx) {
   const priceEl = document.querySelector(`[data-item-price="${idx}"]`); if (priceEl) priceEl.textContent = '₹' + fmtMoney(itemPrice(it));
   const sumEl = document.querySelector(`[data-item-summary="${idx}"]`); if (sumEl) sumEl.textContent = itemSummaryText(it);
   const rangeErrEl = document.querySelector(`[data-range-err="${idx}"]`); if (rangeErrEl) rangeErrEl.classList.toggle('hidden', !it.rangeError);
+  const colourErrEl = document.querySelector(`[data-colour-err="${idx}"]`); if (colourErrEl) colourErrEl.classList.toggle('hidden', !it.colourRangeError);
+  const colourInp = document.querySelector(`input[data-field="colourPages"][data-idx="${idx}"]`); if (colourInp) colourInp.classList.toggle('invalid', !!it.colourRangeError);
   const rangeInp = document.querySelector(`input[data-field="pageRange"][data-idx="${idx}"]`); if (rangeInp) rangeInp.classList.toggle('invalid', !!it.rangeError);
   const allBtn = document.querySelector(`button[data-range-all="${idx}"]`); if (allBtn) allBtn.classList.toggle('on', !String(it.pageRange || '').trim());
   updatePrice();
@@ -1007,6 +1101,16 @@ $('voiceGuideBtn').addEventListener('click', () => {
   speakText(t('voiceGuideSpeech'), 'voiceToast', t('voiceSpeaking'));
 });
 $('speakTokenBtn').addEventListener('click', () => { if (currentOrder) speakOrderToken(currentOrder); });
+if ($('finishingBox')) {
+  $('finishingBox').addEventListener('change', (e) => {
+    const inp = e.target.closest('input[data-finish]');
+    if (!inp) return;
+    pendingUpload = null;
+    if (inp.checked) finishingSel.add(inp.dataset.finish);
+    else finishingSel.delete(inp.dataset.finish);
+    updatePrice();
+  });
+}
 $('file').addEventListener('change', () => { addFiles($('file').files); $('file').value = ''; });
 $('fileList').addEventListener('input', (e) => {
   const inp = e.target.closest('input[data-field]'); if (!inp) return;
@@ -1016,6 +1120,12 @@ $('fileList').addEventListener('input', (e) => {
     it.pageRange = inp.value;
     const parsed = parsePageRange(it.pageRange, it.pages);
     it.rangeError = parsed.ok ? '' : parsed.error;
+    it.colourRangeError = colourRangeError(it);
+    return updateItemLive(idx);
+  }
+  if (inp.dataset.field === 'colourPages') {
+    it.colourPages = inp.value;
+    it.colourRangeError = colourRangeError(it);
     return updateItemLive(idx);
   }
   it[inp.dataset.field] = clampInt(inp.value, 1, inp.dataset.field === 'copies' ? 500 : 2000, 1);

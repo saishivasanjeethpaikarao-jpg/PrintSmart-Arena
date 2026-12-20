@@ -18,6 +18,7 @@ const { RECON_COLUMNS, reconValues } = require('../shared/report-csv.js');
 const { createLicenseManager } = require('./license.js');
 const { printOrderFile, printHtmlToWindow, captureHtmlPage, captureHtmlPdf, createPrintQueue, openFileForManualPrint, sweepPrintQueue, pickPrinterForOrder, classifyPrinterStatus } = require('./print.js');
 const { buildPosterHtml, buildDualQrSheetHtml, posterDimensionsPx } = require('./poster.js');
+const { buildMarketingHtml, getMarketingTemplateSpec } = require('./marketing.js');
 const { buildIdSheetHtml, buildPhotoSheetHtml } = require('./idcard.js');
 const { qrToSvgDataUrl, QR_STYLES, QR_EYES } = require('./qr.js');
 const { CloudClient } = require('../cloud/client.js');
@@ -536,6 +537,32 @@ async function posterData() {
   return { html, shopUrl, size: s.posterSize || 'A4' };
 }
 
+// Marketing kit creatives (status/standee/exam/UPI) built from the same shop
+// settings + shop QR as the poster, via electron/marketing.js templates.
+async function marketingData(payload = {}) {
+  const s = server.store.getSettings();
+  const shopUrl = currentQrUrl();
+  const qrStyle = QR_STYLES.includes(s.qrStyle) ? s.qrStyle : 'rounded';
+  const qrEye = QR_EYES.includes(s.qrEye) ? s.qrEye : 'rounded';
+  const qrBadge = String(s.qrBadge || '').trim().slice(0, 6);
+  const qrDataUrl = await qrSvgDataUrl(shopUrl, { style: qrStyle, eye: qrEye, badge: qrBadge });
+  const spec = getMarketingTemplateSpec(payload.template || 'status-rates');
+  const lang = ['en', 'hi', 'te', 'bilingual'].includes(String(payload.lang || '').toLowerCase())
+    ? String(payload.lang).toLowerCase()
+    : (s.posterLang === 'bilingual' ? 'bilingual' : (['en', 'hi', 'te'].includes(s.posterLang) ? s.posterLang : 'en'));
+  const html = buildMarketingHtml({
+    template: spec.id,
+    lang,
+    shopName: s.shopName,
+    bwRate: s.bwRate,
+    colourRate: s.colourRate,
+    upiId: s.upiId || '',
+    phone: s.shopWhatsapp || '',
+    qrDataUrl,
+  });
+  return { html, spec, lang };
+}
+
 // Dual-QR counter sheet: one poster with the Wi-Fi QR and the Cloud QR side by side.
 async function dualPosterData() {
   if (!server) return null;
@@ -746,6 +773,13 @@ function registerIpc() {
     if (patch.qrStyle !== undefined) shopPatch.qrStyle = patch.qrStyle;
     if (patch.qrEye !== undefined) shopPatch.qrEye = patch.qrEye;
     if (patch.qrBadge !== undefined) shopPatch.qrBadge = patch.qrBadge;
+    if (patch.shopWhatsapp !== undefined) shopPatch.shopWhatsapp = patch.shopWhatsapp;
+    if (patch.displayBanner !== undefined) shopPatch.displayBanner = patch.displayBanner;
+    if (patch.displayChime !== undefined) shopPatch.displayChime = !!patch.displayChime;
+    if (patch.displayFontScale !== undefined) shopPatch.displayFontScale = patch.displayFontScale;
+    if (patch.displayShowUpi !== undefined) shopPatch.displayShowUpi = !!patch.displayShowUpi;
+    if (patch.displayCounterLabel !== undefined) shopPatch.displayCounterLabel = patch.displayCounterLabel;
+    if (patch.staffPermissions !== undefined) shopPatch.staffPermissions = patch.staffPermissions;
     if (patch.theme !== undefined) shopPatch.theme = patch.theme;
     if (patch.darkMode !== undefined) shopPatch.darkMode = patch.darkMode;
     if (patch.language !== undefined) shopPatch.language = patch.language;
@@ -841,12 +875,18 @@ function registerIpc() {
     if (!server) return false;
     const now = Date.now();
     if (now < pinCooldownUntil) return false;
-    const ok = server.store.verifyPin(String(secret || ''));
-    if (ok) {
+    const res = server.store.verifyRolePin(String(secret || ''));
+    if (res && res.ok) {
       pinFailedAttempts = 0;
       pinCooldownUntil = 0;
-      adminUnlocked = true;
-      return true;
+      if (res.role === 'owner') {
+        adminUnlocked = true;
+        return { ok: true, role: 'owner', permissions: { khata: true, reports: true, settings: true, refunds: true } };
+      }
+      // Staff: counter access only. adminUnlocked stays false, so Settings/
+      // history/reports saves stay owner-gated in the main process.
+      adminUnlocked = false;
+      return { ok: true, role: 'staff', permissions: res.permissions || {} };
     }
     pinFailedAttempts += 1;
     if (pinFailedAttempts >= 5) {
@@ -854,6 +894,20 @@ function registerIpc() {
       pinFailedAttempts = 0;
     }
     return false;
+  });
+  ipcMain.handle('pin:set-staff', (_e, secret) => {
+    if (!server) return { ok: false, reason: 'Server band hai' };
+    if (!adminUnlocked) return { ok: false, reason: 'Pehle owner PIN se unlock karo' };
+    const s = String(secret || '');
+    if (!/^\d{4,8}$/.test(s)) return { ok: false, reason: 'Staff PIN 4-8 digits ka rakho' };
+    server.store.setStaffPin(s);
+    return { ok: true };
+  });
+  ipcMain.handle('pin:clear-staff', () => {
+    if (!server) return { ok: false, reason: 'Server band hai' };
+    if (!adminUnlocked) return { ok: false, reason: 'Pehle owner PIN se unlock karo' };
+    server.store.clearStaffPin();
+    return { ok: true };
   });
   ipcMain.handle('pin:lock', () => {
     adminUnlocked = false;
@@ -924,6 +978,18 @@ function registerIpc() {
         }),
       });
     }
+    const ord = server?.store.getOrder(orderId);
+    if (ord && ord.source === 'cloud' && cloudClient) cloudClient.enqueueOrderStatus(ord);
+    return updated;
+  });
+  ipcMain.handle('orders:refund', async (_e, id, amount) => {
+    const orderId = String(id || '');
+    if (!/^[a-f0-9]{16}$/.test(orderId)) throw new Error('Bad request');
+    const updated = await apiFetch(`/api/orders/${orderId}/refund`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: Number(amount) || 0 }),
+    });
     const ord = server?.store.getOrder(orderId);
     if (ord && ord.source === 'cloud' && cloudClient) cloudClient.enqueueOrderStatus(ord);
     return updated;
@@ -1113,6 +1179,16 @@ function registerIpc() {
       if (!allowedStatuses.includes(order.status)) return { ok: false, reason: 'Order print ke liye ready nahi hai.' };
       if (order.fileDeleted) return { ok: false, reason: 'File expire ya delete ho chuki hai.' };
 
+      // Cross-device lock: a cloud order approved/claimed on another device
+      // (owner phone or second counter) must never print again here. Offline
+      // or not signed in, claimOrderLock fails open — never block local print.
+      if (!(allowPrinted && order.status === 'Printed') && order.source === 'cloud' && cloudClient) {
+        const lock = await cloudClient.claimOrderLock(order.cloudOrderId);
+        if (!lock.ok) {
+          return { ok: false, reason: 'Yeh order dusre device par approve ho chuka hai. Dobara print nahi hoga.' };
+        }
+      }
+
       const printers = await win.webContents.getPrintersAsync();
       let printerName = pickPrinterForOrder(order, desktopSettings, overridePrinter);
       if (printerName && !printers.some((p) => p.name === printerName)) {
@@ -1193,6 +1269,11 @@ function registerIpc() {
 
       try {
         await apiFetch(`/api/orders/${orderId}/printed`, { method: 'POST' });
+        if (isReprint) {
+          await apiFetch(`/api/orders/${orderId}/reprint-record`, { method: 'POST' }).catch((e) =>
+            log('[print:order] reprint record sync:', e)
+          );
+        }
         if (paymentMethod) {
           await apiFetch(`/api/orders/${orderId}/payment`, {
             method: 'POST',
@@ -1487,6 +1568,70 @@ function registerIpc() {
       return r.ok ? { ok: true } : { ok: false, reason: r.reason };
     } catch (err) {
       log('[poster:dual-print]', err);
+      return { ok: false, reason: err.message };
+    }
+  });
+
+  ipcMain.handle('poster:marketing-preview', async (_e, payload = {}) => {
+    try {
+      if (!server) return { ok: false, reason: 'Server band hai' };
+      const { html, spec } = await marketingData(payload || {});
+      const png = await captureHtmlPage({
+        html,
+        filePath: path.join(dataRoot, 'marketing-preview.html'),
+        width: spec.width,
+        height: spec.height,
+        scale: Math.min(1, 520 / spec.width),
+      });
+      return { ok: true, dataUrl: 'data:image/png;base64,' + png.toString('base64'), width: spec.width, height: spec.height, template: spec.id };
+    } catch (err) {
+      log('[poster:marketing-preview]', err);
+      return { ok: false, reason: err.message };
+    }
+  });
+
+  ipcMain.handle('poster:marketing-export-png', async (_e, payload = {}) => {
+    try {
+      if (!server) return { ok: false, reason: 'Server band hai' };
+      const { html, spec } = await marketingData(payload || {});
+      const safeName = (server.store.getSettings().shopName || 'shop').replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase();
+      const { canceled, filePath } = await dialog.showSaveDialog(win, {
+        title: 'Save Marketing Creative PNG',
+        defaultPath: `${safeName}-marketing-${spec.id}.png`,
+        filters: [{ name: 'PNG Image', extensions: ['png'] }],
+      });
+      if (canceled || !filePath) return { ok: false, canceled: true };
+      const png = await captureHtmlPage({
+        html,
+        filePath: path.join(dataRoot, 'marketing-export.html'),
+        width: spec.width,
+        height: spec.height,
+        scale: 1,
+      });
+      fs.writeFileSync(filePath, png);
+      return { ok: true, filePath };
+    } catch (err) {
+      log('[poster:marketing-export-png]', err);
+      return { ok: false, reason: err.message };
+    }
+  });
+
+  ipcMain.handle('poster:marketing-print', async (_e, payload = {}) => {
+    try {
+      if (licenseManager && !licenseManager.isAllowed()) {
+        return { ok: false, code: 'TRIAL_EXPIRED', reason: 'Plan khatam hai. Settings -> Plan se activate karo.' };
+      }
+      if (!server) return { ok: false, reason: 'Server band hai' };
+      const { html, spec } = await marketingData(payload || {});
+      const printers = await win.webContents.getPrintersAsync();
+      let printerName = desktopSettings.printer;
+      if (printerName && !printers.some((p) => p.name === printerName)) printerName = '';
+      if (!printerName) printerName = (printers.find((p) => p.isDefault) || printers[0] || {}).name || '';
+      if (!printerName) return { ok: false, reason: 'Windows me koi printer nahi mila.' };
+      const r = await printHtmlToWindow({ html, filePath: path.join(dataRoot, 'marketing-print.html'), printerName, copies: 1, pageSize: spec.pageSize || 'A4' });
+      return r.ok ? { ok: true } : { ok: false, reason: r.reason };
+    } catch (err) {
+      log('[poster:marketing-print]', err);
       return { ok: false, reason: err.message };
     }
   });

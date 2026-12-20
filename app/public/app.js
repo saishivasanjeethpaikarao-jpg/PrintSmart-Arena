@@ -55,6 +55,7 @@ const T = {
     errRate: 'Bahut zyada uploads. 1 minute ruk kar try karo.',
     token: 'Token',
     upiPay: 'UPI se paisa bhejo',
+    waReorderBtn: 'WhatsApp par dobara order karo',
     totalLabel: 'Kul bill',
     readingPdf: 'PDF padh rahe hain…',
     badPdf: 'PDF kharab ya password-locked hai — sahi PDF chuno',
@@ -198,6 +199,7 @@ const T = {
     errRate: 'Too many uploads. Please wait a minute and try again.',
     token: 'Token',
     upiPay: 'Pay with UPI',
+    waReorderBtn: 'Order again on WhatsApp',
     totalLabel: 'Total bill',
     readingPdf: 'Reading PDF…',
     badPdf: 'PDF is corrupt or password-locked — choose a valid PDF',
@@ -329,6 +331,7 @@ const T = {
     errRate: 'చాలా ఎక్కువ అప్‌లోడ్లు అయ్యాయి. 1 నిమిషం ఆగి ప్రయత్నించండి.',
     token: 'టోకెన్',
     upiPay: 'UPI తో చెల్లించండి',
+    waReorderBtn: 'WhatsAppలో మళ్లీ ఆర్డర్ చేయండి',
     totalLabel: 'మొత్తం బిల్',
     readingPdf: 'PDF చదువుతోంది…',
     badPdf: 'PDF పాడైంది లేదా పాస్‌వర్డ్ లాక్ ఉంది — సరైన PDF ఎంచుకోండి',
@@ -1140,6 +1143,21 @@ function renderBill(o) {
 function renderUpi(o) {
   const a = $('upiPay');
   if (!a) return;
+  // Customer reorder on the shop's own WhatsApp (wa.me official link).
+  // Only shown when the shop has set its WhatsApp number in Settings.
+  const wa = $('waReorder');
+  if (wa) {
+    const digits = String(shop.whatsapp || '').replace(/\D+/g, '');
+    if (digits.length >= 10 && o.status !== 'Rejected') {
+      const summary = o.file || (Array.isArray(o.items) && o.items[0] ? o.items[0].file : '');
+      const msgText = `${t('waReorderBtn')}: Token #${String(o.tokenNo || 0).padStart(3, '0')} — ${summary} · ₹${fmtMoney(o.price)}`;
+      wa.href = `https://wa.me/${digits.length === 10 ? '91' + digits : digits}?text=${encodeURIComponent(msgText)}`;
+      wa.textContent = t('waReorderBtn');
+      wa.classList.remove('hidden');
+    } else {
+      wa.classList.add('hidden');
+    }
+  }
   if (!shop.upiId || !(o.price > 0) || o.status === 'Rejected') {
     a.classList.add('hidden');
     return;
@@ -1579,6 +1597,7 @@ function resetForm() {
   $('statusCard').classList.add('hidden');
   $('formCard').classList.remove('hidden');
   $('upiPay').classList.add('hidden');
+  if ($('waReorder')) $('waReorder').classList.add('hidden');
   $('billLine').textContent = '';
   $('file').value = '';
   clearCart();

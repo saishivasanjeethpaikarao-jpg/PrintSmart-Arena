@@ -11,6 +11,11 @@ const SESSION_KEY = 'psa_owner_session';
 const LANG_KEY = 'psa_owner_lang';
 const THEME_KEY = 'psa_theme';
 const BRANCH_KEY = 'psa_owner_branch';
+const DEVICE_KEY = 'psa_owner_device_id';
+// Web Push VAPID public key. Empty until Shiv generates a keypair, sets the
+// private key as Supabase secret VAPID_PRIVATE_KEY (send-push function) and
+// puts the public key here. Empty = subscribe button explains gracefully.
+const PUSH_VAPID_PUBLIC_KEY = '';
 const POLL_MS = 5000;
 
 const $ = (id) => document.getElementById(id);
@@ -93,6 +98,11 @@ const T = {
     payAtCounter: 'Collect the payment at the counter first.',
     approving: 'Approving…', approveOk: 'Approved. The order is in the shop print queue.',
     approveFail: 'Could not approve. The order may already be printed.',
+    lockedByOther: 'Already approved on another device. It will not print again.',
+    pushBtn: 'Notifications', pushOn: 'Notifications ON', pushOff: 'Notifications',
+    pushNotSetup: 'Notifications are not set up yet.', pushUnsupported: 'Notifications are not supported on this device.',
+    pushDenied: 'Notification permission was not granted.', pushSaved: 'Notifications ON — new orders will alert you.',
+    newOrderTitle: 'New print order', newOrderBody: 'Token {token} · ₹{price}',
     approveNotAllowed: 'This order can no longer be approved.', detailMissing: 'Order not found.',
     approvePendingNote: 'Approved - the order is in the shop print queue.', printedNote: 'Already printed.',
     shopMissingTitle: 'Shop not found',
@@ -166,6 +176,11 @@ const T = {
     payAtCounter: 'Paisa pehle counter par lo.',
     approving: 'Approve ho raha hai…', approveOk: 'Approve ho gaya. Order shop ke print queue me chala gaya.',
     approveFail: 'Approve nahi hua. Order print ho chuka ho sakta hai.',
+    lockedByOther: 'Ye order dusre device par approve ho chuka hai. Dobara print nahi hoga.',
+    pushBtn: 'Notifications', pushOn: 'Notifications ON', pushOff: 'Notifications',
+    pushNotSetup: 'Notifications abhi setup nahi hue hain.', pushUnsupported: 'Is device par notifications support nahi hai.',
+    pushDenied: 'Notification ki permission nahi mili.', pushSaved: 'Notifications ON — naye order par alert aayega.',
+    newOrderTitle: 'Naya print order', newOrderBody: 'Token {token} · ₹{price}',
     approveNotAllowed: 'Ye order ab approve nahi ho sakta.', detailMissing: 'Order nahi mila.',
     approvePendingNote: 'Approve ho chuka - order shop PC ke print queue me hai.', printedNote: 'Print ho chuka hai.',
     shopMissingTitle: 'Shop nahi mili',
@@ -239,6 +254,11 @@ const T = {
     payAtCounter: 'డబ్బు ముందు కౌంటర్‌లో తీసుకోండి.',
     approving: 'ఆమోదిస్తున్నాము…', approveOk: 'ఆమోదించబడింది. ఆర్డర్ షాప్ ప్రింట్ క్యూలో చేరింది.',
     approveFail: 'ఆమోదం కాలేదు. ఆర్డర్ ఇప్పటికే ప్రింట్ అయి ఉండవచ్చు.',
+    lockedByOther: 'ఈ ఆర్డర్ మరొక పరికరంలో ఇప్పటికే ఆమోదించబడింది. మళ్లీ ప్రింట్ కాదు.',
+    pushBtn: 'నోటిఫికేషన్‌లు', pushOn: 'నోటిఫికేషన్‌లు ON', pushOff: 'నోటిఫికేషన్‌లు',
+    pushNotSetup: 'నోటిఫికేషన్‌లు ఇంకా సెటప్ కాలేదు.', pushUnsupported: 'ఈ పరికరంలో నోటిఫికేషన్‌లు మద్దతు లేదు.',
+    pushDenied: 'నోటిఫికేషన్ అనుమతి ఇవ్వలేదు.', pushSaved: 'నోటిఫికేషన్‌లు ON — కొత్త ఆర్డర్‌కు అలర్ట్ వస్తుంది.',
+    newOrderTitle: 'కొత్త ప్రింట్ ఆర్డర్', newOrderBody: 'టోకెన్ {token} · ₹{price}',
     approveNotAllowed: 'ఈ ఆర్డర్ ఇప్పుడు ఆమోదించలేము.', detailMissing: 'ఆర్డర్ కనబడలేదు.',
     approvePendingNote: 'ఆమోదించబడింది - ఆర్డర్ షాప్ ప్రింట్ క్యూలో ఉంది.', printedNote: 'ఇప్పటికే ప్రింట్ అయింది.',
     shopMissingTitle: 'షాప్ కనబడలేదు',
@@ -538,6 +558,8 @@ const state = {
   online: navigator.onLine,
   pollTimer: null,
   lastErrorAt: 0,
+  seenOrderIds: new Set(),
+  ordersSeeded: false,
 };
 let passVisible = false;
 
@@ -613,6 +635,7 @@ async function openDashboard() {
   showView('dash');
   startPolling();
   await loadOrders();
+  syncPushBtn();
 }
 
 async function loadOrders({ quiet = false } = {}) {
@@ -625,6 +648,7 @@ async function loadOrders({ quiet = false } = {}) {
   }
   try {
     const rows = await api(ordersQuery());
+    maybeNotifyNewOrders(rows);
     state.orders = Array.isArray(rows) ? rows : [];
     $('offlineBanner').classList.add('hidden');
     $('ordersError').classList.add('hidden');
@@ -1238,6 +1262,109 @@ function renderDetail(force) {
   hydratePreviews();
 }
 
+// ---------------------------------------------------------------- device lock + push
+function getDeviceId() {
+  try {
+    let id = localStorage.getItem(DEVICE_KEY) || '';
+    if (!id) {
+      id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'dev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem(DEVICE_KEY, id);
+    }
+    return id;
+  } catch { return 'owner-device'; }
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+function base64UrlEncode(buf) {
+  const bytes = new Uint8Array(buf || []);
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function syncPushBtn() {
+  const btn = $('pushBtn');
+  if (!btn) return;
+  try {
+    if ('serviceWorker' in navigator && 'PushManager' in window) {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = reg.pushManager ? await reg.pushManager.getSubscription() : null;
+      btn.textContent = sub ? t('pushOn') : t('pushOff');
+      btn.classList.toggle('on', !!sub);
+      return;
+    }
+  } catch { /* fall through */ }
+  btn.textContent = t('pushBtn');
+}
+
+async function togglePushNotifications() {
+  const btn = $('pushBtn');
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    toast(t('pushUnsupported'), 'bad'); return;
+  }
+  if (!PUSH_VAPID_PUBLIC_KEY) { toast(t('pushNotSetup'), 'bad'); return; }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast(t('pushDenied'), 'bad'); return; }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(PUSH_VAPID_PUBLIC_KEY),
+      });
+    }
+    if (!state.shop || !state.branchId) { toast(t('pushSaved'), 'good'); return; }
+    try {
+      await api('push_subscriptions', {
+        method: 'POST',
+        prefer: 'return=minimal',
+        body: {
+          shop_id: state.shop.id,
+          branch_id: state.branchId,
+          role: 'owner',
+          endpoint: sub.endpoint,
+          p256dh: base64UrlEncode(sub.getKey('p256dh')),
+          auth: base64UrlEncode(sub.getKey('auth')),
+        },
+      });
+    } catch (err) {
+      // 409 = this endpoint/target already stored (unique index) — already ON.
+      if (!err || err.status !== 409) throw err;
+    }
+    toast(t('pushSaved'), 'good');
+  } catch (err) {
+    if (err && err.status === 401) { onSessionExpired(); return; }
+    toast(t('pushNotSetup'), 'bad');
+  }
+  syncPushBtn();
+}
+
+function maybeNotifyNewOrders(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const fresh = list.filter((o) => o && o.id && o.status === 'Pending' && state.ordersSeeded && !state.seenOrderIds.has(o.id));
+  list.forEach((o) => { if (o && o.id) state.seenOrderIds.add(o.id); });
+  state.ordersSeeded = true;
+  if (!fresh.length) return;
+  try {
+    if (document.visibilityState !== 'visible' && 'Notification' in window && Notification.permission === 'granted') {
+      const o = fresh[0];
+      new Notification(t('newOrderTitle'), {
+        body: fmt('newOrderBody', { token: String(o.token_no || ''), price: fmtMoney(o.total_price) }),
+        icon: '/owner/icon-192.png',
+      });
+    }
+  } catch { /* in-page notification is best-effort only */ }
+}
+
 // ---------------------------------------------------------------- approve
 function clickApprove() {
   if (!state.detailId) return;
@@ -1263,6 +1390,16 @@ async function approveOrder(id) {
     if (label) label.textContent = t('approving');
   }
   try {
+    // Cross-device lock FIRST (migration 005): atomic claim so a second
+    // phone/counter can never approve (and print) the same job twice.
+    const claim = await api('rpc/claim_order_lock', {
+      method: 'POST',
+      body: { p_order_id: id, p_device_id: getDeviceId() },
+    });
+    if (!claim || claim.ok !== true) {
+      toast(t('lockedByOther'), 'bad');
+      return;
+    }
     const rows = await api(
       'orders?id=eq.' + encodeURIComponent(id) + '&status=in.(Pending,PrintFailed)&select=id,status',
       { method: 'PATCH', body: { status: 'Approved' }, prefer: 'return=representation' }
@@ -1368,6 +1505,7 @@ function wireEvents() {
   $('themeBtn').addEventListener('click', toggleTheme);
   $('logoutBtn').addEventListener('click', handleLogout);
   $('refreshBtn').addEventListener('click', () => loadOrders());
+  if ($('pushBtn')) $('pushBtn').addEventListener('click', togglePushNotifications);
   $('ordersRetryBtn').addEventListener('click', () => { $('ordersError').classList.add('hidden'); loadOrders(); });
   $('retryShopBtn').addEventListener('click', () => { openDashboard().catch(() => showView('shopMissing')); });
   $('ordersList').addEventListener('click', (ev) => {

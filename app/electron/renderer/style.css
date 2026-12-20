@@ -1215,3 +1215,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
   .boot-flow.leaving { transition: none; }
   .boot-track i { transition: none; }
 }
+
+/* ---------- marketing kit (Poster Studio) ---------- */
+.marketing-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.marketing-title { font-weight: 700; }
+.marketing-row select { min-height: 38px; border-radius: 8px; padding: 0 8px; }
+.marketing-preview-wrap { margin-top: 10px; max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-2, #111); text-align: center; }
+.marketing-preview-wrap img { max-width: 100%; height: auto; display: block; margin: 0 auto; }

@@ -83,6 +83,12 @@
   const printingCountEl = document.getElementById('printingCount');
   const waitingCountEl = document.getElementById('waitingCount');
   const qrUrlTextEl = document.getElementById('qrUrlText');
+  const bannerEl = document.getElementById('displayBanner');
+  const counterLabelEl = document.getElementById('counterLabel');
+  const upiBoxEl = document.getElementById('upiBox');
+  const upiQrImgEl = document.getElementById('upiQrImg');
+  const upiIdTextEl = document.getElementById('upiIdText');
+  let soundUserToggled = false;
 
   let soundEnabled = true;
   let audioCtx = null;
@@ -186,6 +192,7 @@
 
   if (soundToggleEl) {
     soundToggleEl.addEventListener('click', () => {
+      soundUserToggled = true;
       soundEnabled = !soundEnabled;
       syncSoundButton();
       if (soundEnabled) {
@@ -311,6 +318,31 @@
       shopNameEl.textContent = data.shopName || 'PrintSmart Arena';
       applyTheme(data.theme, data.darkMode);
       if (data.qrUrl) qrUrlTextEl.textContent = data.qrUrl;
+      // Token TV options from shop settings (banner/chime/font/UPI/counter).
+      if (bannerEl) {
+        bannerEl.textContent = data.banner || '';
+        bannerEl.classList.toggle('hidden', !data.banner);
+      }
+      if (counterLabelEl) {
+        counterLabelEl.textContent = data.counterLabel || '';
+        counterLabelEl.classList.toggle('hidden', !(data.counterLabel && data.counterLabel !== 'Main Counter'));
+      }
+      document.body.classList.toggle('font-large', data.fontScale === 'large');
+      if (!soundUserToggled && typeof data.chime === 'boolean') {
+        soundEnabled = data.chime;
+        syncSoundButton();
+      }
+      if (upiBoxEl) {
+        const showUpi = !!data.showUpi && !!(data.upiQrDataUrl || data.upiId);
+        upiBoxEl.classList.toggle('hidden', !showUpi);
+        if (showUpi) {
+          if (upiQrImgEl) {
+            upiQrImgEl.src = data.upiQrDataUrl || '';
+            upiQrImgEl.classList.toggle('hidden', !data.upiQrDataUrl);
+          }
+          if (upiIdTextEl) upiIdTextEl.textContent = data.upiId || '';
+        }
+      }
 
       renderBoard(data);
 

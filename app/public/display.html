@@ -374,6 +374,50 @@
       .qr-step { padding: 8px 10px; font-size: 13px; }
     }
 
+    .hidden { display: none !important; }
+    .display-banner {
+      background: var(--primary);
+      color: #FFFFFF;
+      text-align: center;
+      font-weight: 800;
+      font-size: clamp(15px, 1.8vw, 22px);
+      padding: 10px 20px;
+    }
+    .counter-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    body.font-large .token-num { font-size: clamp(44px, 4.6vw, 64px); }
+    body.font-large .wait-tok { font-size: 26px; }
+    body.font-large .token-name { font-size: 22px; }
+    .upi-box {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      margin-top: 4px;
+    }
+    .upi-box img {
+      width: min(100%, 190px);
+      background: #FFFFFF;
+      padding: 10px;
+      border-radius: 14px;
+      border: 2px solid var(--accent);
+    }
+    .upi-id {
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
     @media (max-width: 900px) {
       .board { grid-template-columns: 1fr; padding: 16px; }
       .topbar { padding: 12px 16px; flex-wrap: wrap; }
@@ -388,6 +432,7 @@
       <div>
         <small data-i18n="liveCounter">Live Counter Queue</small>
         <h1 id="shopName">PrintSmart Arena</h1>
+        <small id="counterLabel" class="counter-label hidden"></small>
       </div>
     </div>
     <div class="top-right">
@@ -403,6 +448,7 @@
       </div>
     </div>
   </header>
+  <div id="displayBanner" class="display-banner hidden"></div>
 
   <main class="board">
     <div class="col-main">
@@ -449,6 +495,10 @@
         <div class="qr-step" data-i18n="qrStep1">1. Scan QR with Phone Camera</div>
         <div class="qr-step" data-i18n="qrStep2">2. Pick PDF / Photo &amp; Copies</div>
         <div class="qr-step" data-i18n="qrStep3">3. Watch Your Token Number Here</div>
+      </div>
+      <div id="upiBox" class="upi-box hidden">
+        <img id="upiQrImg" alt="UPI QR">
+        <div id="upiIdText" class="upi-id"></div>
       </div>
     </aside>
   </main>

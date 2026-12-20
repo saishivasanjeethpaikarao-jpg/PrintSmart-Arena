@@ -2,7 +2,7 @@
 // Shell cache only. Supabase API calls are never cached or intercepted.
 'use strict';
 
-const CACHE = 'psa-owner-v4';
+const CACHE = 'psa-owner-v5';
 const SHELL = ['./', './index.html', './app.js', './style.css', './theme-init.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './vendor/cropper.min.js', './vendor/cropper.min.css'];
 
 self.addEventListener('install', (event) => {
@@ -59,4 +59,31 @@ self.addEventListener('fetch', (event) => {
       .catch(() => null);
     return cached || (await fresh) || new Response('', { status: 504 });
   })());
+});
+
+// Web Push: show the new-order alert even when the dashboard tab is closed.
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch { payload = {}; }
+  const title = payload.title || 'New print order';
+  const options = {
+    body: payload.body || '',
+    icon: payload.icon || '/owner/icon-192.png',
+    badge: '/owner/icon-192.png',
+    data: { url: payload.url || '/owner/' },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/owner/';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ('focus' in client) { client.focus(); if ('navigate' in client) client.navigate(url); return; }
+      }
+      if (clients.openWindow) return clients.openWindow(url);
+    })
+  );
 });

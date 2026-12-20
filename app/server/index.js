@@ -446,7 +446,7 @@ class PrintServer {
     }
     if (p === '/api/display' && req.method === 'GET') {
       if (!this._rateLimit(req, res, 'display', 240, 60 * 1000)) return;
-      return this._json(res, 200, this._buildDisplayPayload());
+      return this._json(res, 200, await this._buildDisplayPayload());
     }
     if (p === '/api/qr') {
       if (!this._rateLimit(req, res, 'qr', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
@@ -587,6 +587,23 @@ class PrintServer {
       if (!this._requireShop(req, res)) return;
       if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
       return this._setOrderPayment(req, res, orderPayment[1]);
+    }
+
+    const orderRefund = /^\/api\/orders\/([a-f0-9]{16})\/refund$/.exec(p);
+    if (orderRefund && req.method === 'POST') {
+      if (!this._requireShop(req, res)) return;
+      if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
+      return this._recordRefund(req, res, orderRefund[1]);
+    }
+
+    const orderReprint = /^\/api\/orders\/([a-f0-9]{16})\/reprint-record$/.exec(p);
+    if (orderReprint && req.method === 'POST') {
+      if (!this._requireShop(req, res)) return;
+      if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
+      const updated = this.store.recordReprint(orderReprint[1]);
+      if (!updated) return this._json(res, 404, { error: 'Order not found' });
+      const { token, ...safe } = updated;
+      return this._json(res, 200, safe);
     }
 
     const itemPrinted = /^\/api\/orders\/([a-f0-9]{16})\/item-printed$/.exec(p);
@@ -1332,6 +1349,26 @@ class PrintServer {
     return this._json(res, 200, safe);
   }
 
+  async _recordRefund(req, res, id) {
+    const order = this.store.getOrder(id);
+    if (!order) return this._json(res, 404, { error: 'Order not found' });
+    const body = await this._readBody(req, 4 * 1024);
+    let payload;
+    try {
+      payload = JSON.parse(body.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid JSON' });
+    }
+    let updated;
+    try {
+      updated = this.store.recordRefund(id, payload.amount);
+    } catch (e) {
+      return this._json(res, 400, { error: e.message || 'Invalid refund amount' });
+    }
+    const { token, ...safe } = updated;
+    return this._json(res, 200, safe);
+  }
+
   async _setOrderPayment(req, res, id) {
     const order = this.store.getOrder(id);
     if (!order) return this._json(res, 404, { error: 'Order not found' });
@@ -1547,7 +1584,7 @@ class PrintServer {
     };
   }
 
-  _buildDisplayPayload() {
+  async _buildDisplayPayload() {
     const s = this.store.getSettings();
     const orders = this.store.listOrders();
     const orderPages = (o) => {
@@ -1591,6 +1628,21 @@ class PrintServer {
       theme: s.theme || 'violet',
       darkMode: s.darkMode !== false,
       qrUrl: `${this.baseUrl()}/?shop=${encodeURIComponent(s.shopId)}`,
+      // Token TV options (Settings -> Appearance & Lock). Zero-leak rules still
+      // apply: no filenames, phones or tokens here — only shop-chosen display text.
+      banner: s.displayBanner || '',
+      chime: s.displayChime !== false,
+      fontScale: s.displayFontScale === 'large' ? 'large' : 'normal',
+      showUpi: !!s.displayShowUpi,
+      upiId: s.displayShowUpi ? (s.upiId || '') : '',
+      upiQrDataUrl:
+        s.displayShowUpi && s.upiId && isValidUpiId(s.upiId)
+          ? await QR.toDataURL(
+              `upi://pay?pa=${encodeURIComponent(s.upiId)}&pn=${encodeURIComponent(s.shopName || 'Print Shop')}&cu=INR`,
+              { width: 360, margin: 2, errorCorrectionLevel: 'M' }
+            ).catch(() => '')
+          : '',
+      counterLabel: s.displayCounterLabel || 'Main Counter',
       nowPrinting,
       ready,
       waiting,

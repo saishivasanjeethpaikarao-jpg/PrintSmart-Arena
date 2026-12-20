@@ -914,6 +914,56 @@ class CloudClient {
     return syncedCount;
   }
 
+  getDeviceId() {
+    // Stable per-install device identity for claim_order_lock: each shop PC has its
+    // own per-install shopToken, so two counters of the same cloud shop differ.
+    let seed = '';
+    try {
+      seed = String(this.store?.getSettings?.().shopToken || '');
+    } catch {}
+    if (!seed) seed = String(this.profile?.branch?.id || this.dataRoot || 'desktop');
+    return 'desktop-' + crypto.createHash('sha256').update('psa-device:' + seed).digest('hex').slice(0, 32);
+  }
+
+  // Cross-device approve lock (migration 005 claim_order_lock). Returns:
+  //  {ok:true} claimed by this device, {ok:false,...} locked by another device,
+  //  {ok:true, skipped:true} when cloud is unavailable — printing must NEVER be
+  //  blocked by network/login failure (owner rule), so errors fail open locally.
+  async claimOrderLock(cloudOrderId) {
+    if (!cloudOrderId) return { ok: true, skipped: true };
+    if (!this.supabase || typeof this.supabase.rpc !== 'function') return { ok: true, skipped: true };
+    try {
+      const { data, error } = await this.supabase.rpc('claim_order_lock', {
+        p_order_id: cloudOrderId,
+        p_device_id: this.getDeviceId(),
+      });
+      if (error) return { ok: true, skipped: true, warning: error.message || 'lock check skipped' };
+      const res = data && typeof data === 'object' ? data : {};
+      if (res.ok === false) {
+        return { ok: false, error: res.error || 'Already approved on another device', lockedBy: res.lockedBy || '' };
+      }
+      return { ok: true, lockedBy: res.lockedBy || '' };
+    } catch (err) {
+      return { ok: true, skipped: true, warning: err?.message || 'lock check skipped' };
+    }
+  }
+
+  // Best-effort owner push on a brand-new cloud order. Never throws, never blocks sync.
+  async notifyOrderPush(orderId, branchId) {
+    try {
+      if (!this.supabase?.functions?.invoke) return { skipped: true };
+      const body = {};
+      if (orderId) body.orderId = orderId;
+      if (branchId) body.branchId = branchId;
+      if (!body.orderId && !body.branchId) return { skipped: true };
+      const { error } = await this.supabase.functions.invoke('send-push', { body });
+      if (error) return { skipped: true, warning: error.message || 'push invoke failed' };
+      return { ok: true };
+    } catch (err) {
+      return { skipped: true, warning: err?.message || 'push invoke failed' };
+    }
+  }
+
   async _ingestCloudOrder(cloudOrder) {
     const localId = cloudIdToLocalId(cloudOrder.id);
     const existing = this.store.getOrder(localId);
@@ -1007,6 +1057,9 @@ class CloudClient {
         price: Number(it.item_price) || 0,
         printed: !!it.printed,
         fileDeleted: itemDeleted,
+        colourPages: it.colour_pages || '',
+        tierApplied: !!it.tier_applied,
+        splitGroup: it.split_group || '',
       });
     }
 
@@ -1048,10 +1101,17 @@ class CloudClient {
       finishedAt: cloudOrder.finished_at || undefined,
       printedAt: cloudOrder.printed_at || undefined,
       rejectedReason: cloudOrder.rejected_reason || undefined,
+      finishing: Array.isArray(cloudOrder.finishing) ? cloudOrder.finishing : [],
+      finishingPrice: Number(cloudOrder.finishing_price) || 0,
       fileDeleted: !!(cloudOrder.file_deleted || (existing && existing.fileDeleted)),
     };
 
+    const isNewCloudOrder = !existing && cloudOrder.status === ORDER_STATUS.PENDING;
     this.store.upsertCloudOrder(mapped);
+    if (isNewCloudOrder) {
+      // Fire-and-forget owner push; failures never affect sync or printing.
+      this.notifyOrderPush(cloudOrder.id, cloudOrder.branch_id).catch(() => {});
+    }
     return true;
   }
 

@@ -33,7 +33,7 @@ const ALLOWED_SETTINGS_KEYS = Object.freeze([
   'posterLang', 'posterTemplate', 'posterColor', 'posterTitle', 'posterSubtitle',
   'posterShowRates', 'posterShowUpi', 'posterShowBrand', 'posterSize',
   'qrStyle', 'qrEye', 'qrBadge', 'qrMode',
-  'staffPermissions',
+  'staffPermissions', 'shopWhatsapp',
   'displayBanner', 'displayChime', 'displayFontScale', 'displayShowUpi', 'displayCounterLabel',
 ]);
 
@@ -59,6 +59,7 @@ const DEFAULTS = {
   tierBwRate: 0,
   tierColourRate: 0,
   upiId: '',
+  shopWhatsapp: '',
   publicBaseUrl: '',
   theme: 'violet',
   darkMode: true,
@@ -270,6 +271,7 @@ class Store {
       bw: s.bwRate,
       colour: s.colourRate,
       upiId: s.upiId || '',
+      whatsapp: s.shopWhatsapp || '',
       theme: s.theme,
       dark: s.darkMode,
       finishing: {
@@ -340,6 +342,8 @@ class Store {
       } else if (key === 'posterColor') {
         const c = String(patch[key] || '').trim();
         if (/^#[0-9a-fA-F]{6}$/.test(c)) this.settings.posterColor = c.toUpperCase();
+      } else if (key === 'shopWhatsapp') {
+        this.settings.shopWhatsapp = String(patch[key] || '').replace(/\D+/g, '').slice(0, 15);
       } else if (key === 'upiId') {
         const v = String(patch[key] || '').trim();
         if (!v || isValidUpiId(v)) this.settings.upiId = v;
@@ -455,6 +459,30 @@ class Store {
     const o = this.getOrder(id);
     if (!o) return null;
     Object.assign(o, patch, { updatedAt: new Date().toISOString() });
+    this._flushOrders();
+    return o;
+  }
+
+  // Money-back recorded at the counter. Adds to refundAmount (drawer tally reads it).
+  recordRefund(id, amount) {
+    const o = this.getOrder(id);
+    if (!o) return null;
+    const amt = Math.round((Number(amount) || 0) * 100) / 100;
+    if (!(amt > 0)) throw new Error('Refund amount sahi nahi hai');
+    o.refundAmount = Math.round(((Number(o.refundAmount) || 0) + amt) * 100) / 100;
+    o.refundedAt = new Date().toISOString();
+    o.updatedAt = o.refundedAt;
+    this._flushOrders();
+    return o;
+  }
+
+  // A successful reprint adds the order price to reprintTotal + bumps the count.
+  recordReprint(id) {
+    const o = this.getOrder(id);
+    if (!o) return null;
+    o.reprintTotal = Math.round(((Number(o.reprintTotal) || 0) + (Number(o.price) || 0)) * 100) / 100;
+    o.reprintCount = (Number(o.reprintCount) || 0) + 1;
+    o.updatedAt = new Date().toISOString();
     this._flushOrders();
     return o;
   }

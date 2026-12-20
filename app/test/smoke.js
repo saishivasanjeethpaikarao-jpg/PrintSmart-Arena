@@ -18,6 +18,7 @@ const { runP4Tests } = require('./p4.js');
 const { runP5Tests } = require('./p5.js');
 const { runP6Tests } = require('./p6.js');
 const { runLargeFileTests } = require('./large-files.js');
+const { runFeatureTests } = require('./features2.js');
 
 function rawRequest(port, { method = 'GET', path: reqPath = '/', headers = {}, body = null } = {}) {
   return new Promise((resolve, reject) => {
@@ -414,6 +415,7 @@ async function expectStatus(promise, status, label) {
     await runP4Tests(ok);
     await runP5Tests(ok);
     await runP6Tests(ok);
+    await runFeatureTests(ok);
     await runLargeFileTests(ok);
 
     console.log(`\nSMOKE OK — ${results.length} checks passed`);

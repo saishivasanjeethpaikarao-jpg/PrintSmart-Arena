@@ -170,6 +170,7 @@
           </button>
         </div>
         <div class="rail-shop" id="railShop">My Print Shop</div>
+        <div class="rail-version hidden" id="roleBadge"></div>
         <div class="rail-version" id="railVersion">v1.0.1</div>
       </div>
     </aside>
@@ -337,6 +338,7 @@
                   <th data-i18n="price">Price</th>
                   <th data-i18n="status">Status</th>
                   <th data-i18n="time">Time</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="historyBody"></tbody>
@@ -517,7 +519,15 @@
                 <p class="hint" id="phCapacityHint"></p>
                 <div class="check-stack">
                   <label class="switch"><input type="checkbox" id="phCutMarks" checked> <span data-i18n="idCutMarks">Cut guide lines</span></label>
+                  <label class="switch"><input type="checkbox" id="phBgClean"> <span data-i18n="phBgClean">Clean background</span></label>
                 </div>
+                <label data-i18n="phBgColour">Background colour</label>
+                <select id="phBgColour">
+                  <option value="#FFFFFF" data-i18n="phBgWhite">White</option>
+                  <option value="#E9E9E9" data-i18n="phBgGrey">Light grey</option>
+                  <option value="#DCE9F5" data-i18n="phBgBlue">Light blue</option>
+                  <option value="none" data-i18n="phBgNone">Original photo</option>
+                </select>
                 <hr class="sep-line">
                 <div class="id-price-row"><span data-i18n="idTotal">Total</span><b id="phPrice">—</b></div>
                 <p class="hint" data-i18n="phRateHint">Rate Settings → Shop &amp; Rates me set karo.</p>
@@ -573,6 +583,9 @@
               <p class="hint" data-i18n="upiHint">Customers can pay by UPI on their phone. Confirm the payment on your soundbox.</p>
               <label for="wPhone" data-i18n="ownerPhoneLabel">Owner WhatsApp / Phone (optional)</label>
               <input id="wPhone" type="tel" maxlength="20" placeholder="e.g. 9876543210">
+              <label for="wShopWhatsapp" data-i18n="shopWhatsappLabel">Shop WhatsApp number (for customer reorder, optional)</label>
+              <input id="wShopWhatsapp" type="tel" maxlength="20" placeholder="e.g. 9876543210">
+              <p class="hint" data-i18n="shopWhatsappHint">Customers see a WhatsApp reorder button only if you set this.</p>
               <div class="save-row">
                 <button id="saveShop" class="btn-lg primary" data-i18n="save">Save changes</button>
                 <span id="saveShopMsg" class="hint"></span>
@@ -720,6 +733,21 @@
                   <button class="btn-lg ghost" id="posterPngBtn" data-i18n="exportPng">Save PNG</button>
                   <button class="btn-lg ghost" id="posterPdfBtn" data-i18n="exportPdf">Save PDF</button>
                 </div>
+                <div class="marketing-row">
+                  <span class="hint marketing-title" data-i18n="mktTitle">Marketing kit</span>
+                  <select id="marketingTemplate" aria-label="Marketing template">
+                    <option value="status-rates" data-i18n="mktStatusRates">Status Rate Card</option>
+                    <option value="standee-counter" data-i18n="mktStandee">Counter Standee</option>
+                    <option value="exam-rush" data-i18n="mktExamRush">Exam Rush Notice</option>
+                    <option value="upi-desk" data-i18n="mktUpiDesk">UPI Desk Card</option>
+                  </select>
+                  <button type="button" class="btn-md ghost" id="marketingPreviewBtn" data-i18n="mktPreview">Preview</button>
+                  <button type="button" class="btn-md ghost" id="marketingPngBtn" data-i18n="exportPng">Save PNG</button>
+                  <button type="button" class="btn-md ghost" id="marketingPrintBtn" data-i18n="mktPrint">Print</button>
+                </div>
+                <div id="marketingPreviewWrap" class="marketing-preview-wrap hidden">
+                  <img id="marketingPreviewImg" alt="Marketing preview">
+                </div>
               </section>
             </div>
           </div>
@@ -831,6 +859,43 @@
                   <button id="removePin" class="btn-lg ghost" data-i18n="removeLock">Remove lock</button>
                   <button id="lockNow" class="btn-lg ghost hidden" data-i18n="lockNow">Lock now</button>
                   <span id="pinMsg" class="hint"></span>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="card-head-row"><h2 data-i18n="staffTitle">Staff PIN & permissions</h2><span id="staffStatus" class="count">Off</span></div>
+                <p class="hint" data-i18n="staffHint">Staff login sees the counter only unless you allow more.</p>
+                <label data-i18n="staffPinPh">Staff PIN (4-8 digits)</label>
+                <input id="staffPinSecret" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="----">
+                <div class="save-row" style="flex-wrap:wrap;gap:8px">
+                  <label class="switch"><input id="permKhata" type="checkbox"><span data-i18n="staffKhata">Khata</span></label>
+                  <label class="switch"><input id="permReports" type="checkbox"><span data-i18n="staffReports">Reports & History</span></label>
+                  <label class="switch"><input id="permSettings" type="checkbox"><span data-i18n="staffSettings">Settings</span></label>
+                  <label class="switch"><input id="permRefunds" type="checkbox"><span data-i18n="staffRefunds">Refunds</span></label>
+                </div>
+                <div class="save-row">
+                  <button id="setStaffPinBtn" class="btn-lg primary" data-i18n="staffSet">Set staff PIN</button>
+                  <button id="clearStaffPinBtn" class="btn-lg ghost" data-i18n="staffClear">Remove staff PIN</button>
+                  <span id="staffMsg" class="hint"></span>
+                </div>
+              </section>
+
+              <section class="card">
+                <h2 data-i18n="tvTitle">Token TV (/display)</h2>
+                <label data-i18n="tvBanner">Notice banner (optional)</label>
+                <input id="wDisplayBanner" maxlength="140" placeholder="e.g. Exam notes ready in 10 minutes">
+                <label class="switch"><input id="wDisplayChime" type="checkbox"><span data-i18n="tvChime">Chime on new token</span></label>
+                <label data-i18n="tvFont">Token font size</label>
+                <select id="wDisplayFontScale">
+                  <option value="normal" data-i18n="tvFontNormal">Normal</option>
+                  <option value="large" data-i18n="tvFontLarge">Large</option>
+                </select>
+                <label class="switch"><input id="wDisplayShowUpi" type="checkbox"><span data-i18n="tvShowUpi">Show UPI QR on TV</span></label>
+                <label data-i18n="tvCounterLabel">Counter name on TV</label>
+                <input id="wDisplayCounterLabel" maxlength="40" placeholder="Main Counter">
+                <div class="save-row">
+                  <button id="saveDisplayBtn" class="btn-lg primary" data-i18n="save">Save changes</button>
+                  <span id="displayMsg" class="hint"></span>
                 </div>
               </section>
             </div>

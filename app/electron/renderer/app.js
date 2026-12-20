@@ -73,6 +73,30 @@ let S = {
 };
 let settingsTab = 'shop';
 let unlocked = false;
+let currentRole = 'owner';
+let staffPermissions = { khata: false, reports: false, settings: false, refunds: false };
+function canStaff(perm) {
+  return currentRole !== 'staff' || !!staffPermissions[perm];
+}
+function applyRoleGating() {
+  const map = { history: 'reports', khata: 'khata', settings: 'settings' };
+  document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
+    const perm = map[btn.dataset.view];
+    if (!perm) return;
+    btn.style.display = canStaff(perm) ? '' : 'none';
+  });
+  const badge = $('roleBadge');
+  if (badge) {
+    const isStaff = currentRole === 'staff';
+    badge.classList.toggle('hidden', !isStaff);
+    badge.textContent = isStaff ? t('roleStaff') : '';
+  }
+  if (currentRole === 'staff') {
+    if (currentView === 'history' && !canStaff('reports')) setView('counter', true);
+    if (currentView === 'khata' && !canStaff('khata')) setView('counter', true);
+    if (currentView === 'settings' && !canStaff('settings')) setView('counter', true);
+  }
+}
 let orders = [];
 let seenPending = new Set();
 let firstLoad = true;
@@ -184,6 +208,18 @@ const T = {
     posterStudio: 'QR Poster Designer', posterTemplate: 'Template style', posterColor: 'Poster accent color',
     posterTitle: 'Custom headline (optional)', posterSubtitle: 'Counter note / phone / address (optional)',
     posterBrand: 'Show "Powered by PrintSmart" footer', exportPng: 'Save PNG', exportPdf: 'Save PDF', livePreview: 'Live print preview',
+    mktTitle: 'Marketing kit', mktPreview: 'Preview', mktPrint: 'Print',
+    mktStatusRates: 'Status Rate Card', mktStandee: 'Counter Standee', mktExamRush: 'Exam Rush Notice', mktUpiDesk: 'UPI Desk Card',
+    staffTitle: 'Staff PIN & permissions', staffHint: 'Staff login sees the counter only unless you allow more.',
+    staffPinPh: 'Staff PIN (4-8 digits)', staffSet: 'Set staff PIN', staffClear: 'Remove staff PIN',
+    staffKhata: 'Khata', staffReports: 'Reports & History', staffSettings: 'Settings', staffRefunds: 'Refunds',
+    roleStaff: 'Staff', roleOwner: 'Owner',
+    tvTitle: 'Token TV (/display)', tvBanner: 'Notice banner (optional)', tvChime: 'Chime on new token',
+    tvFont: 'Token font size', tvFontNormal: 'Normal', tvFontLarge: 'Large',
+    tvShowUpi: 'Show UPI QR on TV', tvCounterLabel: 'Counter name on TV',
+    waBillLabel: 'Bill', waReorder: 'Reorder on WhatsApp',
+    refundBtn: 'Refund', refundPrompt: 'Refund amount (₹)', refundDone: 'Refund recorded', refundBad: 'Enter a valid refund amount',
+    shopWhatsappLabel: 'Shop WhatsApp number (for customer reorder, optional)', shopWhatsappHint: 'Customers see a WhatsApp reorder button only if you set this.',
     posterSaved: 'Poster saved',
     posterUpiId: 'UPI ID (auto-converts to QR)', saveUpiQr: 'Save UPI QR', upiQrReady: 'UPI QR ready', upiQrSaved: 'UPI QR saved', zoomFit: 'Fit',
     tplNeon: 'Cyber Pop', tplNeonSub: 'Neon dark glow',
@@ -308,6 +344,8 @@ const T = {
     idModeCard: 'ID Card',
     idModePhoto: 'Passport / Stamp',
     phTitle: 'Passport / Stamp photo',
+    phBgClean: 'Clean background', phBgColour: 'Background colour',
+    phBgWhite: 'White', phBgGrey: 'Light grey', phBgBlue: 'Light blue', phBgNone: 'Original photo',
     idPhotoHeading: 'Photo',
     phSizeLabel: 'Photo size',
     phPassport: 'Passport 35 × 45 mm',
@@ -480,6 +518,18 @@ const T = {
     posterStudio: 'QR Poster Designer', posterTemplate: 'Template design', posterColor: 'Poster color',
     posterTitle: 'Custom heading (optional)', posterSubtitle: 'Address / phone / note (optional)',
     posterBrand: '"Powered by PrintSmart" footer dikhao', exportPng: 'PNG Save', exportPdf: 'PDF Save', livePreview: 'Live print preview',
+    mktTitle: 'Marketing kit', mktPreview: 'Preview dekho', mktPrint: 'Print karo',
+    mktStatusRates: 'Status Rate Card', mktStandee: 'Counter Standee', mktExamRush: 'Exam Rush Notice', mktUpiDesk: 'UPI Desk Card',
+    staffTitle: 'Staff PIN aur permission', staffHint: 'Staff login sirf counter dekhega, jab tak aap aur permission na do.',
+    staffPinPh: 'Staff PIN (4-8 digit)', staffSet: 'Staff PIN lagao', staffClear: 'Staff PIN hatao',
+    staffKhata: 'Khata', staffReports: 'Reports aur History', staffSettings: 'Settings', staffRefunds: 'Refund',
+    roleStaff: 'Staff', roleOwner: 'Owner',
+    tvTitle: 'Token TV (/display)', tvBanner: 'Notice banner (optional)', tvChime: 'Naye token par chime',
+    tvFont: 'Token font size', tvFontNormal: 'Normal', tvFontLarge: 'Bada',
+    tvShowUpi: 'TV par UPI QR dikhao', tvCounterLabel: 'TV par counter ka naam',
+    waBillLabel: 'Bill', waReorder: 'WhatsApp par dobara order karo',
+    refundBtn: 'Refund', refundPrompt: 'Refund rakam (₹)', refundDone: 'Refund note ho gaya', refundBad: 'Sahi refund rakam dalo',
+    shopWhatsappLabel: 'Dukaan ka WhatsApp number (customer reorder ke liye, optional)', shopWhatsappHint: 'Customer ko WhatsApp reorder button tabhi dikhega jab ye bharoge.',
     posterSaved: 'Poster save ho gaya',
     posterUpiId: 'UPI ID (apne aap QR banega)', saveUpiQr: 'UPI QR Save', upiQrReady: 'UPI QR taiyar hai', upiQrSaved: 'UPI QR save ho gaya', zoomFit: 'Fit',
     tplNeon: 'Cyber Pop', tplNeonSub: 'Neon dark glow',
@@ -604,6 +654,8 @@ const T = {
     idModeCard: 'ID Card',
     idModePhoto: 'Passport / Stamp',
     phTitle: 'Passport / Stamp photo',
+    phBgClean: 'Clean background', phBgColour: 'Background colour',
+    phBgWhite: 'White', phBgGrey: 'Light grey', phBgBlue: 'Light blue', phBgNone: 'Original photo',
     idPhotoHeading: 'Photo',
     phSizeLabel: 'Photo size',
     phPassport: 'Passport 35 × 45 mm',
@@ -776,6 +828,18 @@ const T = {
     posterStudio: 'QR పోస్టర్ డిజైనర్', posterTemplate: 'టెంప్లేట్ శైలి', posterColor: 'పోస్టర్ రంగు',
     posterTitle: 'కస్టమ్ హెడ్‌లైన్ (ఐచ్ఛికం)', posterSubtitle: 'కౌంటర్ నోట్ / ఫోన్ / చిరునామా (ఐచ్ఛికం)',
     posterBrand: '"Powered by PrintSmart" ఫుటర్ చూపించు', exportPng: 'PNG సేవ్', exportPdf: 'PDF సేవ్', livePreview: 'లైవ్ ప్రింట్ ప్రివ్యూ',
+    mktTitle: 'మార్కెటింగ్ కిట్', mktPreview: 'ప్రివ్యూ చూడండి', mktPrint: 'ప్రింట్ చేయండి',
+    mktStatusRates: 'Status Rate Card', mktStandee: 'Counter Standee', mktExamRush: 'Exam Rush Notice', mktUpiDesk: 'UPI Desk Card',
+    staffTitle: 'Staff PIN & అనుమతులు', staffHint: 'Staff లాగిన్‌కు కౌంటర్ మాత్రమే కనిపిస్తుంది, మీరు ఎక్కువ అనుమతి ఇస్తే తప్ప.',
+    staffPinPh: 'Staff PIN (4-8 అంకెలు)', staffSet: 'Staff PIN పెట్టండి', staffClear: 'Staff PIN తీసివేయండి',
+    staffKhata: 'ఖాతా', staffReports: 'రిపోర్ట్‌లు & హిస్టరీ', staffSettings: 'సెట్టింగ్‌లు', staffRefunds: 'రిఫండ్‌లు',
+    roleStaff: 'Staff', roleOwner: 'Owner',
+    tvTitle: 'టోకెన్ TV (/display)', tvBanner: 'నోటీసు బ్యానర్ (ఐచ్ఛికం)', tvChime: 'కొత్త టోకెన్‌కు చైమ్',
+    tvFont: 'టోకెన్ ఫాంట్ సైజు', tvFontNormal: 'సాధారణ', tvFontLarge: 'పెద్దది',
+    tvShowUpi: 'TVలో UPI QR చూపించండి', tvCounterLabel: 'TVలో కౌంటర్ పేరు',
+    waBillLabel: 'బిల్లు', waReorder: 'WhatsAppలో మళ్లీ ఆర్డర్ చేయండి',
+    refundBtn: 'రిఫండ్', refundPrompt: 'రిఫండ్ మొత్తం (₹)', refundDone: 'రిఫండ్ నమోదైంది', refundBad: 'సరియైన రిఫండ్ మొత్తం రాయండి',
+    shopWhatsappLabel: 'షాప్ WhatsApp నంబర్ (కస్టమర్ మళ్లీ ఆర్డర్ కోసం, ఐచ్ఛికం)', shopWhatsappHint: 'మీరు ఇది రాస్తేనే కస్టమర్‌కు WhatsApp రీఆర్డర్ బటన్ కనిపిస్తుంది.',
     posterSaved: 'పోస్టర్ సేవ్ అయింది',
     posterUpiId: 'UPI ID (QR గా మారుతుంది)', saveUpiQr: 'UPI QR సేవ్', upiQrReady: 'UPI QR సిద్ధం', upiQrSaved: 'UPI QR సేవ్ అయింది', zoomFit: 'Fit',
     tplNeon: 'Cyber Pop', tplNeonSub: 'నియాన్ డార్క్ గ్లో',
@@ -900,6 +964,8 @@ const T = {
     idModeCard: 'ID కార్డ్',
     idModePhoto: 'పాస్‌పోర్ట్ / స్టాంప్',
     phTitle: 'పాస్‌పోర్ట్ / స్టాంప్ ఫోటో',
+    phBgClean: 'నేపథ్యం శుభ్రం చేయండి', phBgColour: 'నేపథ్య రంగు',
+    phBgWhite: 'తెల్ల', phBgGrey: 'లేత బూడిద', phBgBlue: 'లేత నీలం', phBgNone: 'అసలు ఫోటో',
     idPhotoHeading: 'ఫోటో',
     phSizeLabel: 'ఫోటో సైజు',
     phPassport: 'పాస్‌పోర్ట్ 35 × 45 mm',
@@ -1683,6 +1749,8 @@ function refreshLockUi() {
   $('lockStatus').textContent = on ? `${t('lockStatusOn')} (${S.pin.type === 'password' ? 'Password' : 'PIN'})` : t('lockStatusOff');
   $('removePin').disabled = !on;
   $('lockNow').classList.toggle('hidden', !on);
+  const staffEl = $('staffStatus');
+  if (staffEl) staffEl.textContent = (S.pin && S.pin.staffEnabled) ? t('lockStatusOn') : t('lockStatusOff');
 }
 
 async function askUnlock() {
@@ -1690,9 +1758,14 @@ async function askUnlock() {
   for (;;) {
     const secret = await askSecret(wrong ? t('wrongPin') : t('enterPin'));
     if (secret === null) return false;
-    const ok = await api.pin.unlock(secret);
+    const okRes = await api.pin.unlock(secret);
+    const ok = okRes === true || (okRes && okRes.ok === true);
     if (ok) {
       unlocked = true;
+      currentRole = (okRes && okRes.role) || 'owner';
+      const p = (okRes && okRes.permissions) || {};
+      staffPermissions = { khata: !!p.khata, reports: !!p.reports, settings: !!p.settings, refunds: !!p.refunds };
+      applyRoleGating();
       return true;
     }
     wrong = true;
@@ -1738,6 +1811,19 @@ async function refreshSettingsPage() {
 
   if ($('wOwnerWhatsapp')) $('wOwnerWhatsapp').value = S.ownerWhatsapp || '';
   if ($('wPhone')) $('wPhone').value = S.phone || S.ownerWhatsapp || '';
+  if ($('wShopWhatsapp')) $('wShopWhatsapp').value = S.shopWhatsapp || '';
+  if ($('wDisplayBanner')) $('wDisplayBanner').value = S.displayBanner || '';
+  if ($('wDisplayChime')) $('wDisplayChime').checked = S.displayChime !== false;
+  if ($('wDisplayFontScale')) $('wDisplayFontScale').value = S.displayFontScale === 'large' ? 'large' : 'normal';
+  if ($('wDisplayShowUpi')) $('wDisplayShowUpi').checked = !!S.displayShowUpi;
+  if ($('wDisplayCounterLabel')) $('wDisplayCounterLabel').value = S.displayCounterLabel || 'Main Counter';
+  {
+    const sp = S.staffPermissions || {};
+    if ($('permKhata')) $('permKhata').checked = !!sp.khata;
+    if ($('permReports')) $('permReports').checked = !!sp.reports;
+    if ($('permSettings')) $('permSettings').checked = !!sp.settings;
+    if ($('permRefunds')) $('permRefunds').checked = !!sp.refunds;
+  }
   if ($('wUpdateChannel')) $('wUpdateChannel').value = S.updateChannel === 'beta' ? 'beta' : 'latest';
   if ($('wAutoStart')) $('wAutoStart').checked = !!S.autoStart;
   if ($('wVoiceAlert')) $('wVoiceAlert').checked = !!S.voiceAlert;
@@ -2218,6 +2304,11 @@ async function renderHistory() {
         <td class="num money">₹${esc(o.price)}</td>
         <td><span class="status ${o.status}"><i></i>${statusLabel(o.status)}</span></td>
         <td class="num time">${new Date(o.created).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+        <td class="hist-actions">
+          <button type="button" class="btn-md ghost" data-hist-wa="${o.id}" ${o.status === 'Rejected' ? 'disabled' : ''}>WhatsApp</button>
+          <button type="button" class="btn-md ghost" data-hist-reorder="${o.id}" ${o.status === 'Rejected' ? 'disabled' : ''}>${esc(t('waReorder'))}</button>
+          <button type="button" class="btn-md ghost" data-hist-refund="${o.id}" ${canStaff('refunds') && o.status !== 'Rejected' ? '' : 'disabled'}>${esc(t('refundBtn'))}${Number(o.refundAmount) > 0 ? ` (₹${o.refundAmount})` : ''}</button>
+        </td>
       </tr>`;
     })
     .join('');
@@ -2465,9 +2556,40 @@ async function openWhatsappWithPrompt(defaultPhone, text) {
   if (r && r.ok === false) toast(r.reason || 'WhatsApp error', 'bad');
 }
 
+function buildWhatsAppBill(o) {
+  const lines = [`${S.shopName} — ${t('waBillLabel')}`, `Token ${tokenNo(o.tokenNo)} · ${statusLabel(o.status)}`];
+  const items = Array.isArray(o.items) && o.items.length ? o.items : null;
+  if (items) {
+    for (const it of items) {
+      lines.push(`• ${it.file || ''} — ${it.copies || 1}×${it.pages || 1} · ${it.colour || ''} · ₹${it.price || 0}`);
+    }
+  } else if (o.file) {
+    lines.push(`• ${o.file}`);
+  }
+  const finPrice = Number(o.finishingPrice) || 0;
+  if (finPrice > 0 || (Array.isArray(o.finishing) && o.finishing.length)) {
+    const names = (Array.isArray(o.finishing) ? o.finishing : [])
+      .map((f) => (typeof f === 'string' ? f : f && f.id) || '')
+      .filter(Boolean)
+      .map((id) => t('finish' + id[0].toUpperCase() + id.slice(1)) || id)
+      .join(', ');
+    lines.push(`• ${t('finishingLabel')}${names ? ' (' + names + ')' : ''} · ₹${finPrice}`);
+  }
+  lines.push(`${t('totalLabel')}: ₹${o.price || 0}`);
+  const pmKey = o.paymentMethod === 'upi' ? 'payUpi' : o.paymentMethod === 'khata' ? 'payKhata' : 'payCash';
+  lines.push(`${t('payment')}: ${t(pmKey)}`);
+  if (Number(o.refundAmount) > 0) lines.push(`${t('refundBtn')}: ₹${o.refundAmount}`);
+  return lines.join('\n');
+}
+
 async function openWhatsappForOrder(o) {
   if (!o) return;
-  const text = `${S.shopName} · Token ${tokenNo(o.tokenNo)}\nStatus: ${statusLabel(o.status)}\nFiles: ${o.file}\nTotal: ₹${o.price}`;
+  await openWhatsappWithPrompt(o.phone || '', buildWhatsAppBill(o));
+}
+
+async function openWhatsappReorder(o) {
+  if (!o) return;
+  const text = `${t('waReorder')}\n${buildWhatsAppBill(o)}`;
   await openWhatsappWithPrompt(o.phone || '', text);
 }
 
@@ -3110,7 +3232,52 @@ if ($('idPrintBtn')) {
 }
 
 // ---------------- Passport / Stamp photo sheet ----------------
-const photoState = { img: null, rot: 0, zoom: 1, bright: 1, contrast: 1, flipX: false, flipY: false, crop: null, count: 4 };
+const photoState = { img: null, rot: 0, zoom: 1, bright: 1, contrast: 1, flipX: false, flipY: false, crop: null, count: 4, bgClean: false, bgColour: '#FFFFFF', _cleanCache: null };
+
+// Manual background cleaner (free, offline, no API): sample the photo's corner
+// colour, then feather background-like pixels (close to that colour) to
+// transparent so the chosen solid colour shows through. Cached per source image.
+function cleanedPhotoSource() {
+  if (!photoState.bgClean || !photoState.img) return null;
+  const img = photoState.img;
+  const cache = photoState._cleanCache;
+  if (cache && cache.src === img) return cache.canvas;
+  try {
+    const MAX_EDGE = 900;
+    const scale = Math.min(1, MAX_EDGE / Math.max(img.width || 1, img.height || 1));
+    const w = Math.max(1, Math.round((img.width || 1) * scale));
+    const h = Math.max(1, Math.round((img.height || 1) * scale));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const cx = c.getContext('2d');
+    cx.drawImage(img, 0, 0, w, h);
+    const data = cx.getImageData(0, 0, w, h);
+    const px = data.data;
+    const sample = (x0, y0) => {
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let y = y0; y < Math.min(h, y0 + 8); y++) {
+        for (let x = x0; x < Math.min(w, x0 + 8); x++) {
+          const i = (y * w + x) * 4;
+          r += px[i]; g += px[i + 1]; b += px[i + 2]; n++;
+        }
+      }
+      return n ? [r / n, g / n, b / n] : [255, 255, 255];
+    };
+    const corners = [sample(0, 0), sample(Math.max(0, w - 8), 0), sample(0, Math.max(0, h - 8)), sample(Math.max(0, w - 8), Math.max(0, h - 8))];
+    const ref = [0, 1, 2].map((k) => corners.reduce((s, cc) => s + cc[k], 0) / 4);
+    for (let i = 0; i < px.length; i += 4) {
+      const dr = px[i] - ref[0], dg = px[i + 1] - ref[1], db = px[i + 2] - ref[2];
+      const dist = Math.sqrt(0.3 * dr * dr + 0.59 * dg * dg + 0.11 * db * db);
+      if (dist < 26) px[i + 3] = 0;
+      else if (dist < 64) px[i + 3] = Math.round(px[i + 3] * ((dist - 26) / 38));
+    }
+    cx.putImageData(data, 0, 0);
+    photoState._cleanCache = { src: img, canvas: c };
+    return c;
+  } catch {
+    return null;
+  }
+}
 
 // Keep in sync with photoGridCapacity() in electron/idcard.js.
 const PHOTO_CAPACITY = {
@@ -3137,10 +3304,14 @@ function drawPhotoCanvas() {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.filter = 'none';
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = photoState.bgClean ? (photoState.bgColour || '#FFFFFF') : '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
   if (photoState.img) {
-    const src = sourceRect(photoState);
+    const drawSrc = cleanedPhotoSource() || photoState.img;
+    const srcOrig = sourceRect(photoState);
+    const src = drawSrc === photoState.img
+      ? srcOrig
+      : { x: srcOrig.x * (drawSrc.width / photoState.img.width), y: srcOrig.y * (drawSrc.height / photoState.img.height), w: srcOrig.w * (drawSrc.width / photoState.img.width), h: srcOrig.h * (drawSrc.height / photoState.img.height) };
     const rad = (photoState.rot * Math.PI) / 180;
     const rotated = Math.abs(photoState.rot % 180) === 90;
     const effW = rotated ? src.h : src.w;
@@ -3153,7 +3324,7 @@ function drawPhotoCanvas() {
     ctx.scale(photoState.flipX ? -1 : 1, photoState.flipY ? -1 : 1);
     ctx.filter = `brightness(${photoState.bright}) contrast(${photoState.contrast})`;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(photoState.img, src.x, src.y, src.w, src.h, -dw / 2, -dh / 2, dw, dh);
+    ctx.drawImage(drawSrc, src.x, src.y, src.w, src.h, -dw / 2, -dh / 2, dw, dh);
   } else {
     ctx.fillStyle = '#9CA3AF';
     ctx.font = '600 22px "Segoe UI", "Nirmala UI", sans-serif';
@@ -3197,6 +3368,14 @@ function updatePhotoPrice() {
   if ($('phPrice')) $('phPrice').textContent = rate > 0 ? `₹${rate}` : '—';
 }
 
+if ($('phBgClean')) $('phBgClean').addEventListener('change', () => { photoState.bgClean = !!$('phBgClean').checked; drawPhotoCanvas(); });
+if ($('phBgColour')) $('phBgColour').addEventListener('change', () => {
+  const v = $('phBgColour').value;
+  if (v === 'none') { photoState.bgClean = false; if ($('phBgClean')) $('phBgClean').checked = false; }
+  else { photoState.bgColour = v; photoState.bgClean = true; if ($('phBgClean')) $('phBgClean').checked = true; }
+  drawPhotoCanvas();
+});
+
 function resetPhoto(quiet) {
   photoState.rot = 0;
   photoState.zoom = 1;
@@ -3205,6 +3384,11 @@ function resetPhoto(quiet) {
   photoState.flipX = false;
   photoState.flipY = false;
   photoState.crop = null;
+  photoState.bgClean = false;
+  photoState.bgColour = '#FFFFFF';
+  photoState._cleanCache = null;
+  if ($('phBgClean')) $('phBgClean').checked = false;
+  if ($('phBgColour')) $('phBgColour').value = '#FFFFFF';
   for (const id of ['idPhotoZoom', 'idPhotoBright', 'idPhotoContrast']) if ($(id)) $(id).value = 1;
   drawPhotoCanvas();
   if (!quiet && photoState.img) toast(t('idResetDone'), 'good');
@@ -4011,6 +4195,7 @@ $('saveShop').addEventListener('click', async () => {
       tierBwRate,
       tierColourRate,
       upiId,
+      shopWhatsapp: ($('wShopWhatsapp')?.value || '').trim(),
       phone: ($('wPhone')?.value || '').trim(),
       theme: S.theme,
       darkMode: $('wDark').checked,
@@ -4091,6 +4276,35 @@ if ($('wVoiceAlert')) {
 }
 
 $('copyLink').addEventListener('click', () => copyLink('settings'));
+if ($('historyBody')) {
+  $('historyBody').addEventListener('click', async (e) => {
+    const waBtn = e.target.closest('[data-hist-wa]');
+    const roBtn = e.target.closest('[data-hist-reorder]');
+    const rfBtn = e.target.closest('[data-hist-refund]');
+    const btn = waBtn || roBtn || rfBtn;
+    if (!btn || btn.disabled) return;
+    const id = btn.dataset.histWa || btn.dataset.histReorder || btn.dataset.histRefund;
+    const o = orders.find((x) => x.id === id);
+    if (!o) return;
+    if (waBtn) return openWhatsappForOrder(o);
+    if (roBtn) return openWhatsappReorder(o);
+    if (rfBtn) {
+      if (!canStaff('refunds')) return toast(t('refundBad'), 'bad');
+      const amtRaw = await askSecret(t('refundPrompt'));
+      if (amtRaw === null) return;
+      const amt = Number(String(amtRaw).replace(/[^0-9.]/g, ''));
+      if (!(amt > 0)) return toast(t('refundBad'), 'bad');
+      try {
+        await api.orders.refund(o.id, amt);
+        toast(t('refundDone'), 'good');
+        await refreshOrders();
+        renderHistory();
+      } catch (err) {
+        toast((err && err.message) || 'Error', 'bad');
+      }
+    }
+  });
+}
 $('posterBtn').addEventListener('click', printPoster);
 $('posterPngBtn').addEventListener('click', async () => {
   const r = await api.poster.exportPng();
@@ -4102,6 +4316,34 @@ $('posterPdfBtn').addEventListener('click', async () => {
   if (r && r.ok) toast(t('posterSaved'), 'good');
   else if (r && !r.canceled) toast(r.reason || 'Error', 'bad');
 });
+function marketingPayload() {
+  return { template: $('marketingTemplate') ? $('marketingTemplate').value : 'status-rates' };
+}
+if ($('marketingPreviewBtn')) {
+  $('marketingPreviewBtn').addEventListener('click', async () => {
+    const r = await api.poster.marketingPreview(marketingPayload());
+    if (r && r.ok && r.dataUrl) {
+      $('marketingPreviewImg').src = r.dataUrl;
+      $('marketingPreviewWrap').classList.remove('hidden');
+    } else {
+      toast((r && r.reason) || 'Error', 'bad');
+    }
+  });
+  $('marketingTemplate').addEventListener('change', () => {
+    $('marketingPreviewWrap').classList.add('hidden');
+    $('marketingPreviewImg').removeAttribute('src');
+  });
+  $('marketingPngBtn').addEventListener('click', async () => {
+    const r = await api.poster.marketingExportPng(marketingPayload());
+    if (r && r.ok) toast(t('posterSaved'), 'good');
+    else if (r && !r.canceled) toast((r && r.reason) || 'Error', 'bad');
+  });
+  $('marketingPrintBtn').addEventListener('click', async () => {
+    const r = await api.poster.marketingPrint(marketingPayload());
+    if (!r || !r.ok) toast(`${t('printFail')}: ${(r && r.reason) || ''}`, 'bad');
+    else toast(t('posterSaved'), 'good');
+  });
+}
 $('posterUpiId').addEventListener('input', () => {
   const val = $('posterUpiId').value.trim();
   $('wUpiId').value = val;
@@ -4269,7 +4511,9 @@ $('savePin').addEventListener('click', async () => {
   const r = await api.pin.set({ type: $('pinType').value, secret });
   if (r.ok) {
     unlocked = true;
-    S.pin = { enabled: true, type: $('pinType').value };
+    currentRole = 'owner';
+    applyRoleGating();
+    S.pin = { enabled: true, type: $('pinType').value, staffEnabled: !!(S.pin && S.pin.staffEnabled) };
     $('pinSecret').value = '';
     $('pinConfirm').value = '';
     refreshLockUi();
@@ -4282,7 +4526,7 @@ $('removePin').addEventListener('click', async () => {
   if (current === null) return;
   const r = await api.pin.clear(current);
   if (r.ok) {
-    S.pin = { enabled: false, type: 'pin' };
+    S.pin = { enabled: false, type: 'pin', staffEnabled: !!(S.pin && S.pin.staffEnabled) };
     refreshLockUi();
     pinMsg(t('saved'), false);
   } else pinMsg(r.reason || 'Error', true);
@@ -4290,9 +4534,60 @@ $('removePin').addEventListener('click', async () => {
 $('lockNow').addEventListener('click', async () => {
   await api.pin.lock();
   unlocked = false;
+  currentRole = 'owner';
+  staffPermissions = { khata: false, reports: false, settings: false, refunds: false };
+  applyRoleGating();
   toast(t('lockedToast'), 'good');
   setView('counter', true);
 });
+function staffMsg(text, bad) {
+  const el = $('staffMsg');
+  if (el) el.textContent = text || '';
+  if (el && bad !== undefined) el.className = 'hint' + (bad ? ' err-text' : '');
+}
+if ($('setStaffPinBtn')) {
+  $('setStaffPinBtn').addEventListener('click', async () => {
+    const secret = $('staffPinSecret').value.trim();
+    if (secret) {
+      const r = await api.pin.setStaff(secret);
+      if (!r || !r.ok) return staffMsg((r && r.reason) || 'Error', true);
+      $('staffPinSecret').value = '';
+      if (S.pin) S.pin.staffEnabled = true;
+    }
+    await saveSettings({
+      staffPermissions: {
+        khata: !!$('permKhata').checked,
+        reports: !!$('permReports').checked,
+        settings: !!$('permSettings').checked,
+        refunds: !!$('permRefunds').checked,
+      },
+    });
+    refreshLockUi();
+    staffMsg(t('saved'), false);
+  });
+  $('clearStaffPinBtn').addEventListener('click', async () => {
+    const r = await api.pin.clearStaff();
+    if (r && r.ok) {
+      if (S.pin) S.pin.staffEnabled = false;
+      refreshLockUi();
+      staffMsg(t('saved'), false);
+    } else staffMsg((r && r.reason) || 'Error', true);
+  });
+}
+if ($('saveDisplayBtn')) {
+  $('saveDisplayBtn').addEventListener('click', async () => {
+    await saveSettings({
+      displayBanner: $('wDisplayBanner').value.trim(),
+      displayChime: !!$('wDisplayChime').checked,
+      displayFontScale: $('wDisplayFontScale').value,
+      displayShowUpi: !!$('wDisplayShowUpi').checked,
+      displayCounterLabel: $('wDisplayCounterLabel').value.trim(),
+    });
+    const el = $('displayMsg');
+    if (el) el.textContent = t('saved');
+    setTimeout(() => { if (el) el.textContent = ''; }, 2500);
+  });
+}
 $('buyPlan').addEventListener('click', () => openPlanWhatsapp('1y'));
 $('openCounter').addEventListener('click', () => {
   if (!isLicenseAllowed()) return toast(licenseExplainText(licenseState), 'bad');

@@ -218,3 +218,10 @@ body.pe-open { overflow: hidden; }
   .photo-editor { align-items: center; padding: 16px; }
   .pe-sheet { border-radius: 16px; }
 }
+
+/* ---------- finishing add-ons (cloud parity) ---------- */
+.finishing-box { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.finish-head { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+.finish-check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; padding: 6px 0; }
+.finish-check input { width: 18px; height: 18px; accent-color: #E85D04; }
+.finish-check b { margin-left: auto; font-variant-numeric: tabular-nums; }
