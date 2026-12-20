@@ -1,8 +1,8 @@
-version: 1.8.0
+version: 1.9.0
 files:
-  - url: PrintSmart-Arena-Setup-1.8.0.exe
-    sha512: P0h9Sumbjj34v6wCaia+7mm3NWCherArlc6YtYQ689epVj0oVC+vOjyV0QCKe6ovPDS8iQkx9D+uUjLQHgQP9Q==
-    size: 101170547
-path: PrintSmart-Arena-Setup-1.8.0.exe
-sha512: P0h9Sumbjj34v6wCaia+7mm3NWCherArlc6YtYQ689epVj0oVC+vOjyV0QCKe6ovPDS8iQkx9D+uUjLQHgQP9Q==
-releaseDate: '2026-12-19T14:56:56.166Z'
+  - url: PrintSmart-Arena-Setup-1.9.0.exe
+    sha512: xrCgtc03GKbRVfbu53KlbchF+1kplmjPMGURfLs4QeXLgbe90+UeSepHE/lQTAIzwHchJrMGmUDvKKa1jWKDTw==
+    size: 101192998
+path: PrintSmart-Arena-Setup-1.9.0.exe
+sha512: xrCgtc03GKbRVfbu53KlbchF+1kplmjPMGURfLs4QeXLgbe90+UeSepHE/lQTAIzwHchJrMGmUDvKKa1jWKDTw==
+releaseDate: '2026-12-20T05:30:47.789Z'

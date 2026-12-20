@@ -48,7 +48,7 @@ async function runP6Tests(ok) {
   const repoRoot = path.resolve(appRoot, '..');
   const siteRoot = path.join(repoRoot, 'site');
 
-  // 1. Legacy Windows 7 build config (package.legacy.json) & package.json v1.8.0 / dist:win7
+  // 1. Legacy Windows 7 build config (package.legacy.json) & package.json v1.9.0 / dist:win7
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(appRoot, 'package.json'), 'utf8'));
     const verParts = String(pkg.version || '').split('.').map(Number);
@@ -74,7 +74,7 @@ async function runP6Tests(ok) {
     assert.strictEqual(legacy.nsis && legacy.nsis.deleteAppDataOnUninstall, false);
     assert.strictEqual(legacy.nsis && legacy.nsis.artifactName, 'PrintSmart-Arena-Legacy-Setup-${version}.exe');
 
-    ok('P6 package.legacy.json (Electron 22.3.27, x64+ia32 NSIS, deleteAppDataOnUninstall:false, afterPack) & v1.8.0 dist:win7');
+    ok('P6 package.legacy.json (Electron 22.3.27, x64+ia32 NSIS, deleteAppDataOnUninstall:false, afterPack) & v1.9.0 dist:win7');
   }
 
   // 2. main.js, preload.js & renderer/ auto-update recommendation hooks + isNewerVersion + openArena + 1366x768 audit hook

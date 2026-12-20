@@ -15,7 +15,7 @@ const DEVICE_KEY = 'psa_owner_device_id';
 // Web Push VAPID public key. Empty until Shiv generates a keypair, sets the
 // private key as Supabase secret VAPID_PRIVATE_KEY (send-push function) and
 // puts the public key here. Empty = subscribe button explains gracefully.
-const PUSH_VAPID_PUBLIC_KEY = '';
+const PUSH_VAPID_PUBLIC_KEY = 'BDWljbHVQhwAn8x76BubcFDcdwYEJKzuwU5EpETyOtXzeYsBa-js5L2HizXsjLCv9J5p_sI2CDUsWNCxZjsBaCc';
 const POLL_MS = 5000;
 
 const $ = (id) => document.getElementById(id);

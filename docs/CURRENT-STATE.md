@@ -1,5 +1,9 @@
 # Current State — 2026-12-20
 
+## Latest (2026-12-20) — feature round 2 shipped as v1.9.0 (Shiv YES)
+- **Pushed + deployed same day:** commits `c91f897` (feature round 2) + v1.9.0 bump pushed to `master`; GitHub Release **v1.9.0** created (exe 101,192,998 bytes, sha512 in staged `latest.yml`); site deployed to print.arenaai.in (`/s/` cloud parity, `/owner/` lock+push UI, `/api/display` TV options are server-side in the app); `send-push` deployed and auth-verified (401 unauthenticated). VAPID keypair generated: private key set as Supabase secrets `VAPID_*` (never in repo), public key in `site/owner/app.js` (`PUSH_VAPID_PUBLIC_KEY`). Real phone push delivery still needs Shiv to tap Notifications on his phone + a real order.
+- Previous section (below) describes the round-2 build/test state before this ship step.
+
 ## Latest (2026-12-20) — feature round 2 built + tested, NOT pushed/deployed
 - **Verified:** `npm test` → **95 checks** (10 new in `app/test/features2.js`); `npm run test:ui` → `SELFTEST OK` + `AUDIT_SCREENS_OK overflows:[]` (14 screens, 1366×768 dark+light). Poster preview blank-capture bug fixed (`ready-to-paint` wait in `captureHtmlPage`/`captureHtmlPdf`) — poster screenshot now renders.
 - **Cloud `/s/` parity done (code, not deployed):** finishing checkboxes + mixed B/W+Colour colour-pages field + bulk-tier marginal pricing in `site/s/app.js`, mirroring LAN/server exactly (harness-proven prices; payload sends `finishing[]` + `colourPages`). Bill page shows finishing row. EN/HI/TE parity.

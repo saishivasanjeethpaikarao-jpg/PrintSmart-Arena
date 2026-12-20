@@ -1,6 +1,8 @@
 /s  /s/index.html  200
 /s/*  /s/index.html  200
 /desktop/x64/*  /updates/printsmart-arena/:splat  200
+/updates/printsmart-arena/PrintSmart-Arena-Setup-1.9.0.exe https://github.com/saishivasanjeethpaikarao-jpg/PrintSmart-Arena/releases/download/v1.9.0/PrintSmart-Arena-Setup-1.9.0.exe 302
+/updates/printsmart-arena/PrintSmart-Arena-Setup-1.9.0.exe.blockmap https://github.com/saishivasanjeethpaikarao-jpg/PrintSmart-Arena/releases/download/v1.9.0/PrintSmart-Arena-Setup-1.9.0.exe.blockmap 302
 /updates/printsmart-arena/PrintSmart-Arena-Setup-1.8.0.exe https://github.com/saishivasanjeethpaikarao-jpg/PrintSmart-Arena/releases/download/v1.8.0/PrintSmart-Arena-Setup-1.8.0.exe 302
 /updates/printsmart-arena/PrintSmart-Arena-Setup-1.8.0.exe.blockmap https://github.com/saishivasanjeethpaikarao-jpg/PrintSmart-Arena/releases/download/v1.8.0/PrintSmart-Arena-Setup-1.8.0.exe.blockmap 302
 /updates/printsmart-arena/PrintSmart-Arena-Setup-1.7.0.exe https://github.com/saishivasanjeethpaikarao-jpg/PrintSmart-Arena/releases/download/v1.7.0/PrintSmart-Arena-Setup-1.7.0.exe 302
