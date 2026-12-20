@@ -564,9 +564,9 @@ const GUIDE_CHAPTERS = [
   { en: [45, '0:45 Khata', 'Every job goes into your Khata automatically. UPI payments, zero commission.'],
     hi: [62, '1:02 खाता', 'हर काम खाते में अपने आप लिख जाता है। UPI पेमेंट, जीरो कमीशन।'],
     te: [45, '0:45 Khata', 'Prati job Khata lo automatic ga rastundi. UPI payments, zero commission.'] },
-  { en: [54, '0:54 Free trial', 'Free trial first, then ₹149/month. Join the waiting list on WhatsApp.'],
-    hi: [73, '1:13 Free trial', 'पहले फ्री ट्रायल, फिर सिर्फ ₹149/महीना। WhatsApp पर वेटिंग लिस्ट जॉइन कीजिए।'],
-    te: [54, '0:54 Free trial', 'Free trial first, tarvata ₹149/month. WhatsApp lo waiting list join cheyandi.'] },
+  { en: [54, '0:54 Free trial', 'Free 30-day trial — full app, no card. Then ₹149/month.'],
+    hi: [73, '1:13 Free trial', '30 din free trial — full app, koi card nahi. Phir sirf ₹149/mahina।'],
+    te: [54, '0:54 Free trial', '30 rojula free trial — full app, card avasaram ledu. Tarvata ₹149/month.'] },
 ];
 
 function initSetupGuideFilm() {

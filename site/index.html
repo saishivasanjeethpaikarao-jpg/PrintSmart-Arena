@@ -752,7 +752,7 @@ html[data-freeze] .cscroll-card{transform:none !important}
   </div>
   <div class="card trial-banner reveal">
     <div><h3>Start with the free trial</h3>
-      <p>Personal setup included. Join the waiting list and we will onboard shops in order — your existing printer and PC are all you need.</p></div>
+      <p>Personal setup included. Download now and set it up on your existing printer and PC — everything you need is already on your counter.</p></div>
     <a class="btn btn-dl" href="download.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Download for Windows</a>
   </div>
 </section>
@@ -763,7 +763,7 @@ html[data-freeze] .cscroll-card{transform:none !important}
     <div>
       <span class="eyebrow reveal"><i></i>FAQ</span>
       <h2 class="reveal" data-t="faqH2">Questions every shop owner asks.</h2>
-      <p class="lead reveal">Straight answers, no fine print. Anything else — ask us on WhatsApp when you join the waiting list.</p>
+      <p class="lead reveal">Straight answers, no fine print. Anything else — ask us on WhatsApp anytime.</p>
       <div class="lang-chips reveal"><span>English</span><span>Hindi · हिन्दी</span><span>Telugu · తెలుగు</span></div>
     </div>
     <div class="faq-list">
@@ -789,16 +789,11 @@ html[data-freeze] .cscroll-card{transform:none !important}
           <span class="eyebrow" data-t="finalEyebrow">30 din free trial</span>
           <h2 data-t="finalTitle">Apne shop ke liye aaj hi try karo.</h2>
           <p class="note" data-t="finalSub">Windows 10/11 · 64-bit · English / हिंदी / తెలుగు · Koi card nahi chahiye</p>
-          <form class="wait-form" id="waitForm">
-            <label>Shop ka naam<input id="waitShop" type="text" autocomplete="organization" placeholder="e.g. Sharma Xerox"></label>
-            <label>City<input id="waitCity" type="text" autocomplete="address-level2" placeholder="e.g. Vadodara"></label>
-            <button class="btn" type="submit">Join Waiting List on WhatsApp</button>
-          </form>
           <div class="final-cta-row" style="margin-top:16px">
+            <a class="btn btn-dl" href="download.html">Download for Windows</a>
             <a class="btn ghost" href="https://wa.me/917842076378?text=Hi%20PrintSmart%20Arena%2C%20mujhe%20setup%20mein%20help%20chahiye." target="_blank" rel="noopener" data-t="finalWa">WhatsApp par setup help</a>
             <a class="note" href="download.html" data-t="finalBtn">Download / setup guide</a>
           </div>
-          <script>(function(){var f=document.getElementById("waitForm");if(!f)return;f.addEventListener("submit",function(e){e.preventDefault();var s=document.getElementById("waitShop").value.trim(),c=document.getElementById("waitCity").value.trim();var m="Hi PrintSmart Arena, I want to join the waiting list for my print shop."+(s?" Shop: "+s+".":"")+(c?" City: "+c+".":"");window.open("https://wa.me/917842076378?text="+encodeURIComponent(m),"_blank","noopener");});})();</script>
           <div class="trust final-trust"><span data-t="trust1">30 din free trial</span><span data-t="trust2">Counter payment first</span><span data-t="trust3">File auto-delete</span></div>
         </div>
       </div>
@@ -834,7 +829,7 @@ html[data-freeze] .cscroll-card{transform:none !important}
 </script>
 <div class="dm-toast" id="dmToast" role="status" aria-live="polite" hidden>
   <b>*** PrintSmart Arena ***</b>
-  <span id="dmToastText">Opening WhatsApp — your waiting-list message is ready to send.</span>
+  <span id="dmToastText">Opening WhatsApp — your message is ready to send.</span>
   <button type="button" id="dmToastClose" aria-label="Dismiss">✕</button>
 </div>
 <script defer src="./assets/vendor/gsap.min.js"></script>
@@ -955,7 +950,7 @@ html[data-freeze] .cscroll-card{transform:none !important}
     });
   }
 
-  /* Dot-matrix toast for real moments only (waiting-list submit) */
+  /* Dot-matrix toast for real moments only */
   var dmToast = document.getElementById('dmToast');
   var dmTimer = null;
   function showToast(text) {
@@ -973,8 +968,6 @@ html[data-freeze] .cscroll-card{transform:none !important}
   }
   if (dmToast) {
     document.getElementById('dmToastClose').addEventListener('click', hideToast);
-    var wf = document.getElementById('waitForm');
-    if (wf) wf.addEventListener('submit', function () { showToast(); });
     if (params.get('toast') === '1') showToast();
   }
 
