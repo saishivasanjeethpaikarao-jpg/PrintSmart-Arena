@@ -90,6 +90,9 @@ h1 .amber{color:var(--amber-deep)}
 .btn-wa:hover{filter:brightness(1.06)}
 .btn-ghost{background:var(--glass);border-color:var(--glass-border);color:var(--text)}
 .btn-ghost:hover{border-color:var(--amber)}
+.btn-dl{background:linear-gradient(135deg,var(--amber),var(--amber-deep));color:#14100B;font-weight:800}
+.btn-hero-dl{background:linear-gradient(135deg,var(--amber),var(--amber-deep));color:#14100B;font-size:18px;font-weight:800;padding:18px 30px;min-height:60px;border-radius:16px;box-shadow:0 10px 28px rgba(255,138,0,.28)}
+.btn-hero-dl:hover{filter:brightness(1.05)}
 .price{font-size:14px;color:var(--muted);font-weight:600}
 .price-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:18px;
   padding:13px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface);
@@ -370,7 +373,10 @@ details.faq summary{min-height:44px;padding:4px 0}
   .logo small{font-size:8px;letter-spacing:.14em}
   .nav-links{gap:8px}
   .toggle{padding:8px 11px;font-size:12.5px;min-height:44px}
-  h1{font-size:clamp(30px,9.4vw,38px)}
+  .nav-cta{display:none}
+  .lang-switch button{padding:6px 8px;font-size:12px}
+  h1{font-size:clamp(24px,7vw,28px);max-width:100%}
+  .grid{min-width:0}
   .grid{padding-left:16px;padding-right:16px;padding-bottom:28px}
   .section{padding-left:16px;padding-right:16px}
   .diff span{font-size:12px;padding:7px 11px}
@@ -427,14 +433,14 @@ html[data-freeze] .cscroll-card{transform:none !important}
         <button type="button" data-setlang="en">EN</button><button type="button" data-setlang="hi">हिंदी</button><button type="button" data-setlang="te">తెలుగు</button>
       </span>
       <button class="toggle" id="themeToggle" aria-label="Toggle light and dark theme">Dark</button>
-      <a class="btn btn-wa nav-cta" href="https://wa.me/917842076378?text=I%20want%20to%20join%20the%20PrintSmart%20waiting%20list" target="_blank" rel="noopener" data-t="heroCta1">Join Waiting List on WhatsApp</a>
+      <a class="btn btn-dl nav-cta" href="download.html">Download for Windows</a>
       <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navPanel">☰</button>
     </div>
   </nav>
   <div class="nav-panel" id="navPanel" hidden>
     <a href="#how" data-t="navHow">How it works</a><a href="#features" data-t="navFeatures">Features</a><a href="#devices" data-t="navDevices">Multi-device</a><a href="#pricing" data-t="navPricing">Pricing</a><a href="#faq" data-t="navFaq">FAQ</a><a href="download.html" data-t="navDownload">Download</a>
     <button class="toggle panel-theme" type="button" aria-label="Toggle light and dark theme">Dark theme</button>
-    <a class="btn btn-wa" href="https://wa.me/917842076378?text=I%20want%20to%20join%20the%20PrintSmart%20waiting%20list" target="_blank" rel="noopener" data-t="heroCta1">Join Waiting List on WhatsApp</a>
+    <a class="btn btn-dl" href="download.html">Download for Windows</a>
   </div>
 </header>
 <section class="hero">
@@ -445,12 +451,11 @@ html[data-freeze] .cscroll-card{transform:none !important}
       <h1 class="rise d1" data-t="heroH1">Customers scan. You approve. <span class="amber">The printer does the rest.</span></h1>
       <p class="sub rise d2" data-t="heroSub">PrintSmart turns your xerox counter into a QR print queue. Files land on your shop PC, you tap one big Approve, and printing starts — no WhatsApp downloads, no pen drives, no crowd at the counter.</p>
       <div class="ctas rise d3">
-        <a class="btn btn-wa" href="https://wa.me/917842076378?text=I%20want%20to%20join%20the%20PrintSmart%20waiting%20list" target="_blank" rel="noopener" data-t="heroCta1">Join Waiting List on WhatsApp</a>
-        <a class="btn btn-dl" href="download.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Download for Windows</a>
+        <a class="btn btn-dl btn-hero-dl" href="download.html"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Download for Windows</a>
         <a class="btn btn-ghost" href="#how" data-t="heroCta2">See how it works</a>
       </div>
       <a class="price-strip rise d3" href="#pricing" aria-label="See all plans">
-        <span class="ps-trial" data-t="heroTrial">Free trial first</span>
+        <span class="ps-trial" data-t="heroTrial">Free 30-day trial — full app, no card</span>
         <span class="ps-plans"><b>₹149</b>/month · <b>₹399</b>/3 months · <b>₹699</b>/6 months · <b>₹1,199</b>/1 year</span>
         <span class="ps-custom" data-t="heroCustom">Custom Plan on WhatsApp</span>
       </a>
@@ -749,7 +754,6 @@ html[data-freeze] .cscroll-card{transform:none !important}
     <div><h3>Start with the free trial</h3>
       <p>Personal setup included. Join the waiting list and we will onboard shops in order — your existing printer and PC are all you need.</p></div>
     <a class="btn btn-dl" href="download.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Download for Windows</a>
-    <a class="btn btn-wa" href="https://wa.me/917842076378?text=I%20want%20to%20join%20the%20PrintSmart%20waiting%20list" target="_blank" rel="noopener">Join Waiting List on WhatsApp</a>
   </div>
 </section>
 
@@ -817,7 +821,7 @@ html[data-freeze] .cscroll-card{transform:none !important}
       </div>
       <p style="margin-top:18px">Free trial first · from ₹149/month · Custom Plan on WhatsApp</p>
       <div class="ctas" style="margin:16px 0 0">
-        <a class="btn btn-wa" href="https://wa.me/917842076378?text=I%20want%20to%20join%20the%20PrintSmart%20waiting%20list" target="_blank" rel="noopener">Join Waiting List on WhatsApp</a>
+        <a class="btn btn-dl" href="download.html">Download for Windows</a>
       </div>
     </div>
   </div>
