@@ -1185,7 +1185,7 @@ function registerIpc() {
       if (!(allowPrinted && order.status === 'Printed') && order.source === 'cloud' && cloudClient) {
         const lock = await cloudClient.claimOrderLock(order.cloudOrderId);
         if (!lock.ok) {
-          return { ok: false, reason: 'Yeh order dusre device par approve ho chuka hai. Dobara print nahi hoga.' };
+          return { ok: false, reason: 'Yeh order dusre counter par print ho raha hai. Thodi der me Retry dabao.' };
         }
       }
 

@@ -119,13 +119,18 @@ async function runFeatureTests(ok) {
     }
   }
 
-  // 3. Owner PWA: claim before PATCH, push subscribe stored, SW push handler.
+  // 3. Owner PWA: NO print claim on approve (that locked out the shop PC —
+  //    bug found live 21 Dec); push subscribe stored, SW push handler.
   {
     const ownerJs = read(path.join(repoRoot, 'site', 'owner', 'app.js'));
-    const claimIdx = ownerJs.indexOf('rpc/claim_order_lock');
-    const patchIdx = ownerJs.indexOf("status: 'Approved'");
-    assert.ok(claimIdx > 0 && patchIdx > claimIdx, 'owner must claim lock BEFORE approving');
-    assert.ok(ownerJs.includes("localStorage.getItem(DEVICE_KEY)"), 'owner device id persisted');
+    assert.ok(!ownerJs.includes('rpc/claim_order_lock'), 'owner phone must NOT claim the print lock');
+    const mainJs = read(path.join(appRoot, 'electron', 'main.js'));
+    assert.ok(mainJs.includes('claimOrderLock(order.cloudOrderId)'), 'desktop claims at print time');
+    const mig6raw = read(path.join(repoRoot, 'supabase', 'migrations', '006_fix_claim_lock.sql'));
+    const mig6 = mig6raw.split('\n').filter((l) => !l.trim().startsWith('--')).join('\n');
+    assert.ok(!mig6.includes('is distinct from v_device'), '006 removes the NULL-distinct forever-block');
+    assert.ok(mig6.includes('Already claimed by another device'), '006 fresh-lease block remains');
+    assert.ok(mig6.includes("status in ('Printed', 'Done', 'Rejected')"), '006 finished orders unclaimable');
     assert.ok(ownerJs.includes("'push_subscriptions'") && ownerJs.includes("role: 'owner'"), 'push subscription saved');
     assert.ok(ownerJs.includes('PUSH_VAPID_PUBLIC_KEY'), 'vapid public key config present');
     const OT = extractT(ownerJs);

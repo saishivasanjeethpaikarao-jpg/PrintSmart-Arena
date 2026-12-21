@@ -11,7 +11,6 @@ const SESSION_KEY = 'psa_owner_session';
 const LANG_KEY = 'psa_owner_lang';
 const THEME_KEY = 'psa_theme';
 const BRANCH_KEY = 'psa_owner_branch';
-const DEVICE_KEY = 'psa_owner_device_id';
 // Web Push VAPID public key. Empty until Shiv generates a keypair, sets the
 // private key as Supabase secret VAPID_PRIVATE_KEY (send-push function) and
 // puts the public key here. Empty = subscribe button explains gracefully.
@@ -1262,18 +1261,7 @@ function renderDetail(force) {
   hydratePreviews();
 }
 
-// ---------------------------------------------------------------- device lock + push
-function getDeviceId() {
-  try {
-    let id = localStorage.getItem(DEVICE_KEY) || '';
-    if (!id) {
-      id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'dev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
-      localStorage.setItem(DEVICE_KEY, id);
-    }
-    return id;
-  } catch { return 'owner-device'; }
-}
-
+// ---------------------------------------------------------------- push notifications
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -1390,16 +1378,11 @@ async function approveOrder(id) {
     if (label) label.textContent = t('approving');
   }
   try {
-    // Cross-device lock FIRST (migration 005): atomic claim so a second
-    // phone/counter can never approve (and print) the same job twice.
-    const claim = await api('rpc/claim_order_lock', {
-      method: 'POST',
-      body: { p_order_id: id, p_device_id: getDeviceId() },
-    });
-    if (!claim || claim.ok !== true) {
-      toast(t('lockedByOther'), 'bad');
-      return;
-    }
+    // Approve intent only. The cross-device PRINT lock (claim_order_lock) is
+    // claimed by the shop PC when it actually prints — a phone claiming here
+    // would lock out the printer itself (bug fixed 21 Dec, migration 006).
+    // Double-approve from two phones is already guarded by the status filter
+    // below: only the first PATCH transitions Pending -> Approved.
     const rows = await api(
       'orders?id=eq.' + encodeURIComponent(id) + '&status=in.(Pending,PrintFailed)&select=id,status',
       { method: 'PATCH', body: { status: 'Approved' }, prefer: 'return=representation' }
