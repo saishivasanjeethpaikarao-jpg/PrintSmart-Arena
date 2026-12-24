@@ -67,8 +67,13 @@ const T = {
     voiceGuideSpeech: 'Step 1: Apna naam likho. Step 2: File chuno — PDF, Word ya Photo. ID card ya photo ke liye Clean Doc Scan on karo. Step 3: Total price dekh kar Send to shop dabao.',
     voiceTokenSpeech: 'Order bhej diya gaya hai. Aapka token number {token} hai. Kul bill {price} rupaye hai. Counter par payment karein.',
     statusUploading: 'Uploading', statusPending: 'Pending', statusApproved: 'Print ho raha',
-    statusPrinted: 'Print Ready', statusDone: 'Complete', statusPrintFailed: 'Printer Error', statusRejected: 'Rejected',
+    statusPrinted: 'Print Ready', statusDone: 'Complete', statusPrintFailed: 'Printer Error', statusNeedsReview: 'Counter par check', statusRejected: 'Rejected',
+    needsReviewText: 'Print beech me ruk gaya. Counter par staff se confirm karein.',
     stepSent: 'Bheja', stepPrinting: 'Printing', stepReady: 'Ready',
+    filesDeletedConfirmed: 'Files delete ho gayi ✓ (cloud se hatayi gayi)',
+    fileDeletesAfterPrint: 'Files {time} me auto-delete ho jayengi',
+    fileDeletesSoon: 'Files abhi auto-delete hone wali hain',
+    assignedToFmt: 'Aapka order {counter} par gaya hai',
   },
   en: {
     pageTitle: 'PrintSmart Arena — Send files, grab print',
@@ -120,8 +125,13 @@ const T = {
     voiceGuideSpeech: 'Step 1: Enter your name. Step 2: Tap to choose your PDF, document, or photo. For ID cards or photos, turn on Clean Doc Scan. Step 3: Check the total rupees and tap Send to shop.',
     voiceTokenSpeech: 'Order sent. Your token number is {token}. Total amount is {price} rupees. Please pay at the counter.',
     statusUploading: 'Uploading', statusPending: 'Pending', statusApproved: 'Printing',
-    statusPrinted: 'Ready', statusDone: 'Collected', statusPrintFailed: 'Printer Issue', statusRejected: 'Rejected',
+    statusPrinted: 'Ready', statusDone: 'Collected', statusPrintFailed: 'Printer Issue', statusNeedsReview: 'Check at Counter', statusRejected: 'Rejected',
+    needsReviewText: 'Print was interrupted. Please confirm with staff at the counter.',
     stepSent: 'Sent', stepPrinting: 'Printing', stepReady: 'Ready',
+    filesDeletedConfirmed: 'Files deleted ✓ (removed from cloud)',
+    fileDeletesAfterPrint: 'Files auto-delete in {time} (privacy protection)',
+    fileDeletesSoon: 'Files scheduled for auto-delete now',
+    assignedToFmt: 'Sent to {counter}',
   },
   te: {
     pageTitle: 'PrintSmart Arena — ఫైల్ పంపండి, ప్రింట్ తీసుకోండి',
@@ -173,8 +183,13 @@ const T = {
     voiceGuideSpeech: 'స్టెప్ 1: మీ పేరు రాయండి. స్టెప్ 2: ఫైల్స్ ఎంచుకోండి — PDF, డాక్యుమెంట్ లేదా ఫోటో. ఐడీ కార్డు లేదా ఫోటో కోసం క్లీన్ డాక్ స్కాన్ ఆన్ చేయండి. స్టెప్ 3: మొత్తం ధర చూసి షాప్‌కు పంపండి బటన్ నొక్కండి.',
     voiceTokenSpeech: 'మీ ఆర్డర్ పంపబడింది. మీ టోకెన్ నంబర్ {token}. మొత్తం ధర {price} రూపాయలు. దయచేసి కౌంటర్‌లో చెల్లించండి.',
     statusUploading: 'అప్‌లోడ్', statusPending: 'పెండింగ్', statusApproved: 'ప్రింటింగ్',
-    statusPrinted: 'రెడీ', statusDone: 'తీసుకున్నారు', statusPrintFailed: 'ప్రింటర్ ఎర్రర్', statusRejected: 'రద్దు',
+    statusPrinted: 'రెడీ', statusDone: 'తీసుకున్నారు', statusPrintFailed: 'ప్రింటర్ ఎర్రర్', statusNeedsReview: 'కౌంటర్‌లో చెక్ చేయండి', statusRejected: 'రద్దు',
+    needsReviewText: 'ప్రింట్ మధ్యలో ఆగిపోయింది. దయచేసి కౌంటర్‌లో సిబ్బందితో నిర్ధారించండి.',
     stepSent: 'పంపబడింది', stepPrinting: 'ప్రింటింగ్', stepReady: 'రెడీ',
+    filesDeletedConfirmed: 'ఫైల్స్ తొలగించబడ్డాయి ✓ (క్లౌడ్ నుండి తీసివేయబడ్డాయి)',
+    fileDeletesAfterPrint: 'ఫైల్స్ {time} లో ఆటో-డిలీట్ అవుతాయి',
+    fileDeletesSoon: 'ఫైల్స్ త్వరలో ఆటో-డిలీట్ అవుతాయి',
+    assignedToFmt: 'మీ ఆర్డర్ {counter} కు పంపబడింది',
   },
 };
 
@@ -332,6 +347,7 @@ function statusBadgeLabel(status) {
     Printed: 'statusPrinted',
     Done: 'statusDone',
     PrintFailed: 'statusPrintFailed',
+    needs_review: 'statusNeedsReview',
     Rejected: 'statusRejected',
   };
   return t(map[status] || 'statusPending');
@@ -341,11 +357,11 @@ function updateStatusStepper(status) {
   const wrap = $('statusSteps');
   if (!wrap) return;
   const steps = wrap.querySelectorAll('.step');
-  const stage = status === 'Printed' || status === 'Done' ? 3 : status === 'Approved' || status === 'PrintFailed' ? 2 : 1;
+  const stage = status === 'Printed' || status === 'Done' ? 3 : status === 'Approved' || status === 'PrintFailed' || status === 'needs_review' ? 2 : 1;
   steps.forEach((el) => {
     const n = parseInt(el.dataset.step, 10);
     el.classList.remove('done', 'active', 'err');
-    if (status === 'Rejected' || status === 'PrintFailed') {
+    if (status === 'Rejected' || status === 'PrintFailed' || status === 'needs_review') {
       if (n === stage) el.classList.add('err');
       else if (n < stage) el.classList.add('done');
     } else if (n < stage || (stage === 3 && n === 3)) {
@@ -466,7 +482,7 @@ function applyLang() {
   renderFinishing();
   if (currentOrder) {
     $('statusBadge').textContent = statusBadgeLabel(currentOrder.status || 'Pending');
-    renderBill(currentOrder); renderUpi(currentOrder); updateStatusCopy(currentOrder.status, currentOrder.rejectedReason);
+    renderBill(currentOrder); renderUpi(currentOrder); renderCounterAssignment(currentOrder); renderPrivacyStatus(currentOrder); updateStatusCopy(currentOrder.status, currentOrder.rejectedReason);
   }
 }
 
@@ -792,7 +808,7 @@ function renderUpi(o) {
 }
 
 function updateStatusCopy(status, reason) {
-  const map = { Uploading: ['pendingText', false], Pending: ['pendingText', false], Approved: ['approvedText', false], PrintFailed: ['failedText', false], Printed: ['printedText', true], Done: ['printedText', true], Rejected: ['rejectedText', true] };
+  const map = { Uploading: ['pendingText', false], Pending: ['pendingText', false], Approved: ['approvedText', false], PrintFailed: ['failedText', false], needs_review: ['needsReviewText', false], Printed: ['printedText', true], Done: ['printedText', true], Rejected: ['rejectedText', true] };
   const [key, stop] = map[status] || ['pendingText', false];
   $('statusText').textContent = t(key) + (status === 'Rejected' && reason ? ` (${reason})` : '');
   updateStatusStepper(status);
@@ -805,8 +821,47 @@ function saveOrderSession(o) {
       orderId: o.orderId || o.id, token: o.token, tokenNo: o.tokenNo, price: o.price, status: o.status,
       file: o.file, fileCount: o.fileCount, items: o.items, shopName: o.shopName || shop.name,
       branchName: o.branchName || shop.branchName, upiId: o.upiId || shop.upiId, rejectedReason: o.rejectedReason || '',
+      assignedCounterId: o.assignedCounterId || '', assignedCounterName: o.assignedCounterName || '', assignedPrinterLabel: o.assignedPrinterLabel || '',
     }));
   } catch {}
+}
+
+function renderCounterAssignment(o) {
+  const el = $('counterAssignNote');
+  if (!el) return;
+  if (!o || !o.assignedCounterName || o.status === 'Rejected') {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  const c = o.assignedPrinterLabel && !String(o.assignedCounterName).includes(o.assignedPrinterLabel)
+    ? `${o.assignedCounterName} · ${o.assignedPrinterLabel}`
+    : o.assignedCounterName;
+  el.textContent = fmt('assignedToFmt', { counter: c });
+  el.className = 'counter-pill';
+}
+
+let privacyTimer = null;
+
+function formatCountdownMs(ms) {
+  const mins = Math.max(0, Math.ceil(ms / 60000));
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m ? `${h}h ${m}m` : `${h}h`;
+  }
+  return `${mins}m`;
+}
+
+function renderPrivacyStatus(o) {
+  const el = $('filePrivacyNote');
+  if (!el) return;
+  if (!o) { el.classList.add('hidden'); el.textContent = ''; return; }
+  if (o.fileDeleted) { el.textContent = t('filesDeletedConfirmed'); el.className = 'privacy-pill deleted'; return; }
+  const maxAt = o.expiresAt ? Date.parse(o.expiresAt) : (Date.now() + 24 * 3600000);
+  const rem = maxAt - Date.now();
+  el.textContent = rem <= 30000 ? t('fileDeletesSoon') : fmt('fileDeletesAfterPrint', { time: formatCountdownMs(rem) });
+  el.className = 'privacy-pill';
 }
 
 function showOrderCard(body, fromSubmit = false) {
@@ -816,7 +871,9 @@ function showOrderCard(body, fromSubmit = false) {
   $('statusPrice').textContent = '₹' + fmtMoney(body.price);
   $('statusBadge').textContent = statusBadgeLabel(st); $('statusBadge').className = 'badge ' + st;
   $('statusTitle').textContent = t('sent'); $('pollNetNote').classList.add('hidden');
-  updateStatusCopy(st, body.rejectedReason); renderBill(body); renderUpi(body);
+  updateStatusCopy(st, body.rejectedReason); renderBill(body); renderUpi(body); renderCounterAssignment(body); renderPrivacyStatus(body);
+  if (privacyTimer) clearInterval(privacyTimer);
+  privacyTimer = setInterval(() => { if (currentOrder) renderPrivacyStatus(currentOrder); }, 30000);
   if (fromSubmit && voiceAutoConfirm) speakOrderToken(body);
   if (pollTimer) clearInterval(pollTimer);
   pollStatus(); pollTimer = setInterval(pollStatus, 5000);
@@ -834,7 +891,7 @@ async function pollStatus() {
     $('tokenNo').textContent = '#' + String(currentOrder.tokenNo || 0).padStart(3, '0');
     $('statusBadge').textContent = statusBadgeLabel(currentOrder.status); $('statusBadge').className = 'badge ' + currentOrder.status;
     $('statusPrice').textContent = '₹' + fmtMoney(currentOrder.price);
-    renderBill(currentOrder); renderUpi(currentOrder);
+    renderBill(currentOrder); renderUpi(currentOrder); renderCounterAssignment(currentOrder); renderPrivacyStatus(currentOrder);
     if (updateStatusCopy(currentOrder.status, currentOrder.rejectedReason) && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   } catch { $('pollNetNote').textContent = t('pollOffline'); $('pollNetNote').classList.remove('hidden'); }
 }
@@ -847,7 +904,10 @@ function disposeItem(it) {
 function clearCart() { for (const it of cart) disposeItem(it); cart = []; }
 function resetForm() {
   if (pollTimer) clearInterval(pollTimer);
-  pollTimer = null; currentOrder = null; pendingUpload = null;
+  if (privacyTimer) clearInterval(privacyTimer);
+  pollTimer = null; privacyTimer = null; currentOrder = null; pendingUpload = null;
+  renderCounterAssignment(null);
+  renderPrivacyStatus(null);
   try { sessionStorage.removeItem(storeKey()); } catch {}
   $('upiPay').classList.add('hidden'); $('billLine').textContent = ''; $('pollNetNote').classList.add('hidden');
   $('file').value = ''; setProgress(false); clearCart(); finishingSel.clear(); renderCart(); renderFinishing(); msg(''); showView('form');
@@ -1178,6 +1238,15 @@ $('sendBtn').addEventListener('click', send);
 $('retryBtn').addEventListener('click', () => { if (retryHandler) retryHandler(); });
 $('errorBackBtn').addEventListener('click', () => { setProgress(false); showView('form'); });
 $('refreshStatusBtn').addEventListener('click', pollStatus);
+window.addEventListener('online', () => {
+  const errEl = $('errorCard');
+  if (errEl && !errEl.classList.contains('hidden') && retryHandler && !isSending) {
+    setTimeout(() => {
+      if ($('errorCard') && !$('errorCard').classList.contains('hidden') && retryHandler && !isSending) retryHandler();
+    }, 600);
+  }
+  if (currentOrder && pollTimer) pollStatus();
+});
 $('newOrder').addEventListener('click', () => {
   const active = currentOrder && !['Done', 'Rejected'].includes(currentOrder.status);
   if (active && !confirm(t('newOrderConfirm'))) return;

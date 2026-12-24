@@ -20,6 +20,32 @@ import {
   splitColourPages,
 } from '../_shared/cors.ts';
 
+export const COUNTER_HEARTBEAT_TTL_MS = 10_000;
+
+export interface CounterHeartbeatRow {
+  counter_id?: string | null;
+  counter_name?: string | null;
+  bw_printer_name?: string | null;
+  colour_printer_name?: string | null;
+  bw_ready?: boolean | null;
+  colour_ready?: boolean | null;
+  queue_length?: number | null;
+  last_seen_at?: string | null;
+}
+
+export interface CounterAssignment {
+  assignedCounterId: string;
+  assignedCounterName: string;
+  assignedPrinterLabel: string;
+}
+
+export interface CreateOrderDeps {
+  supabase?: ReturnType<typeof createServiceClient>;
+  supabaseUrl?: string;
+  now?: () => number;
+  uuid?: () => string;
+}
+
 interface PublicBranch {
   id: string;
   shop_id: string;
@@ -64,12 +90,140 @@ interface RawItemInput {
   detectedPages?: unknown;
 }
 
-Deno.serve(async (req: Request) => {
+export function cleanCounterLabel(val: unknown, max = 48, fallback = ''): string {
+  const s = String(val ?? '')
+    .replace(/[\x00-\x1f\x7f<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
+  return s || fallback;
+}
+
+function filterFreshHeartbeats(
+  heartbeats: CounterHeartbeatRow[],
+  nowMs: number,
+): CounterHeartbeatRow[] {
+  if (!Array.isArray(heartbeats) || heartbeats.length === 0) return [];
+  const cutoff = nowMs - COUNTER_HEARTBEAT_TTL_MS;
+  return heartbeats.filter((hb) => {
+    if (!hb || typeof hb !== 'object') return false;
+    if (hb.last_seen_at === undefined || hb.last_seen_at === null || hb.last_seen_at === '') {
+      return false;
+    }
+    const seenMs = Date.parse(String(hb.last_seen_at));
+    return Number.isFinite(seenMs) && seenMs > cutoff;
+  });
+}
+
+export function pickCounterForItem(
+  item: { colour?: string },
+  heartbeats: CounterHeartbeatRow[],
+  fallbackCounterName = 'Main Counter',
+  nowMs = Date.now(),
+): CounterAssignment {
+  const fallbackName = cleanCounterLabel(fallbackCounterName, 48, 'Main Counter');
+  const fresh = filterFreshHeartbeats(heartbeats, nowMs);
+  if (fresh.length === 0) {
+    return {
+      assignedCounterId: '',
+      assignedCounterName: fallbackName,
+      assignedPrinterLabel: '',
+    };
+  }
+
+  const needsColour = String(item?.colour || '').trim().toLowerCase() === 'colour';
+
+  const scored = fresh.map((hb) => {
+    const counterId = String(hb.counter_id || '').trim();
+    const counterName = cleanCounterLabel(hb.counter_name, 40, counterId || 'Counter 1');
+    const bwPrinterName = cleanCounterLabel(hb.bw_printer_name, 60, '');
+    const colourPrinterName = cleanCounterLabel(hb.colour_printer_name, 60, '');
+    const bwReady = !!hb.bw_ready;
+    const colourReady = !!hb.colour_ready;
+    const hasDedicatedBw = !!bwPrinterName;
+    const hasDedicatedColour = !!colourPrinterName;
+    const queueLength = Math.max(0, Math.min(999, Number(hb.queue_length) || 0));
+
+    const readyForNeed = needsColour ? colourReady : bwReady;
+    const dedicatedMatch = needsColour ? hasDedicatedColour : hasDedicatedBw;
+    const anyReady = bwReady || colourReady;
+    const tier = (readyForNeed && dedicatedMatch) ? 0 : readyForNeed ? 1 : anyReady ? 2 : 3;
+    const score = tier * 10000 + queueLength * 10;
+
+    return {
+      counterId,
+      counterName,
+      bwPrinterName,
+      colourPrinterName,
+      score,
+    };
+  });
+
+  scored.sort((a, b) => a.score - b.score || a.counterName.localeCompare(b.counterName));
+  const best = scored[0];
+  return {
+    assignedCounterId: best.counterId,
+    assignedCounterName: best.counterName,
+    assignedPrinterLabel: cleanCounterLabel(
+      needsColour
+        ? best.colourPrinterName || best.bwPrinterName
+        : best.bwPrinterName || best.colourPrinterName,
+      60,
+      needsColour ? 'Colour' : 'B/W',
+    ),
+  };
+}
+
+export function dispatchOrderItems<T extends { colour?: string }>(
+  items: T[],
+  heartbeats: CounterHeartbeatRow[],
+  fallbackCounterName = 'Main Counter',
+  nowMs = Date.now(),
+): {
+  assignedCounterId: string;
+  assignedCounterName: string;
+  assignedPrinterLabel: string;
+  items: Array<T & CounterAssignment>;
+} {
+  const fallbackName = cleanCounterLabel(fallbackCounterName, 48, 'Main Counter');
+  const fresh = filterFreshHeartbeats(heartbeats, nowMs);
+  if (fresh.length === 0) {
+    const fallbackAssignment: CounterAssignment = {
+      assignedCounterId: '',
+      assignedCounterName: fallbackName,
+      assignedPrinterLabel: '',
+    };
+    return {
+      ...fallbackAssignment,
+      items: items.map((it) => ({ ...it, ...fallbackAssignment })),
+    };
+  }
+
+  const assignedItems = items.map((it) => ({
+    ...it,
+    ...pickCounterForItem(it, fresh, fallbackName, nowMs),
+  }));
+  const primary = assignedItems[0];
+  const uniqueNames = [...new Set(assignedItems.map((it) => it.assignedCounterName).filter(Boolean))];
+  const uniquePrinters = [...new Set(assignedItems.map((it) => it.assignedPrinterLabel).filter(Boolean))];
+
+  return {
+    assignedCounterId: primary ? primary.assignedCounterId : '',
+    assignedCounterName: uniqueNames.join(' + ') || fallbackName,
+    assignedPrinterLabel: uniquePrinters.join(' + ') || '',
+    items: assignedItems,
+  };
+}
+
+export async function handleCreateOrder(
+  req: Request,
+  deps: CreateOrderDeps = {},
+): Promise<Response> {
   const cors = handleCors(req);
   if (cors) return cors;
 
   try {
-    const supabase = createServiceClient();
+    const supabase = deps.supabase || createServiceClient();
 
     if (req.method === 'GET') {
       const url = new URL(req.url);
@@ -135,7 +289,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const orderId = crypto.randomUUID();
+    const orderId = deps.uuid ? deps.uuid() : crypto.randomUUID();
     const token = randomTokenHex(16);
     const tokenHash = await sha256Hex(token);
 
@@ -166,6 +320,9 @@ Deno.serve(async (req: Request) => {
       colour_pages: string;
       tier_applied: boolean;
       split_group: string;
+      assigned_counter_id: string;
+      assigned_counter_name: string;
+      assigned_printer_label: string;
     }> = [];
 
     const uploadTargets: Array<{ index: number; storage_path: string }> = [];
@@ -306,8 +463,39 @@ Deno.serve(async (req: Request) => {
           colour_pages: splitGroup ? colourPagesRaw : (part.isColour && colourPagesRaw ? colourPagesRaw : ''),
           tier_applied: part.tierApplied,
           split_group: splitGroup,
+          assigned_counter_id: '',
+          assigned_counter_name: '',
+          assigned_printer_label: '',
         });
       }
+    }
+
+    // Query fresh counter heartbeats (last_seen_at > now - 10s) for smart multi-counter dispatch
+    const nowMs = typeof deps.now === 'function' ? deps.now() : Date.now();
+    const cutoffIso = new Date(nowMs - COUNTER_HEARTBEAT_TTL_MS).toISOString();
+    let heartbeats: CounterHeartbeatRow[] = [];
+    try {
+      const { data: hbRows, error: hbErr } = await supabase
+        .from('counter_heartbeats')
+        .select('counter_id, counter_name, bw_printer_name, colour_printer_name, bw_ready, colour_ready, queue_length, last_seen_at')
+        .eq('branch_id', branch.id)
+        .gt('last_seen_at', cutoffIso);
+      if (hbErr) {
+        console.warn('[create-order] counter_heartbeats lookup skipped:', hbErr);
+      } else if (Array.isArray(hbRows)) {
+        heartbeats = hbRows as CounterHeartbeatRow[];
+      }
+    } catch (hbEx) {
+      console.warn('[create-order] counter_heartbeats lookup exception:', hbEx);
+    }
+
+    const fallbackCounterName = branch.counterLabel || 'Main Counter';
+    const dispatched = dispatchOrderItems(validatedItems, heartbeats, fallbackCounterName, nowMs);
+    for (let i = 0; i < validatedItems.length; i += 1) {
+      const assigned = dispatched.items[i];
+      validatedItems[i].assigned_counter_id = assigned.assignedCounterId;
+      validatedItems[i].assigned_counter_name = assigned.assignedCounterName;
+      validatedItems[i].assigned_printer_label = assigned.assignedPrinterLabel;
     }
 
     // Finishing add-ons validated strictly against branch rates
@@ -345,8 +533,8 @@ Deno.serve(async (req: Request) => {
 
     const customerName = sanitizeText(body.customer, 60) || 'Walk-in';
     const customerPhone = sanitizeText(body.phone, 20);
-    const createdAt = new Date();
-    const expiresAt = new Date(createdAt.getTime() + 24 * 60 * 60 * 1000).toISOString();
+    const createdAt = new Date(nowMs);
+    const expiresAt = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString();
 
     const { error: orderErr } = await supabase.from('orders').insert({
       id: orderId,
@@ -364,6 +552,9 @@ Deno.serve(async (req: Request) => {
       status: 'Uploading',
       order_token_hash: tokenHash,
       source: 'cloud',
+      assigned_counter_id: dispatched.assignedCounterId,
+      assigned_counter_name: dispatched.assignedCounterName,
+      assigned_printer_label: dispatched.assignedPrinterLabel,
       created_at: createdAt.toISOString(),
     });
 
@@ -394,6 +585,9 @@ Deno.serve(async (req: Request) => {
         colour_pages: it.colour_pages,
         tier_applied: it.tier_applied,
         split_group: it.split_group,
+        assigned_counter_id: it.assigned_counter_id,
+        assigned_counter_name: it.assigned_counter_name,
+        assigned_printer_label: it.assigned_printer_label,
       })),
     );
 
@@ -440,6 +634,9 @@ Deno.serve(async (req: Request) => {
         shopName: branch.shop_name,
         branchName: branch.branch_name,
         counterLabel: branch.counterLabel || 'Main Counter',
+        assignedCounterId: dispatched.assignedCounterId,
+        assignedCounterName: dispatched.assignedCounterName,
+        assignedPrinterLabel: dispatched.assignedPrinterLabel,
         upiId: branch.upiId,
         file: fileSummary,
         fileCount: uniqueFileCount,
@@ -463,11 +660,14 @@ Deno.serve(async (req: Request) => {
           colourPages: it.colour_pages,
           tierApplied: it.tier_applied,
           splitGroup: it.split_group,
+          assignedCounterId: it.assigned_counter_id,
+          assignedCounterName: it.assigned_counter_name,
+          assignedPrinterLabel: it.assigned_printer_label,
           mime: it.mime,
           size: it.size_bytes,
         })),
         uploads,
-        supabaseUrl: getSupabaseUrl(),
+        supabaseUrl: deps.supabaseUrl ?? getSupabaseUrl(),
       },
       201,
     );
@@ -475,4 +675,8 @@ Deno.serve(async (req: Request) => {
     console.error('[create-order] unhandled:', err);
     return errorResponse('Something went wrong. Please try again.', 500);
   }
-});
+}
+
+if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function' && import.meta.main) {
+  Deno.serve((req: Request) => handleCreateOrder(req));
+}

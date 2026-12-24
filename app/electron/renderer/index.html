@@ -255,6 +255,11 @@
             </div>
           </div>
 
+          <div id="primaryOfflineBanner" class="banner warn hidden" role="alert">
+            <span id="primaryOfflineText" data-i18n="primaryOfflineWarn">Primary counter is offline. Confirm takeover before printing.</span>
+            <button type="button" id="takeOverPrimaryBtn" class="btn-md primary" data-i18n="primaryOfflineTakeover">Primary offline: Take over</button>
+          </div>
+
           <div class="workbench">
             <aside class="queue-pane">
               <div class="pane-head">
@@ -756,8 +761,17 @@
           <div class="stab-pane hidden" data-stab-pane="printer">
             <div class="two-col">
               <section class="card">
-                <h2 data-i18n="printerRouting">Multi-Printer Routing</h2>
+                <div class="card-head-row">
+                  <h2 data-i18n="printerRouting">Multi-Printer Routing</h2>
+                  <span id="countersRosterPill" class="count">Counter 1</span>
+                </div>
                 <p class="hint" data-i18n="printerHint">Approve prints directly on the right printer without popups.</p>
+
+                <div class="counter-meta-grid">
+                  <label class="span-2"><span data-i18n="counterNameLabel">This counter name</span><input id="wCounterName" maxlength="40" placeholder="e.g. Counter 1 - B/W"></label>
+                  <label><span data-i18n="bwPrinterLabelField">B/W printer label</span><input id="wBwPrinterLabel" maxlength="60" placeholder="e.g. Front Laser"></label>
+                  <label><span data-i18n="colourPrinterLabelField">Colour printer label</span><input id="wColourPrinterLabel" maxlength="60" placeholder="e.g. Inkjet Desk"></label>
+                </div>
 
                 <div class="printer-slot">
                   <div class="printer-slot-head">
@@ -824,6 +838,35 @@
                 </div>
               </section>
             </div>
+
+            <section id="multiCounterCard" class="card multi-counter-card">
+              <div class="card-head-row">
+                <h2 data-i18n="pairTitle">Multi-Counter Pairing</h2>
+                <span id="counterRoleBadge" class="count">Primary</span>
+              </div>
+              <div id="pairPrimarySection">
+                <div class="pair-code-row">
+                  <button type="button" id="pairCodeBtn" class="btn-md primary" data-i18n="pairGenerateCode">Generate 6-digit Pairing Code</button>
+                  <div id="pairCodeDisplay" class="mono hidden"></div>
+                </div>
+                <p class="hint" data-i18n="pairCodeHint">Run this on the Primary counter PC, then enter the 6-digit code on Counter #2 within 10 minutes.</p>
+                <div id="pairedDevicesList" class="paired-devices-list"></div>
+              </div>
+              <div id="pairSecondarySection">
+                <hr class="sep-line">
+                <h3 class="pair-subhead" data-i18n="pairJoinTitle">Pair as Counter #2 (Secondary)</h3>
+                <div class="pair-join-grid">
+                  <label><span>Primary URL</span><input id="pairPrimaryUrl" type="url" maxlength="120" placeholder="http://192.168.1.10:4180" autocomplete="off"></label>
+                  <label><span>Code</span><input id="pairCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit pairing code" autocomplete="off"></label>
+                  <label><span data-i18n="counterNameLabel">This counter name</span><input id="pairCounterName" type="text" maxlength="40" placeholder="Counter 2"></label>
+                </div>
+                <div class="save-row">
+                  <button type="button" id="pairJoinBtn" class="btn-md primary" data-i18n="pairJoinBtn">Pair with Primary</button>
+                  <button type="button" id="unpairBtn" class="btn-md ghost hidden" data-i18n="pairUnpairBtn">Unpair from Primary</button>
+                  <span id="pairStatusMsg" class="hint"></span>
+                </div>
+              </div>
+            </section>
           </div>
 
           <!-- Tab 4: Appearance & Lock -->
@@ -1111,6 +1154,60 @@
               <p class="hint" data-i18n="planLifetimeNote">Lifetime covers offline app, Khata &amp; LAN printing; Cloud QR /s/ stays yearly add-on.</p>
             </div>
             <button type="button" class="btn-wa plan-wa-btn" data-plan-buy="lifetime_offline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="wa-icon"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> <span data-i18n="planWhatsappPay">Pay &amp; Activate on WhatsApp</span></button>
+          </section>
+
+          <section class="card plan-limits-card" id="planLimitsCard">
+            <h2 data-i18n="planLimitsHeading">Plan comparison &amp; limits</h2>
+            <div class="plan-limits-wrap">
+              <table class="plan-limits-table" id="planLimitsTable">
+                <thead>
+                  <tr>
+                    <th data-i18n="planColFeature">Feature</th>
+                    <th data-i18n="planColTrial">30-Day Trial</th>
+                    <th data-i18n="planColPaid">Paid (1m–1y)</th>
+                    <th data-i18n="planColLifetime">Lifetime Offline</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td data-i18n="planRowOrders">Orders &amp; Queue</td>
+                    <td data-i18n="planRowOrdersVal">Unlimited</td>
+                    <td data-i18n="planRowOrdersVal">Unlimited</td>
+                    <td data-i18n="planRowOrdersVal">Unlimited</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="planRowPrinters">Printers &amp; Counters</td>
+                    <td data-i18n="planRowPrintersVal">B/W + Colour + Fallbacks</td>
+                    <td data-i18n="planRowPrintersVal">B/W + Colour + Fallbacks</td>
+                    <td data-i18n="planRowPrintersVal">B/W + Colour + Fallbacks</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="planRowFiles">Max File Size</td>
+                    <td data-i18n="planRowFilesVal">1 GB Wi-Fi · 100 MB Cloud</td>
+                    <td data-i18n="planRowFilesVal">1 GB Wi-Fi · 100 MB Cloud</td>
+                    <td>1 GB Wi-Fi</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="planRowUsers">Users &amp; Locks</td>
+                    <td data-i18n="planRowUsersVal">Owner + Staff PINs</td>
+                    <td data-i18n="planRowUsersVal">Owner + Staff PINs</td>
+                    <td data-i18n="planRowUsersVal">Owner + Staff PINs</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="planRowAnalytics">Analytics &amp; Tools</td>
+                    <td data-i18n="planRowAnalyticsVal">Khata · Drawer Tally · Peak Hours · Studio</td>
+                    <td data-i18n="planRowAnalyticsVal">Khata · Drawer Tally · Peak Hours · Studio</td>
+                    <td data-i18n="planRowAnalyticsVal">Khata · Drawer Tally · Peak Hours · Studio</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="planRowCloud">4G Cloud QR &amp; Owner PWA</td>
+                    <td data-i18n="planValFull">Included ✓</td>
+                    <td data-i18n="planValFull">Included ✓</td>
+                    <td data-i18n="planValAddon">Yearly add-on</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <section class="card plan-key-card">

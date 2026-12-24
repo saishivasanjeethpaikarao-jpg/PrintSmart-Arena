@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { ORDER_STATUS, FINISHED_STATUSES, LIMITS, TRIAL_DAYS, PAYMENT_MODES, LANGUAGES } = require('../shared/constants');
+const { ORDER_STATUS, FINISHED_STATUSES, MULTI_COUNTER, LIMITS, TRIAL_DAYS, PAYMENT_MODES, LANGUAGES } = require('../shared/constants');
 const { isValidUpiId } = require('./security');
 
 const POSTER_TEMPLATES = Object.freeze(['neon', 'brutal', 'campus', 'hologram', 'standee', 'inksaver', 'bold', 'split', 'minimal']);
@@ -14,6 +14,15 @@ const QR_STYLES = Object.freeze(['square', 'dots', 'rounded', 'diamond']);
 const QR_EYES = Object.freeze(['sharp', 'rounded', 'leaf']);
 const DEFAULT_STAFF_PERMISSIONS = Object.freeze({ khata: false, reports: false, settings: false, refunds: false });
 const DISPLAY_FONT_SCALES = Object.freeze(['normal', 'large']);
+
+function sanitizePairedCounters(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map((entry) => {
+    if (!entry || typeof entry !== 'object') return entry;
+    const { tokenHash, ...rest } = entry;
+    return { ...rest };
+  });
+}
 
 function normalizeStaffPermissions(raw) {
   const p = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -35,6 +44,7 @@ const ALLOWED_SETTINGS_KEYS = Object.freeze([
   'qrStyle', 'qrEye', 'qrBadge', 'qrMode',
   'staffPermissions', 'shopWhatsapp',
   'displayBanner', 'displayChime', 'displayFontScale', 'displayShowUpi', 'displayCounterLabel',
+  'counterName', 'bwPrinterLabel', 'colourPrinterLabel',
 ]);
 
 function localDateKey(d = new Date()) {
@@ -77,6 +87,16 @@ const DEFAULTS = {
   displayFontScale: 'normal',
   displayShowUpi: false,
   displayCounterLabel: 'Main Counter',
+  counterName: 'Counter 1',
+  bwPrinterLabel: '',
+  colourPrinterLabel: '',
+  counterRole: 'primary',
+  primaryUrl: '',
+  deviceId: '',
+  pairedCounterId: '',
+  pairedCounterToken: '',
+  pairedCounters: [],
+  manualTakeover: false,
   posterLang: 'hi',
   posterTemplate: 'standee',
   posterColor: '#4F46E5',
@@ -153,6 +173,12 @@ class Store {
       ...readJsonSafe(this.settingsFile, {}, (v) => v && typeof v === 'object' && !Array.isArray(v)),
     };
     this.settings.staffPermissions = normalizeStaffPermissions(this.settings.staffPermissions);
+    this.settings.counterRole = this.settings.counterRole === 'secondary' ? 'secondary' : 'primary';
+    if (!this.settings.deviceId) this.settings.deviceId = 'dev-' + crypto.randomBytes(8).toString('hex');
+    this.settings.pairedCounters = Array.isArray(this.settings.pairedCounters)
+      ? this.settings.pairedCounters.map((e) => (e && typeof e === 'object' ? { ...e } : e))
+      : [];
+    this.settings.manualTakeover = !!this.settings.manualTakeover;
     if (!this.settings.shopToken) this.settings.shopToken = crypto.randomBytes(24).toString('hex');
     if (!this.settings.trialStartedAt) this.settings.trialStartedAt = new Date().toISOString();
     this.orders = readJsonSafe(this.ordersFile, [], (v) => Array.isArray(v));
@@ -172,6 +198,9 @@ class Store {
   getSettings() {
     return {
       ...this.settings,
+      pairedCounters: Array.isArray(this.settings.pairedCounters)
+        ? this.settings.pairedCounters.map((e) => (e && typeof e === 'object' ? { ...e } : e))
+        : [],
       staffPermissions: normalizeStaffPermissions(this.settings.staffPermissions),
       staffLockEnabled: !!this.settings.staffPinHash,
     };
@@ -179,12 +208,122 @@ class Store {
 
   /** Settings that are safe to send to a UI/API (never hashes or tokens). */
   getSafeSettings() {
-    const { shopToken, pinHash, pinSalt, staffPinHash, staffPinSalt, licenseKey, ...safe } = this.settings;
+    const {
+      shopToken,
+      pinHash,
+      pinSalt,
+      staffPinHash,
+      staffPinSalt,
+      licenseKey,
+      pairedCounterToken,
+      pairedCounters,
+      ...safe
+    } = this.settings;
     return {
       ...safe,
+      hasPairedToken: !!pairedCounterToken,
+      pairedCounters: sanitizePairedCounters(pairedCounters),
       staffPermissions: normalizeStaffPermissions(safe.staffPermissions),
       staffLockEnabled: !!staffPinHash,
     };
+  }
+
+  // ---- multi-counter pairing & takeover persistence ----
+  upsertPairedCounter({ deviceId, counterId = '', counterName = '', tokenHash, pairedAt, lastSeenAt } = {}) {
+    this.settings.pairedCounters = Array.isArray(this.settings.pairedCounters)
+      ? this.settings.pairedCounters.map((e) => (e && typeof e === 'object' ? { ...e } : e))
+      : [];
+    const cleanDev = String(deviceId || '').trim();
+    if (!cleanDev) throw new Error('deviceId is required');
+    const nowIso = new Date().toISOString();
+    let entry = this.settings.pairedCounters.find((e) => e && e.deviceId === cleanDev);
+    if (entry) {
+      if (counterId) entry.counterId = counterId;
+      entry.counterName = String(counterName || '').trim() || entry.counterName || entry.counterId;
+      if (tokenHash) entry.tokenHash = tokenHash;
+      entry.pairedAt = pairedAt || nowIso;
+      entry.lastSeenAt = lastSeenAt || nowIso;
+      entry.revoked = false;
+      entry.revokedAt = '';
+    } else {
+      let assignedId = String(counterId || '').trim();
+      if (!assignedId) {
+        const usedIds = new Set(this.settings.pairedCounters.map((e) => e && e.counterId).filter(Boolean));
+        let idx = 2;
+        while (usedIds.has(`counter-${idx}`)) idx += 1;
+        assignedId = `counter-${idx}`;
+      }
+      entry = {
+        deviceId: cleanDev,
+        counterId: assignedId,
+        counterName: String(counterName || '').trim() || assignedId,
+        tokenHash: String(tokenHash || ''),
+        pairedAt: pairedAt || nowIso,
+        lastSeenAt: lastSeenAt || nowIso,
+        revoked: false,
+        revokedAt: '',
+      };
+      this.settings.pairedCounters.push(entry);
+    }
+    this._flushSettings();
+    return { ...entry };
+  }
+
+  revokePairedCounter(deviceId, now = Date.now()) {
+    if (!Array.isArray(this.settings.pairedCounters)) return null;
+    const cleanDev = String(deviceId || '').trim();
+    if (!cleanDev) return null;
+    const entry = this.settings.pairedCounters.find((e) => e && e.deviceId === cleanDev);
+    if (!entry) return null;
+    entry.revoked = true;
+    entry.revokedAt = new Date(now).toISOString();
+    this._flushSettings();
+    return { ...entry };
+  }
+
+  touchPairedCounter(deviceOrCounterId, patch = {}, now = Date.now()) {
+    if (!Array.isArray(this.settings.pairedCounters)) return null;
+    const target = String(deviceOrCounterId || '').trim();
+    if (!target) return null;
+    const entry = this.settings.pairedCounters.find(
+      (e) => e && !e.revoked && (e.deviceId === target || e.counterId === target)
+    );
+    if (!entry) return null;
+    entry.lastSeenAt = new Date(now).toISOString();
+    const nextName = String(patch.counterName || '').replace(/[\x00-\x1f\x7f<>]/g, ' ').trim().slice(0, 40);
+    if (nextName) entry.counterName = nextName;
+    this._flushSettings();
+    return { ...entry };
+  }
+
+  setSecondaryPairing({ primaryUrl, pairedCounterId, pairedCounterToken, counterName, manualTakeover = false } = {}) {
+    this.settings.counterRole = 'secondary';
+    this.settings.primaryUrl = String(primaryUrl || '').trim().replace(/\/+$/, '');
+    this.settings.pairedCounterId = String(pairedCounterId || '').trim();
+    this.settings.pairedCounterToken = String(pairedCounterToken || '').trim();
+    this.settings.manualTakeover = !!manualTakeover;
+    if (counterName) {
+      const cleanName = String(counterName).replace(/[\x00-\x1f\x7f<>]/g, ' ').trim().slice(0, 40);
+      if (cleanName) this.settings.counterName = cleanName;
+    }
+    this._flushSettings();
+    return this.getSafeSettings();
+  }
+
+  clearSecondaryPairing() {
+    this.settings.counterRole = 'primary';
+    this.settings.primaryUrl = '';
+    this.settings.pairedCounterId = '';
+    this.settings.pairedCounterToken = '';
+    this.settings.manualTakeover = false;
+    this._flushSettings();
+    return this.getSafeSettings();
+  }
+
+  setManualTakeover(val) {
+    this.settings.manualTakeover = !!val;
+    this._flushSettings();
+    return this.getSafeSettings();
   }
 
   // ---- app lock (PIN or password chosen by the shop) ----
@@ -335,6 +474,11 @@ class Store {
       } else if (key === 'displayCounterLabel') {
         const lbl = String(patch[key] ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 40);
         this.settings.displayCounterLabel = lbl || 'Main Counter';
+      } else if (key === 'counterName') {
+        const lbl = String(patch[key] ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 40);
+        this.settings.counterName = lbl || 'Counter 1';
+      } else if (key === 'bwPrinterLabel' || key === 'colourPrinterLabel') {
+        this.settings[key] = String(patch[key] ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 60);
       } else if (key === 'staffPermissions') {
         if (patch[key] && typeof patch[key] === 'object' && !Array.isArray(patch[key])) {
           this.settings.staffPermissions = normalizeStaffPermissions(patch[key]);
@@ -428,17 +572,175 @@ class Store {
     return { order: next, inserted: true };
   }
 
-  /** Move any orders left in Approved after an unclean shutdown to PrintFailed so shop can retry. */
+  /** Insert or update a LAN-synced order from Primary into Secondary without mutating local tokenSeq. */
+  upsertLanOrder(remoteOrder) {
+    if (!remoteOrder || typeof remoteOrder !== 'object' || !remoteOrder.id) {
+      throw new Error('Valid remoteOrder with id is required');
+    }
+    const existing = this.orders.find((o) => o.id === remoteOrder.id);
+    const nowIso = new Date().toISOString();
+    const normalizedItems = Array.isArray(remoteOrder.items)
+      ? remoteOrder.items.map((it) => ({ ...it, photoEnhance: !!it.photoEnhance }))
+      : remoteOrder.items;
+    if (existing) {
+      const preserved = {
+        id: existing.id,
+        token: existing.token || '',
+        created: existing.created || remoteOrder.created || nowIso,
+        tokenNo: remoteOrder.tokenNo !== undefined ? remoteOrder.tokenNo : existing.tokenNo,
+        source: 'lan',
+        assignedCounterId: remoteOrder.assignedCounterId !== undefined ? remoteOrder.assignedCounterId : (existing.assignedCounterId || ''),
+        assignedCounterName: remoteOrder.assignedCounterName !== undefined ? remoteOrder.assignedCounterName : (existing.assignedCounterName || ''),
+        assignedPrinterLabel: remoteOrder.assignedPrinterLabel !== undefined ? remoteOrder.assignedPrinterLabel : (existing.assignedPrinterLabel || ''),
+      };
+      Object.assign(existing, remoteOrder, { items: normalizedItems }, preserved, {
+        updatedAt: remoteOrder.updatedAt || nowIso,
+      });
+      this._flushOrders();
+      return { order: existing, inserted: false };
+    }
+    const next = {
+      ...remoteOrder,
+      items: normalizedItems,
+      token: '',
+      source: 'lan',
+      tokenNo: remoteOrder.tokenNo || 0,
+      paymentMethod: PAYMENT_MODES.includes(remoteOrder.paymentMethod) ? remoteOrder.paymentMethod : 'counter',
+      khataCustomerId: remoteOrder.khataCustomerId || '',
+      khataCustomerName: remoteOrder.khataCustomerName || '',
+      printerTarget: remoteOrder.printerTarget || '',
+      assignedCounterId: remoteOrder.assignedCounterId || '',
+      assignedCounterName: remoteOrder.assignedCounterName || '',
+      assignedPrinterLabel: remoteOrder.assignedPrinterLabel || '',
+      updatedAt: remoteOrder.updatedAt || nowIso,
+    };
+    this.orders.push(next);
+    this._enforceOrderCap();
+    this._flushOrders();
+    return { order: next, inserted: true };
+  }
+
+  /** Atomic single-winner claim lock for an order. */
+  claimOrder(
+    id,
+    {
+      deviceId,
+      counterId = '',
+      leaseMs = MULTI_COUNTER.CLAIM_LEASE_MS,
+      startPrint = true,
+      approve = false,
+      allowNeedsReview = false,
+      now = Date.now(),
+    } = {}
+  ) {
+    const order = this.getOrder(id);
+    if (!order) return { ok: false, status: 404, error: 'Order not found' };
+    const claimable = [ORDER_STATUS.PENDING, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED];
+    if (allowNeedsReview) claimable.push(ORDER_STATUS.NEEDS_REVIEW);
+    if (!claimable.includes(order.status)) {
+      return {
+        ok: false,
+        status: 409,
+        conflict: true,
+        error: `Cannot claim an order that is ${order.status}`,
+      };
+    }
+    const claimant = String(deviceId || '').trim();
+    if (!claimant) {
+      return { ok: false, status: 400, error: 'deviceId is required' };
+    }
+    const ttl = Math.max(1000, Number(leaseMs) || MULTI_COUNTER.CLAIM_LEASE_MS);
+    const holder = String(order.lockedByDevice || '').trim();
+    const lockedAtMs = order.lockedAt ? Date.parse(order.lockedAt) : 0;
+    const activeLease = holder && Number.isFinite(lockedAtMs) && lockedAtMs > 0 && (now - lockedAtMs) < ttl;
+    if (order.status !== ORDER_STATUS.NEEDS_REVIEW && activeLease && holder !== claimant) {
+      return {
+        ok: false,
+        status: 409,
+        conflict: true,
+        error: 'Already claimed by another device',
+        lockedBy: holder,
+      };
+    }
+    const nowIso = new Date(now).toISOString();
+    if (allowNeedsReview && order.status === ORDER_STATUS.NEEDS_REVIEW) {
+      order.status = ORDER_STATUS.APPROVED;
+      order.needsReviewAt = '';
+      order.needsReviewReason = '';
+    } else if (approve && order.status === ORDER_STATUS.PENDING) {
+      order.status = ORDER_STATUS.APPROVED;
+    }
+    order.lockedByDevice = claimant;
+    order.lockedAt = nowIso;
+    if (counterId) order.claimedByCounterId = String(counterId).trim();
+    if (startPrint !== false) order.printStartedAt = nowIso;
+    order.updatedAt = nowIso;
+    this._flushOrders();
+    return { ok: true, status: 200, lockedBy: claimant, order };
+  }
+
+  /** Transition an Approved (or already needs_review) order to needs_review without deleting files. */
+  markOrderNeedsReview(id, { reason = 'mid_print_interrupted', now = Date.now() } = {}) {
+    const order = this.getOrder(id);
+    if (!order) return { ok: false, status: 404, error: 'Order not found' };
+    if (order.status !== ORDER_STATUS.APPROVED && order.status !== ORDER_STATUS.NEEDS_REVIEW) {
+      return { ok: false, status: 409, error: `Cannot mark needs_review for an order that is ${order.status}` };
+    }
+    const nowIso = new Date(now).toISOString();
+    order.status = ORDER_STATUS.NEEDS_REVIEW;
+    order.needsReviewAt = order.needsReviewAt || nowIso;
+    order.needsReviewReason = String(reason || '').trim() || 'mid_print_interrupted';
+    order.printStartedAt = '';
+    order.updatedAt = nowIso;
+    this._flushOrders();
+    return { ok: true, status: 200, order };
+  }
+
+  /** Move Approved jobs held by a dead/offline peer counter to needs_review (never auto-reprint). */
+  recoverDeadHolderOrders(deadDeviceOrCounterId, now = Date.now()) {
+    const target = String(deadDeviceOrCounterId || '').trim();
+    if (!target) return [];
+    const nowIso = new Date(now).toISOString();
+    const recovered = [];
+    for (const o of this.orders) {
+      if (o.status !== ORDER_STATUS.APPROVED) continue;
+      if (!o.printStartedAt && !o.lockedByDevice) continue;
+      const matchesHolder =
+        o.lockedByDevice === target ||
+        o.claimedByCounterId === target ||
+        (!o.lockedByDevice && o.assignedCounterId === target);
+      if (!matchesHolder) continue;
+      o.status = ORDER_STATUS.NEEDS_REVIEW;
+      o.needsReviewAt = nowIso;
+      o.needsReviewReason = 'holder_offline_mid_print';
+      o.printStartedAt = '';
+      o.updatedAt = nowIso;
+      recovered.push(o);
+    }
+    if (recovered.length) this._flushOrders();
+    return recovered;
+  }
+
+  /** Move any orders left in Approved after an unclean shutdown: mid-print claims -> needs_review, unstarted -> PrintFailed. */
   recoverInterruptedOrders() {
     const nowIso = new Date().toISOString();
     const recovered = [];
     for (const o of this.orders) {
       if (o.status === ORDER_STATUS.APPROVED) {
-        o.status = ORDER_STATUS.PRINT_FAILED;
-        o.crashRecoveredAt = nowIso;
-        o.printFailedAt = nowIso;
-        o.updatedAt = nowIso;
-        recovered.push(o);
+        if (o.printStartedAt || o.lockedByDevice) {
+          o.status = ORDER_STATUS.NEEDS_REVIEW;
+          o.needsReviewAt = nowIso;
+          o.needsReviewReason = 'mid_print_interrupted';
+          o.printStartedAt = '';
+          o.updatedAt = nowIso;
+          recovered.push(o);
+        } else {
+          o.status = ORDER_STATUS.PRINT_FAILED;
+          o.crashRecoveredAt = nowIso;
+          o.printFailedAt = nowIso;
+          o.updatedAt = nowIso;
+          recovered.push(o);
+        }
       }
     }
     if (recovered.length) this._flushOrders();
@@ -536,6 +838,7 @@ class Store {
     let removed = 0;
     for (const o of this.orders) {
       if (o.fileDeleted) continue;
+      if (o.status === ORDER_STATUS.NEEDS_REVIEW) continue;
       if (!o.saved && !(Array.isArray(o.items) && o.items.length)) continue;
       const finished = FINISHED_STATUSES.includes(o.status);
       const finishedAt = o.finishedAt ? Date.parse(o.finishedAt) : 0;

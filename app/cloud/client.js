@@ -20,6 +20,7 @@ const { ORDER_STATUS, PAGES_PER_SHEET_OPTIONS } = require('../shared/constants.j
 
 const REALTIME_POLL_MS = 15000;
 const FALLBACK_POLL_MS = 5000;
+const COUNTER_HEARTBEAT_SYNC_MS = 5000;
 const OAUTH_TIMEOUT_MS = 3 * 60 * 1000;
 const SIGNED_URL_TTL_SEC = 300;
 const MAX_DOWNLOAD_BYTES = 105 * 1024 * 1024;
@@ -80,6 +81,8 @@ class CloudClient {
     getPrinters = null,
     getSelectedPrinter = null,
     getLanUrl = null,
+    getCounterRegistry = null,
+    getPrinterRuntime = null,
     onStatusChange = null,
     onOrdersChanged = null,
     supabaseUrl = SUPABASE_URL,
@@ -96,6 +99,8 @@ class CloudClient {
     this.getPrinters = getPrinters;
     this.getSelectedPrinter = getSelectedPrinter;
     this.getLanUrl = getLanUrl;
+    this.getCounterRegistry = getCounterRegistry;
+    this.getPrinterRuntime = getPrinterRuntime;
     this.onStatusChange = onStatusChange;
     this.onOrdersChanged = onOrdersChanged;
     this.supabaseUrl = supabaseUrl;
@@ -138,6 +143,7 @@ class CloudClient {
     this._pendingDownloadIds = new Set();
     this._channel = null;
     this._pollTimer = null;
+    this._hbTimer = null;
     this._syncPromise = null;
     this._syncAgain = false;
     this._oauthAbort = null;
@@ -543,6 +549,7 @@ class CloudClient {
     }
 
     await this.syncPrinters().catch((e) => this.logger.error?.('[cloud] printer sync:', e.message));
+    await this.syncCounterHeartbeats().catch((e) => this.logger.error?.('[cloud] counter heartbeat sync:', e.message));
     this._startSyncEngine();
     await this.syncNow().catch((e) => this.logger.error?.('[cloud] initial sync:', e.message));
 
@@ -580,6 +587,95 @@ class CloudClient {
     if (!rows.length) return;
     const { error } = await this.supabase.from('printers').upsert(rows, { onConflict: 'branch_id,name' });
     if (error) throw error;
+    this.syncCounterHeartbeats().catch(() => {});
+  }
+
+  async syncCounterHeartbeats() {
+    try {
+      const branchId = this.getBranchId();
+      const shopId = this.getShopId();
+      if (!branchId || !shopId || !this.supabase || typeof this.supabase.from !== 'function') {
+        return { ok: false, skipped: true };
+      }
+      const s = this.store ? this.store.getSettings() : {};
+      const isSecondary = s.counterRole === 'secondary';
+      const selfCounterId = isSecondary
+        ? (String(s.pairedCounterId || '').trim() || this.getDeviceId())
+        : 'counter-1';
+      const reg = typeof this.getCounterRegistry === 'function' ? this.getCounterRegistry() : null;
+      const runtime = typeof this.getPrinterRuntime === 'function'
+        ? this.getPrinterRuntime()
+        : (reg && reg._selfRuntime ? reg._selfRuntime : null);
+      const selectedPrinter = typeof this.getSelectedPrinter === 'function' ? this.getSelectedPrinter() : '';
+      const bwPrinterName = String(
+        s.bwPrinterLabel || runtime?.bwPrinterName || selectedPrinter || ''
+      ).trim().slice(0, 120);
+      const colourPrinterName = String(
+        s.colourPrinterLabel || runtime?.colourPrinterName || ''
+      ).trim().slice(0, 120);
+      const bwReady = runtime && runtime.bwReady !== undefined ? !!runtime.bwReady : true;
+      const colourReady = runtime && runtime.colourReady !== undefined ? !!runtime.colourReady : !!colourPrinterName;
+
+      const orders = this.store && typeof this.store.listOrders === 'function' ? this.store.listOrders() : [];
+      let selfQueue = 0;
+      for (const o of orders) {
+        if (o.status !== ORDER_STATUS.PENDING && o.status !== ORDER_STATUS.APPROVED) continue;
+        if (!o.assignedCounterId || o.assignedCounterId === selfCounterId || (!isSecondary && o.assignedCounterId === 'self')) {
+          selfQueue += 1;
+        }
+      }
+
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      const seenIds = new Set([selfCounterId]);
+      const rows = [
+        {
+          shop_id: shopId,
+          branch_id: branchId,
+          counter_id: selfCounterId,
+          counter_name: String(s.counterName || s.displayCounterLabel || (isSecondary ? selfCounterId : 'Counter 1')).trim().slice(0, 60) || 'Counter 1',
+          bw_printer_name: bwPrinterName,
+          colour_printer_name: colourPrinterName,
+          bw_ready: bwReady,
+          colour_ready: colourReady,
+          queue_length: selfQueue,
+          last_seen_at: nowIso,
+        },
+      ];
+
+      if (!isSecondary && reg && typeof reg.listCounters === 'function') {
+        const counters = reg.listCounters(now) || [];
+        for (const c of counters) {
+          if (!c || c.isSelf || !c.counterId || seenIds.has(c.counterId)) continue;
+          if (c.online === false) continue;
+          seenIds.add(c.counterId);
+          rows.push({
+            shop_id: shopId,
+            branch_id: branchId,
+            counter_id: String(c.counterId).slice(0, 64),
+            counter_name: String(c.counterName || c.counterId).slice(0, 60),
+            bw_printer_name: String(c.bwPrinterName || '').slice(0, 120),
+            colour_printer_name: String(c.colourPrinterName || '').slice(0, 120),
+            bw_ready: !!c.bwReady,
+            colour_ready: !!c.colourReady,
+            queue_length: Math.max(0, parseInt(c.queueLength, 10) || 0),
+            last_seen_at: c.lastSeenAt ? new Date(c.lastSeenAt).toISOString() : nowIso,
+          });
+        }
+      }
+
+      const { error } = await this.supabase
+        .from('counter_heartbeats')
+        .upsert(rows, { onConflict: 'branch_id,counter_id' });
+      if (error) {
+        this.logger.error?.('[cloud] counter_heartbeats upsert:', error.message || error);
+        return { ok: false, error: error.message || String(error) };
+      }
+      return { ok: true, count: rows.length };
+    } catch (err) {
+      this.logger.error?.('[cloud] counter_heartbeats error:', err?.message || err);
+      return { ok: false, error: err?.message || String(err) };
+    }
   }
 
   // ---------- Outbox enqueue helpers (never block local printing) ----------
@@ -599,6 +695,7 @@ class CloudClient {
       darkMode: settingsPatchSource.darkMode !== false,
     });
     this._triggerAsyncFlush();
+    this.syncCounterHeartbeats().catch(() => {});
     this._emitStatus();
     return entry;
   }
@@ -613,6 +710,7 @@ class CloudClient {
       rejectedReason: order.rejectedReason || '',
     });
     this._triggerAsyncFlush();
+    this.syncCounterHeartbeats().catch(() => {});
     this._emitStatus();
     return entry;
   }
@@ -637,6 +735,7 @@ class CloudClient {
       itemPrice: Number(target ? target.price : order.price) || 0,
     });
     this._triggerAsyncFlush();
+    this.syncCounterHeartbeats().catch(() => {});
     this._emitStatus();
     return entry;
   }
@@ -652,6 +751,7 @@ class CloudClient {
       printed: true,
     });
     this._triggerAsyncFlush();
+    this.syncCounterHeartbeats().catch(() => {});
     this._emitStatus();
     return entry;
   }
@@ -759,6 +859,11 @@ class CloudClient {
 
     this.realtimeState = 'CONNECTING';
     this._schedulePoll(FALLBACK_POLL_MS);
+    this._hbTimer = setInterval(() => {
+      if (this._stopped || !this.getBranchId()) return;
+      this.syncCounterHeartbeats().catch(() => {});
+    }, COUNTER_HEARTBEAT_SYNC_MS);
+    this._hbTimer.unref?.();
 
     try {
       this._channel = this.supabase
@@ -797,6 +902,10 @@ class CloudClient {
     if (this._pollTimer) {
       clearTimeout(this._pollTimer);
       this._pollTimer = null;
+    }
+    if (this._hbTimer) {
+      clearInterval(this._hbTimer);
+      this._hbTimer = null;
     }
     if (this._channel) {
       try {
@@ -931,20 +1040,29 @@ class CloudClient {
   //  blocked by network/login failure (owner rule), so errors fail open locally.
   async claimOrderLock(cloudOrderId) {
     if (!cloudOrderId) return { ok: true, skipped: true };
-    if (!this.supabase || typeof this.supabase.rpc !== 'function') return { ok: true, skipped: true };
+    if (!this.supabase || typeof this.supabase.rpc !== 'function') {
+      return { ok: true, skipped: true, offline: true };
+    }
     try {
       const { data, error } = await this.supabase.rpc('claim_order_lock', {
         p_order_id: cloudOrderId,
         p_device_id: this.getDeviceId(),
       });
-      if (error) return { ok: true, skipped: true, warning: error.message || 'lock check skipped' };
+      if (error) {
+        return { ok: true, skipped: true, offline: true, warning: error.message || 'lock check skipped' };
+      }
       const res = data && typeof data === 'object' ? data : {};
       if (res.ok === false) {
-        return { ok: false, error: res.error || 'Already approved on another device', lockedBy: res.lockedBy || '' };
+        return {
+          ok: false,
+          conflict: true,
+          error: res.error || 'Already approved on another device',
+          lockedBy: res.lockedBy || '',
+        };
       }
       return { ok: true, lockedBy: res.lockedBy || '' };
     } catch (err) {
-      return { ok: true, skipped: true, warning: err?.message || 'lock check skipped' };
+      return { ok: true, skipped: true, offline: true, warning: err?.message || 'lock check skipped' };
     }
   }
 
@@ -979,7 +1097,7 @@ class CloudClient {
     const shouldCacheFiles =
       !cloudOrder.file_deleted &&
       !(existing && existing.fileDeleted) &&
-      [ORDER_STATUS.PENDING, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED].includes(cloudOrder.status);
+      [ORDER_STATUS.PENDING, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED, ORDER_STATUS.NEEDS_REVIEW].includes(cloudOrder.status);
 
     const localItems = [];
     for (let i = 0; i < rawItems.length; i += 1) {
@@ -1060,6 +1178,9 @@ class CloudClient {
         colourPages: it.colour_pages || '',
         tierApplied: !!it.tier_applied,
         splitGroup: it.split_group || '',
+        assignedCounterId: String(it.assigned_counter_id || ''),
+        assignedCounterName: String(it.assigned_counter_name || ''),
+        assignedPrinterLabel: String(it.assigned_printer_label || ''),
       });
     }
 
@@ -1103,15 +1224,18 @@ class CloudClient {
       rejectedReason: cloudOrder.rejected_reason || undefined,
       finishing: Array.isArray(cloudOrder.finishing) ? cloudOrder.finishing : [],
       finishingPrice: Number(cloudOrder.finishing_price) || 0,
+      assignedCounterId: String(cloudOrder.assigned_counter_id || first.assignedCounterId || ''),
+      assignedCounterName: String(cloudOrder.assigned_counter_name || first.assignedCounterName || ''),
+      assignedPrinterLabel: String(cloudOrder.assigned_printer_label || first.assignedPrinterLabel || ''),
       fileDeleted: !!(cloudOrder.file_deleted || (existing && existing.fileDeleted)),
     };
 
-    const isNewCloudOrder = !existing && cloudOrder.status === ORDER_STATUS.PENDING;
-    this.store.upsertCloudOrder(mapped);
-    if (isNewCloudOrder) {
-      // Fire-and-forget owner push; failures never affect sync or printing.
-      this.notifyOrderPush(cloudOrder.id, cloudOrder.branch_id).catch(() => {});
+    if (cloudOrder.status === ORDER_STATUS.NEEDS_REVIEW) {
+      mapped.needsReviewAt = existing?.needsReviewAt || cloudOrder.updated_at || new Date().toISOString();
+      mapped.needsReviewReason = existing?.needsReviewReason || 'mid_print_interrupted';
     }
+
+    this.store.upsertCloudOrder(mapped);
     return true;
   }
 

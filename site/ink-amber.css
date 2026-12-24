@@ -577,3 +577,10 @@ html[data-theme="dark"] header.site{background:#101010}
   .lang-switch button{padding:8px 5px}
   .menu-btn{width:42px;height:42px}
 }
+
+/* human button pass 21 Dec */
+.btn,.legacy .btn{background:#0B0F14!important;color:#FFF8EE!important;border:1px solid #0B0F14!important;border-radius:8px!important;box-shadow:none!important;font-weight:650;letter-spacing:-.01em}
+.btn:hover,.legacy .btn:hover{background:#E85D04!important;border-color:#E85D04!important;transform:none!important;filter:none!important}
+.btn.ghost,.legacy .btn.ghost{background:transparent!important;color:var(--text)!important;border:1px solid var(--border)!important}
+.btn.ghost:hover{background:transparent!important;border-color:#E85D04!important;color:#E85D04!important}
+[data-theme="dark"] .btn{background:#FFF8EE!important;color:#0B0F14!important;border-color:#FFF8EE!important}

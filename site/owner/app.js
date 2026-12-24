@@ -18,13 +18,14 @@ const PUSH_VAPID_PUBLIC_KEY = 'BDWljbHVQhwAn8x76BubcFDcdwYEJKzuwU5EpETyOtXzeYsBa
 const POLL_MS = 5000;
 
 const $ = (id) => document.getElementById(id);
-const ACTIVE_STATUSES = ['Pending', 'Approved', 'PrintFailed'];
+const ACTIVE_STATUSES = ['Pending', 'Approved', 'PrintFailed', 'needs_review'];
 const APPROVABLE_STATUSES = ['Pending', 'PrintFailed'];
 const STATUS_I18N = {
   Uploading: 'statusUploading',
   Pending: 'statusPending',
   Approved: 'statusApproved',
   PrintFailed: 'statusPrintFailed',
+  needs_review: 'statusNeedsReview',
   Printed: 'statusPrinted',
   Done: 'statusDone',
   Rejected: 'statusRejected',
@@ -73,7 +74,7 @@ const T = {
     khataOrders: '{n} orders', khataLast: 'Last {date}', khataReadOnly: 'Read only',
     khataTotalLabel: 'Total', khataCustomersLabel: 'Customers',
     statusUploading: 'Uploading', statusPending: 'Ready', statusApproved: 'Printing',
-    statusPrintFailed: 'Print failed', statusPrinted: 'Printed', statusDone: 'Done', statusRejected: 'Rejected',
+    statusPrintFailed: 'Print failed', statusNeedsReview: 'Needs Review', statusPrinted: 'Printed', statusDone: 'Done', statusRejected: 'Rejected',
     detailBack: 'Back', detailTitle: 'Order detail', tokenLabel: 'Token',
     customerLabel: 'Customer', phoneLabel: 'Phone', timeLabel: 'Time',
     filesTitle: 'Files', noFiles: 'File list not available.',
@@ -151,7 +152,7 @@ const T = {
     khataOrders: '{n} orders', khataLast: 'Last {date}', khataReadOnly: 'Read only',
     khataTotalLabel: 'Total', khataCustomersLabel: 'Customers',
     statusUploading: 'Upload ho raha', statusPending: 'Ready', statusApproved: 'Printing',
-    statusPrintFailed: 'Print fail', statusPrinted: 'Print hua', statusDone: 'Ho gaya', statusRejected: 'Mana kiya',
+    statusPrintFailed: 'Print fail', statusNeedsReview: 'Check Karein', statusPrinted: 'Print hua', statusDone: 'Ho gaya', statusRejected: 'Mana kiya',
     detailBack: 'Wapas', detailTitle: 'Order detail', tokenLabel: 'Token',
     customerLabel: 'Customer', phoneLabel: 'Phone', timeLabel: 'Time',
     filesTitle: 'Files', noFiles: 'File list nahi mili.',
@@ -229,7 +230,7 @@ const T = {
     khataOrders: '{n} ఆర్డర్లు', khataLast: 'చివరిది {date}', khataReadOnly: 'చదవడానికి మాత్రమే',
     khataTotalLabel: 'మొత్తం', khataCustomersLabel: 'కస్టమర్లు',
     statusUploading: 'అప్‌లోడ్', statusPending: 'సిద్ధం', statusApproved: 'ప్రింటింగ్',
-    statusPrintFailed: 'ప్రింట్ ఫెయిల్', statusPrinted: 'ప్రింట్ అయింది', statusDone: 'పూర్తయింది', statusRejected: 'తిరస్కరించారు',
+    statusPrintFailed: 'ప్రింట్ ఫెయిల్', statusNeedsReview: 'సమీక్ష అవసరం', statusPrinted: 'ప్రింట్ అయింది', statusDone: 'పూర్తయింది', statusRejected: 'తిరస్కరించారు',
     detailBack: 'వెనక్కి', detailTitle: 'ఆర్డర్ వివరాలు', tokenLabel: 'టోకెన్',
     customerLabel: 'కస్టమర్', phoneLabel: 'ఫోన్', timeLabel: 'సమయం',
     filesTitle: 'ఫైల్స్', noFiles: 'ఫైల్ లిస్ట్ అందుబాటులో లేదు.',

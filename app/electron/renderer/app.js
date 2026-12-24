@@ -138,6 +138,17 @@ let posterUpiSaveTimer = null;
 let printersList = [];
 let khataCustomers = [];
 let khataQuery = '';
+let countersList = [];
+let counterHealth = {
+  counterRole: 'primary',
+  primaryUrl: '',
+  primaryOnline: true,
+  primaryOffline: false,
+  manualTakeover: false,
+  revoked: false,
+  pairedCounterId: '',
+  pairedCounters: [],
+};
 const jobPrinterOverrides = {};
 const jobPaymentOverrides = {};
 const OWNER_WHATSAPP = '+917842076378';
@@ -461,6 +472,24 @@ const T = {
     planExplainClock: 'Fix PC clock (date & time), then click Refresh Online Status.',
     planExplainRevoked: 'License revoked — contact PrintSmart support on WhatsApp (+91 7842076378).',
     planExplainDeviceLimit: 'Device limit reached — contact WhatsApp (+91 7842076378) to reset your shop device.',
+    planLimitsHeading: 'Plan comparison & limits',
+    planColFeature: 'Feature',
+    planColTrial: '30-Day Trial',
+    planColPaid: 'Paid (1m–1y)',
+    planColLifetime: 'Lifetime Offline',
+    planRowOrders: 'Orders & Queue',
+    planRowOrdersVal: 'Unlimited',
+    planRowPrinters: 'Printers & Counters',
+    planRowPrintersVal: 'B/W + Colour + Fallbacks',
+    planRowFiles: 'Max File Size',
+    planRowFilesVal: '1 GB Wi-Fi · 100 MB Cloud',
+    planRowUsers: 'Users & Locks',
+    planRowUsersVal: 'Owner + Staff PINs',
+    planRowAnalytics: 'Analytics & Tools',
+    planRowAnalyticsVal: 'Khata · Drawer Tally · Peak Hours · Studio',
+    planRowCloud: '4G Cloud QR & Owner PWA',
+    planValFull: 'Included ✓',
+    planValAddon: 'Yearly add-on',
     updatePillLabel: 'Update',
     updateRecommended: 'New update recommended',
     updateDownloading: 'Downloading',
@@ -475,6 +504,35 @@ const T = {
     helpArenaTitle: 'Arena — Online Execution Studio',
     helpArenaDesc: 'Built by Arena (arenaai.in). Cloud execution tools, shop automation, and support at print.arenaai.in.',
     helpArenaBtn: 'Visit arenaai.in ↗',
+    counterNameLabel: 'This counter name',
+    bwPrinterLabelField: 'B/W printer label',
+    colourPrinterLabelField: 'Colour printer label',
+    assignedCounterLabel: 'Counter',
+    reassignCounterOpt: 'Counter route',
+    countersOnlineFmt: '{count} counter active',
+    counterReassigned: 'Order moved to {counter}',
+    primaryOfflineTakeover: 'Primary offline: Take over',
+    primaryOfflineWarn: 'Primary counter PC is offline. Confirm takeover before printing on this counter.',
+    takeoverConfirmOk: 'Takeover active — you can now claim and print on this counter.',
+    pairTitle: 'Multi-Counter Pairing',
+    pairGenerateCode: 'Generate 6-digit Pairing Code',
+    pairCodeHint: 'Generate on Primary PC, then enter the code on Counter #2 within 10 minutes.',
+    pairJoinTitle: 'Join a Primary Counter PC',
+    pairPrimaryUrlPh: 'http://192.168.1.10:4180',
+    pairCodePh: '6-digit code',
+    pairJoinBtn: 'Pair with Primary',
+    pairUnpairBtn: 'Unpair from Primary',
+    pairRevokeBtn: 'Revoke',
+    pairRevokedMsg: 'Counter access revoked by Primary PC.',
+    pairConnectedMsg: 'Paired with Primary counter',
+    pairNoDevices: 'No secondary counters paired yet.',
+    statusNeedsReview: 'Needs Review',
+    needsReviewBanner: 'Print claim started earlier and stopped mid-print. Check printer tray before reprinting.',
+    needsReviewMarkDone: 'Mark done',
+    needsReviewPrintNow: 'Print now',
+    claimConflictMsg: 'Already claimed by another counter.',
+    rolePrimaryLabel: 'Primary',
+    roleSecondaryLabel: 'Secondary',
   },
   hi: {
     navCounter: 'Counter', navHistory: 'History', navKhata: 'Khata', navSettings: 'Settings', navHelp: 'Madad', navPlan: 'Plan',
@@ -785,6 +843,53 @@ const T = {
     helpArenaTitle: 'Arena — Online Execution Studio',
     helpArenaDesc: 'Arena (arenaai.in) dwara nirmit. Cloud execution tools, shop automation aur print.arenaai.in par support.',
     helpArenaBtn: 'arenaai.in kholein ↗',
+    planLimitsHeading: 'Plan limits aur fark',
+    planColFeature: 'Suvidha',
+    planColTrial: '30-Din Trial',
+    planColPaid: 'Paid (1m–1y)',
+    planColLifetime: 'Lifetime Offline',
+    planRowOrders: 'Orders aur Queue',
+    planRowOrdersVal: 'Unlimited',
+    planRowPrinters: 'Printers aur Counters',
+    planRowPrintersVal: 'B/W + Colour + Fallback',
+    planRowFiles: 'Max File Size',
+    planRowFilesVal: '1 GB Wi-Fi · 100 MB Cloud',
+    planRowUsers: 'Users aur Lock',
+    planRowUsersVal: 'Owner + Staff PIN',
+    planRowAnalytics: 'Reports aur Tools',
+    planRowAnalyticsVal: 'Khata · Tally · Peak Hours · Studio',
+    planRowCloud: '4G Cloud QR aur Owner PWA',
+    planValFull: 'Shamil hai ✓',
+    planValAddon: 'Yearly add-on',
+    counterNameLabel: 'Is counter ka naam',
+    bwPrinterLabelField: 'B/W printer naam',
+    colourPrinterLabelField: 'Colour printer naam',
+    assignedCounterLabel: 'Counter',
+    reassignCounterOpt: 'Counter route',
+    countersOnlineFmt: '{count} counter active',
+    counterReassigned: 'Order {counter} par bheja gaya',
+    primaryOfflineTakeover: 'Primary offline: Take over',
+    primaryOfflineWarn: 'Primary counter PC offline hai. Print karne se pehle takeover confirm karein.',
+    takeoverConfirmOk: 'Takeover chalu ho gaya — ab is counter se print kar sakte hain.',
+    pairTitle: 'Multi-Counter Pairing',
+    pairGenerateCode: '6-digit Pairing Code banayein',
+    pairCodeHint: 'Primary PC par code banayein, phir 10 minute me Counter #2 par daalein.',
+    pairJoinTitle: 'Primary Counter PC se jodein',
+    pairPrimaryUrlPh: 'http://192.168.1.10:4180',
+    pairCodePh: '6-digit code',
+    pairJoinBtn: 'Primary se jodein',
+    pairUnpairBtn: 'Primary se hatayein',
+    pairRevokeBtn: 'Hatao',
+    pairRevokedMsg: 'Primary PC ne is counter ka access hata diya.',
+    pairConnectedMsg: 'Primary counter se jud gaya',
+    pairNoDevices: 'Abhi koi secondary counter joda nahi gaya.',
+    statusNeedsReview: 'Check Karein',
+    needsReviewBanner: 'Pehle print shuru hokar beech me ruk gaya tha. Dobara print se pehle printer tray check karein.',
+    needsReviewMarkDone: 'Ho gaya mark karein',
+    needsReviewPrintNow: 'Abhi print karein',
+    claimConflictMsg: 'Yeh order doosre counter ne le liya hai.',
+    rolePrimaryLabel: 'Primary',
+    roleSecondaryLabel: 'Secondary',
   },
   te: {
     navCounter: 'కౌంటర్', navHistory: 'చరిత్ర', navKhata: 'ఖాతా', navSettings: 'సెట్టింగ్స్', navHelp: 'సహాయం', navPlan: 'ప్లాన్',
@@ -1095,11 +1200,58 @@ const T = {
     helpArenaTitle: 'Arena — ఆన్‌లైన్ ఎగ్జిక్యూషన్ స్టూడియో',
     helpArenaDesc: 'Arena (arenaai.in) రూపొందించినది. క్లౌడ్ ఎగ్జిక్యూషన్ టూల్స్, షాప్ ఆటోమేషన్ మరియు print.arenaai.in వద్ద సపోర్ట్.',
     helpArenaBtn: 'arenaai.in తెరవండి ↗',
+    planLimitsHeading: 'ప్లాన్ పరిమితులు & పోలిక',
+    planColFeature: 'సౌకర్యం',
+    planColTrial: '30-రోజుల ట్రయల్',
+    planColPaid: 'పెయిడ్ (1m–1y)',
+    planColLifetime: 'లైఫ్‌టైమ్ ఆఫ్‌లైన్',
+    planRowOrders: 'ఆర్డర్లు & క్యూ',
+    planRowOrdersVal: 'అన్‌లిమిటెడ్',
+    planRowPrinters: 'ప్రింటర్లు & కౌంటర్లు',
+    planRowPrintersVal: 'B/W + కలర్ + ఫాల్‌బ్యాక్',
+    planRowFiles: 'గరిష్ట ఫైల్ సైజ్',
+    planRowFilesVal: '1 GB Wi-Fi · 100 MB Cloud',
+    planRowUsers: 'యూజర్లు & లాక్',
+    planRowUsersVal: 'ఓనర్ + స్టాఫ్ PIN',
+    planRowAnalytics: 'రిపోర్ట్స్ & టూల్స్',
+    planRowAnalyticsVal: 'ఖాతా · ట్యాలీ · పీక్ అవర్స్ · స్టూడియో',
+    planRowCloud: '4G Cloud QR & ఓనర్ PWA',
+    planValFull: 'చేర్చబడింది ✓',
+    planValAddon: 'వార్షిక యాడ్-ఆన్',
+    counterNameLabel: 'ఈ కౌంటర్ పేరు',
+    bwPrinterLabelField: 'B/W ప్రింటర్ పేరు',
+    colourPrinterLabelField: 'కలర్ ప్రింటర్ పేరు',
+    assignedCounterLabel: 'కౌంటర్',
+    reassignCounterOpt: 'కౌంటర్ రూట్',
+    countersOnlineFmt: '{count} కౌంటర్ ఆన్‌లైన్',
+    counterReassigned: 'ఆర్డర్ {counter} కు పంపబడింది',
+    primaryOfflineTakeover: 'ప్రైమరీ ఆఫ్‌లైన్: టేక్ ఓవర్',
+    primaryOfflineWarn: 'ప్రైమరీ కౌంటర్ PC ఆఫ్‌లైన్‌లో ఉంది. ప్రింట్ చేసే ముందు టేక్ ఓవర్ నిర్ధారించండి.',
+    takeoverConfirmOk: 'టేక్ ఓవర్ యాక్టివ్ అయింది — ఇప్పుడు ఈ కౌంటర్‌లో ప్రింట్ చేయవచ్చు.',
+    pairTitle: 'మల్టీ-కౌంటర్ పెయిరింగ్',
+    pairGenerateCode: '6-అంకెల పెయిరింగ్ కోడ్ తయారుచేయండి',
+    pairCodeHint: 'ప్రైమరీ PC లో కోడ్ రూపొందించి, 10 నిమిషాల్లో కౌంటర్ #2 లో నమోదు చేయండి.',
+    pairJoinTitle: 'ప్రైమరీ కౌంటర్ PC తో జత చేయండి',
+    pairPrimaryUrlPh: 'http://192.168.1.10:4180',
+    pairCodePh: '6-అంకెల కోడ్',
+    pairJoinBtn: 'ప్రైమరీతో జత చేయండి',
+    pairUnpairBtn: 'ప్రైమరీ నుండి విడదీయండి',
+    pairRevokeBtn: 'రద్దు చేయి',
+    pairRevokedMsg: 'ప్రైమరీ PC ఈ కౌంటర్ యాక్సెస్‌ను రద్దు చేసింది.',
+    pairConnectedMsg: 'ప్రైమరీ కౌంటర్‌తో జత అయింది',
+    pairNoDevices: 'ఇంకా ఏ సెకండరీ కౌంటర్ జత కాలేదు.',
+    statusNeedsReview: 'సమీక్ష అవసరం',
+    needsReviewBanner: 'ముందుగా ప్రింట్ ప్రారంభమై మధ్యలో ఆగింది. మళ్లీ ప్రింట్ చేసే ముందు ప్రింటర్ ట్రే చెక్ చేయండి.',
+    needsReviewMarkDone: 'పూర్తయిందిగా గుర్తించు',
+    needsReviewPrintNow: 'ఇప్పుడే ప్రింట్ చేయి',
+    claimConflictMsg: 'ఈ ఆర్డర్‌ను మరో కౌంటర్ ఇప్పటికే తీసుకుంది.',
+    rolePrimaryLabel: 'ప్రైమరీ',
+    roleSecondaryLabel: 'సెకండరీ',
   },
 };
 const t = (key) => (T[S.language] || T.en)[key] || T.en[key] || key;
 
-const STATUS_KEYS = { Pending: 'statusPending', Approved: 'statusApproved', PrintFailed: 'statusFailed', Printed: 'statusPrinted', Done: 'statusDone', Rejected: 'statusRejected' };
+const STATUS_KEYS = { Pending: 'statusPending', Approved: 'statusApproved', PrintFailed: 'statusFailed', needs_review: 'statusNeedsReview', Printed: 'statusPrinted', Done: 'statusDone', Rejected: 'statusRejected' };
 const statusLabel = (status) => t(STATUS_KEYS[status] || 'statusPending');
 
 // ---------------- basics ----------------
@@ -1225,8 +1377,11 @@ function applyLang() {
   updatePosterQrModeUi();
   updatePrinterChip();
   if ($('planKeyInput')) $('planKeyInput').placeholder = t('planKeyPlaceholder');
+  if ($('pairPrimaryUrl')) $('pairPrimaryUrl').placeholder = t('pairPrimaryUrlPh');
+  if ($('pairCodeInput')) $('pairCodeInput').placeholder = t('pairCodePh');
   if (currentView === 'settings') renderCloudTab();
   if (currentView === 'plan') renderPlanView();
+  renderCounterHealth();
   renderUpdateUi();
 }
 
@@ -1566,6 +1721,7 @@ async function loadSettings() {
   if (S.license) licenseState = normalizeLicenseStatus(S.license);
   else licenseState = normalizeLicenseStatus({ trial: S.trial });
   await refreshLicenseStatus({ autoRedirect: false });
+  await refreshCounterHealth();
   syncUiFromSettings();
   if (!S.setupDone) setView('welcome');
   else if (!isLicenseAllowed()) setView('plan', true);
@@ -1817,6 +1973,9 @@ async function refreshSettingsPage() {
   if ($('wDisplayFontScale')) $('wDisplayFontScale').value = S.displayFontScale === 'large' ? 'large' : 'normal';
   if ($('wDisplayShowUpi')) $('wDisplayShowUpi').checked = !!S.displayShowUpi;
   if ($('wDisplayCounterLabel')) $('wDisplayCounterLabel').value = S.displayCounterLabel || 'Main Counter';
+  if ($('wCounterName')) $('wCounterName').value = S.counterName || 'Counter 1';
+  if ($('wBwPrinterLabel')) $('wBwPrinterLabel').value = S.bwPrinterLabel || '';
+  if ($('wColourPrinterLabel')) $('wColourPrinterLabel').value = S.colourPrinterLabel || '';
   {
     const sp = S.staffPermissions || {};
     if ($('permKhata')) $('permKhata').checked = !!sp.khata;
@@ -1835,6 +1994,8 @@ async function refreshSettingsPage() {
   renderCloudTab();
   updatePosterQrModeUi();
   await loadPrinters();
+  await loadCounters();
+  await refreshCounterHealth();
   await loadQr();
 }
 
@@ -1855,7 +2016,7 @@ function isExpressJob(o) {
 
 function sortedQueueOrders() {
   if (!S.rushMode) return orders;
-  const activeStatuses = new Set(['Pending', 'Approved', 'PrintFailed']);
+  const activeStatuses = new Set(['Pending', 'Approved', 'PrintFailed', 'needs_review']);
   return [...orders].sort((a, b) => {
     const aActive = activeStatuses.has(a.status) ? 0 : 1;
     const bActive = activeStatuses.has(b.status) ? 0 : 1;
@@ -1876,7 +2037,7 @@ function pendingOrders() {
   return list.sort((a, b) => new Date(a.created) - new Date(b.created));
 }
 function waitingOrders() {
-  const list = orders.filter((o) => o.status === 'Approved' || o.status === 'PrintFailed');
+  const list = orders.filter((o) => o.status === 'Approved' || o.status === 'PrintFailed' || o.status === 'needs_review');
   if (S.rushMode) {
     return list.sort((a, b) => orderTotalSheets(a) - orderTotalSheets(b) || new Date(a.created) - new Date(b.created));
   }
@@ -1973,7 +2134,7 @@ function renderQueue() {
       (o) => `<div class="qrow ${o.status} ${active && o.id === active.id ? 'active' : ''}" data-open="${o.id}">
         ${batchMode && o.status === 'Pending' ? `<input type="checkbox" class="check" data-check="${o.id}" ${selected.has(o.id) ? 'checked' : ''} ${batchRunning ? 'disabled' : ''}>` : ''}
         <span class="qtoken">${tokenNo(o.tokenNo)}</span>
-        <span class="qmain"><b>${esc(o.customer)}${S.rushMode && isExpressJob(o) ? `<span class="express-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg> ${esc(t('expressTag'))}</span>` : ''}${o.source === 'cloud' ? `<span class="express-tag online-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" x2="12.01" y1="20" y2="20"/></svg> ${esc(t('preUploadTag'))}</span>` : ''}</b><small>${esc(o.file)} · ${Array.isArray(o.items) && o.items.length > 1 ? `${o.items.length} files` : `${o.copies}×${o.pages}`} · ${esc(o.colour)}${queuePrintSummary(o)}</small></span>
+        <span class="qmain"><b>${esc(o.customer)}${S.rushMode && isExpressJob(o) ? `<span class="express-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg> ${esc(t('expressTag'))}</span>` : ''}${o.source === 'cloud' ? `<span class="express-tag online-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" x2="12.01" y1="20" y2="20"/></svg> ${esc(t('preUploadTag'))}</span>` : ''}</b><small>${esc(o.file)} · ${Array.isArray(o.items) && o.items.length > 1 ? `${o.items.length} files` : `${o.copies}×${o.pages}`} · ${esc(o.colour)}${o.assignedCounterName ? ` · ${esc(o.assignedCounterName)}` : ''}${queuePrintSummary(o)}</small></span>
         <span class="qprice">₹${esc(o.price)}</span>
         <span class="status ${o.status}"><i></i>${statusLabel(o.status)}</span>
       </div>`
@@ -2016,6 +2177,12 @@ function detailActions(o) {
     return `<button class="btn-approve" data-action="print" data-id="${o.id}">${t('retry')}</button>
             <button class="btn-quiet" data-action="done" data-id="${o.id}">${t('markDone')}</button>`;
   }
+  if (o.status === 'needs_review') {
+    return `<p class="needs-review-banner">${esc(t('needsReviewBanner'))}</p>
+            <button class="btn-approve" data-action="print-review" data-id="${o.id}">${esc(t('needsReviewPrintNow'))}</button>
+            <button class="btn-quiet safe" data-action="done" data-id="${o.id}">${esc(t('needsReviewMarkDone'))}</button>
+            <button class="btn-quiet" data-action="reject" data-id="${o.id}">${esc(t('reject'))}</button>`;
+  }
   if (o.status === 'Printed') {
     return `<button class="btn-quiet safe" data-action="done" data-id="${o.id}">${t('done')}</button>${
       !o.fileDeleted ? `<button class="btn-quiet safe" data-action="reprint" data-id="${o.id}">${t('reprint')}</button>` : ''
@@ -2038,7 +2205,7 @@ function renderDetail() {
   const rawPages = Number(singleTarget.pages || o.pages || 1);
   const billPages = Number(singleTarget.billablePages || o.billablePages || rawPages);
   const totalPages = multi ? o.pages : (o.copies || 1) * billPages;
-  const canOpenFile = ['Pending', 'Approved', 'PrintFailed', 'Printed'].includes(o.status) && !o.fileDeleted;
+  const canOpenFile = ['Pending', 'Approved', 'PrintFailed', 'Printed', 'needs_review'].includes(o.status) && !o.fileDeleted;
   const canEditBill = ['Pending', 'Approved', 'PrintFailed'].includes(o.status) && !o.fileDeleted;
   const singlePageDetail = !multi && billPages !== rawPages
     ? `${o.copies} × ${billPages} ${t('billableLabel')} (${singleTarget.selectedPages || rawPages}/${rawPages}p)`
@@ -2092,6 +2259,10 @@ function renderDetail() {
     ...printersList.map((p) => `<option value="${esc(p.name)}"${overrideVal === p.name ? ' selected' : ''}>${esc(p.displayName || p.name)}</option>`),
   ].join('');
 
+  const counterOptsHtml = (countersList.length ? countersList : [{ counterId: 'counter-1', counterName: S.counterName || 'Counter 1' }])
+    .map((c) => `<option value="${esc(c.counterId)}"${o.assignedCounterId === c.counterId ? ' selected' : ''}>${esc(c.counterName)}${c.bwReady || c.colourReady ? '' : ' (busy)'}</option>`)
+    .join('');
+
   const proBarHtml = `
     <div class="job-pro-bar">
       <div class="job-pro-row">
@@ -2099,6 +2270,7 @@ function renderDetail() {
         <select id="jobPrinterOverride" class="route-select" data-order="${o.id}" title="Override printer for this job">
           ${printerOptsHtml}
         </select>
+        ${['Pending', 'Approved', 'PrintFailed'].includes(o.status) ? `<select id="jobCounterAssign" class="route-select" data-order="${o.id}" title="${esc(t('reassignCounterOpt'))}">${counterOptsHtml}</select>` : ''}
       </div>
       <div class="job-pro-row">
         <div class="seg-pills" data-pay-order="${o.id}">
@@ -2129,6 +2301,7 @@ function renderDetail() {
       <div><dt>${t('bill')}</dt><dd>${billLine}</dd></div>
       ${singleOptsHtml}
       <div><dt>${t('time')}</dt><dd>${new Date(o.created).toLocaleTimeString()}</dd></div>
+      ${o.assignedCounterName ? `<div><dt>${t('assignedCounterLabel')}</dt><dd>${esc(o.assignedCounterName)}${o.assignedPrinterLabel ? ` · ${esc(o.assignedPrinterLabel)}` : ''}</dd></div>` : ''}
       ${o.source === 'cloud' && !['Done', 'Printed', 'Rejected'].includes(o.status) ? `<div><dt>${t('expiresAt')}</dt><dd>${new Date(new Date(o.created).getTime() + 24 * 3600 * 1000).toLocaleString()}</dd></div>` : ''}
       ${Array.isArray(o.finishing) && o.finishing.length ? `<div><dt>${t('finishingLabel')}</dt><dd>${o.finishing.map((f) => `${esc(t('finish' + f.id.charAt(0).toUpperCase() + f.id.slice(1)) || f.id)} ₹${esc(f.price)}`).join(' · ')}</dd></div>` : ''}
     </dl>
@@ -2622,13 +2795,16 @@ async function approveAndPrint(id) {
   if (batchRunning) return;
   batchRunning = true;
   try {
-    const ok = await act(id, 'approve');
-    if (!ok) return;
     toast(t('printing') + '…');
-    const result = await api.printOrder(id, buildPrintOpts(id));
+    const result = await api.printOrder(id, { ...buildPrintOpts(id), approveFirst: true });
     await refreshOrders();
     if (result.ok) toast(t('printOk'), 'good');
-    else if (result.needsPrinter) {
+    else if (result.conflict) {
+      toast(result.reason || t('claimConflictMsg'), 'bad');
+    } else if (result.primaryOffline) {
+      toast(result.reason || t('primaryOfflineWarn'), 'bad');
+      refreshCounterHealth();
+    } else if (result.needsPrinter) {
       toast(t('printerMissing'), 'bad');
       setView('settings', false, 'printer');
     } else toast(`${t('printFail')}: ${result.reason || ''}${result.fallbackOpened ? ' (file opened — press Ctrl+P)' : ''}`, 'bad');
@@ -2639,15 +2815,20 @@ async function approveAndPrint(id) {
   }
 }
 
-async function printExisting(id) {
+async function printExisting(id, extraOpts = {}) {
   if (batchRunning) return;
   batchRunning = true;
   try {
     toast(t('printing') + '…');
-    const result = await api.printOrder(id, buildPrintOpts(id));
+    const result = await api.printOrder(id, { ...buildPrintOpts(id), ...(extraOpts && typeof extraOpts === 'object' ? extraOpts : {}) });
     await refreshOrders();
     if (result.ok) toast(t('printOk'), 'good');
-    else if (result.needsPrinter) {
+    else if (result.conflict) {
+      toast(result.reason || t('claimConflictMsg'), 'bad');
+    } else if (result.primaryOffline) {
+      toast(result.reason || t('primaryOfflineWarn'), 'bad');
+      refreshCounterHealth();
+    } else if (result.needsPrinter) {
       toast(t('printerMissing'), 'bad');
       setView('settings', false, 'printer');
     } else toast(`${t('printFail')}: ${result.reason || ''}`, 'bad');
@@ -2749,10 +2930,16 @@ async function runBatch() {
       $('batchInfo').textContent = `${t('printing')} ${i + 1}/${ids.length}…`;
       const id = ids[i];
       try {
-        await api.orders.act(id, 'approve');
-        const r = await api.printOrder(id, buildPrintOpts(id));
+        const r = await api.printOrder(id, { ...buildPrintOpts(id), approveFirst: true });
         if (r.ok) okCount += 1;
-        else failCount += 1;
+        else {
+          failCount += 1;
+          if (r.conflict) toast(r.reason || t('claimConflictMsg'), 'bad');
+          else if (r.primaryOffline) {
+            toast(r.reason || t('primaryOfflineWarn'), 'bad');
+            refreshCounterHealth();
+          }
+        }
       } catch {
         failCount += 1;
       }
@@ -2783,6 +2970,16 @@ function updatePrinterSlotPills() {
     pill.textContent = info.label || t('printerReady');
     pill.className = `printer-status-pill ${info.tone || 'ok'}`;
   }
+}
+
+async function loadCounters() {
+  if (!api || !api.counters) return;
+  try {
+    countersList = await api.counters.list();
+    if ($('countersRosterPill')) {
+      $('countersRosterPill').textContent = t('countersOnlineFmt').replace('{count}', String(countersList.length || 1));
+    }
+  } catch {}
 }
 
 async function loadPrinters() {
@@ -2846,12 +3043,14 @@ async function openWizard(from = 'setup') {
   $('zTestResult').textContent = '';
   renderSwatches();
   await loadPrinters();
+  await loadCounters();
+  await refreshCounterHealth();
   await loadQr();
   setStep(1);
 }
 
-function closeWizard() {
-  if (wizardFrom === 'setup') return;
+function closeWizard(force = false) {
+  if (!force && wizardFrom === 'setup') return;
   $('wizard').classList.add('hidden');
 }
 
@@ -3893,6 +4092,7 @@ document.addEventListener('click', async (e) => {
   try {
     if (action === 'approve-print') await approveAndPrint(id);
     else if (action === 'print') await printExisting(id);
+    else if (action === 'print-review') await printExisting(id, { allowNeedsReview: true });
     else if (action === 'reprint') await reprintOrder(id);
     else if (action === 'reject') await rejectOrder(id);
     else if (action === 'done') await act(id, 'done');
@@ -3920,7 +4120,21 @@ $('orders').addEventListener('click', (e) => {
   render();
 });
 
-document.addEventListener('change', (e) => {
+document.addEventListener('change', async (e) => {
+  if (e.target && e.target.id === 'jobCounterAssign') {
+    const oid = e.target.dataset.order;
+    const cid = e.target.value;
+    if (oid && cid && api && api.orders && api.orders.assign) {
+      try {
+        const updated = await api.orders.assign(oid, cid);
+        await refreshOrders();
+        toast(t('counterReassigned').replace('{counter}', updated?.assignedCounterName || cid), 'good');
+      } catch (err) {
+        toast(err.message || 'Error', 'bad');
+      }
+    }
+    return;
+  }
   if (e.target && e.target.id === 'jobPrinterOverride') {
     const oid = e.target.dataset.order;
     if (oid) {
@@ -4255,7 +4469,11 @@ if ($('saveAlertsBtn')) {
         updateChannel: $('wUpdateChannel')?.value === 'beta' ? 'beta' : 'latest',
         autoStart: !!$('wAutoStart')?.checked,
         voiceAlert: !!$('wVoiceAlert')?.checked,
+        counterName: ($('wCounterName')?.value || '').trim() || 'Counter 1',
+        bwPrinterLabel: ($('wBwPrinterLabel')?.value || '').trim(),
+        colourPrinterLabel: ($('wColourPrinterLabel')?.value || '').trim(),
       });
+      await loadCounters();
       if ($('saveAlertsMsg')) {
         $('saveAlertsMsg').textContent = t('saved');
         setTimeout(() => ($('saveAlertsMsg').textContent = ''), 2500);
@@ -4273,6 +4491,18 @@ if ($('wUpdateChannel')) {
 }
 if ($('wVoiceAlert')) {
   $('wVoiceAlert').addEventListener('change', () => saveSettings({ voiceAlert: !!$('wVoiceAlert').checked }).catch(() => {}));
+}
+for (const cid of ['wCounterName', 'wBwPrinterLabel', 'wColourPrinterLabel']) {
+  if ($(cid)) {
+    $(cid).addEventListener('change', async () => {
+      await saveSettings({
+        counterName: ($('wCounterName')?.value || '').trim() || 'Counter 1',
+        bwPrinterLabel: ($('wBwPrinterLabel')?.value || '').trim(),
+        colourPrinterLabel: ($('wColourPrinterLabel')?.value || '').trim(),
+      }).catch(() => {});
+      await loadCounters();
+    });
+  }
 }
 
 $('copyLink').addEventListener('click', () => copyLink('settings'));
@@ -4858,7 +5088,7 @@ $('checkUpdate').addEventListener('click', async () => {
   }
 });
 
-$('wClose').addEventListener('click', closeWizard);
+$('wClose').addEventListener('click', () => closeWizard(false));
 $('wBack').addEventListener('click', () => setStep(Math.max(1, wStep - 1)));
 $('wNext').addEventListener('click', async () => {
   if (wStep === 1) {
@@ -4888,7 +5118,8 @@ $('wNext').addEventListener('click', async () => {
     setStep(3);
   } else {
     await saveSettings({ setupDone: true });
-    closeWizard();
+    S.setupDone = true;
+    closeWizard(true);
     setView('counter');
     await refreshOrders();
   }
@@ -4902,8 +5133,11 @@ $('zCopyLink').addEventListener('click', () => copyLink('wizard'));
 $('zPoster').addEventListener('click', printPoster);
 if ($('zEnableCloudBtn')) {
   $('zEnableCloudBtn').addEventListener('click', async () => {
-    try { await saveSettings({ setupDone: true }); } catch {}
-    closeWizard();
+    try {
+      await saveSettings({ setupDone: true });
+      S.setupDone = true;
+    } catch {}
+    closeWizard(true);
     setView('settings', false, 'cloud');
   });
 }
@@ -5256,6 +5490,203 @@ if (api) {
   if (api.license && typeof api.license.onChange === 'function') {
     api.license.onChange((status) => applyLicenseState(status, { autoRedirect: true }));
   }
+  if (api.counters && typeof api.counters.onHealth === 'function') {
+    api.counters.onHealth((health) => {
+      if (health && typeof health === 'object') {
+        counterHealth = { ...counterHealth, ...health };
+        renderCounterHealth();
+      }
+    });
+  }
+}
+
+function renderCounterHealth() {
+  const h = counterHealth || {};
+  const isSecondary = h.counterRole === 'secondary';
+  const showBanner = !!(isSecondary && h.primaryOffline && !h.manualTakeover);
+
+  const bannerEl = $('primaryOfflineBanner');
+  if (bannerEl) {
+    bannerEl.classList.toggle('hidden', !showBanner);
+  }
+  const bannerTextEl = $('primaryOfflineText');
+  if (bannerTextEl) {
+    bannerTextEl.textContent = h.revoked ? t('pairRevokedMsg') : t('primaryOfflineWarn');
+  }
+  const roleBadge = $('counterRoleBadge');
+  if (roleBadge) {
+    roleBadge.textContent = isSecondary ? t('roleSecondaryLabel') : t('rolePrimaryLabel');
+  }
+  const unpairBtn = $('unpairBtn');
+  if (unpairBtn) {
+    unpairBtn.classList.toggle('hidden', !isSecondary);
+  }
+  const pairMsg = $('pairStatusMsg');
+  if (pairMsg && !pairMsg.dataset.sticky) {
+    if (h.revoked) {
+      pairMsg.textContent = t('pairRevokedMsg');
+    } else if (isSecondary) {
+      pairMsg.textContent = h.primaryUrl ? `${t('pairConnectedMsg')} (${h.primaryUrl})` : t('pairConnectedMsg');
+    } else {
+      pairMsg.textContent = '';
+    }
+  }
+  const listEl = $('pairedDevicesList');
+  if (listEl) {
+    const devices = Array.isArray(h.pairedCounters) ? h.pairedCounters : [];
+    if (!devices.length) {
+      listEl.innerHTML = `<p class="hint">${esc(t('pairNoDevices'))}</p>`;
+    } else {
+      listEl.innerHTML = devices
+        .map((d) => {
+          const name = d.counterName || d.counterId || d.deviceId || 'Counter';
+          const statusTxt = d.revoked ? 'Revoked' : (d.online ? 'Online' : 'Paired');
+          return `<div class="paired-device-row">
+            <div class="paired-device-meta">
+              <b>${esc(name)}</b>
+              <small>${esc(d.counterId || '')}${d.deviceId ? ` · ${esc(d.deviceId)}` : ''} · ${esc(statusTxt)}</small>
+            </div>
+            ${!d.revoked ? `<button type="button" class="btn-md ghost" data-revoke-device="${esc(d.deviceId)}">${esc(t('pairRevokeBtn'))}</button>` : ''}
+          </div>`;
+        })
+        .join('');
+    }
+  }
+}
+
+async function refreshCounterHealth() {
+  if (!api || !api.counters) {
+    renderCounterHealth();
+    return;
+  }
+  try {
+    if (typeof api.counters.health === 'function') {
+      const h = await api.counters.health();
+      if (h && typeof h === 'object') counterHealth = { ...counterHealth, ...h };
+    }
+    if (typeof api.counters.paired === 'function') {
+      const p = await api.counters.paired().catch(() => null);
+      if (p && Array.isArray(p.paired)) counterHealth.pairedCounters = p.paired;
+    }
+  } catch {}
+  renderCounterHealth();
+}
+
+if ($('takeOverPrimaryBtn')) {
+  $('takeOverPrimaryBtn').addEventListener('click', async () => {
+    if (!api || !api.counters || typeof api.counters.takeover !== 'function') return;
+    const btn = $('takeOverPrimaryBtn');
+    btn.disabled = true;
+    try {
+      const r = await api.counters.takeover();
+      if (r && r.health) counterHealth = { ...counterHealth, ...r.health };
+      else if (r && r.ok) counterHealth.manualTakeover = true;
+      renderCounterHealth();
+      if (r && r.ok !== false) {
+        toast(t('takeoverConfirmOk'), 'good');
+        await refreshOrders();
+      } else {
+        toast((r && (r.error || r.reason)) || t('primaryOfflineWarn'), 'bad');
+      }
+    } catch (err) {
+      toast(err.message || 'Error', 'bad');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+if ($('pairCodeBtn')) {
+  $('pairCodeBtn').addEventListener('click', async () => {
+    if (!api || !api.counters || typeof api.counters.pairCode !== 'function') return;
+    const btn = $('pairCodeBtn');
+    btn.disabled = true;
+    try {
+      const r = await api.counters.pairCode();
+      const disp = $('pairCodeDisplay');
+      if (r && r.code && disp) {
+        disp.textContent = r.code;
+        disp.classList.remove('hidden');
+      } else if (r && (r.error || r.reason)) {
+        toast(r.error || r.reason, 'bad');
+      }
+    } catch (err) {
+      toast(err.message || 'Error', 'bad');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+if ($('pairJoinBtn')) {
+  $('pairJoinBtn').addEventListener('click', async () => {
+    if (!api || !api.counters || typeof api.counters.pairJoin !== 'function') return;
+    const primaryUrl = ($('pairPrimaryUrl')?.value || '').trim();
+    const code = ($('pairCodeInput')?.value || '').trim();
+    const counterName = ($('pairCounterName')?.value || '').trim();
+    const btn = $('pairJoinBtn');
+    const msgEl = $('pairStatusMsg');
+    btn.disabled = true;
+    try {
+      const r = await api.counters.pairJoin({ primaryUrl, code, counterName });
+      if (r && r.ok) {
+        if ($('pairCodeInput')) $('pairCodeInput').value = '';
+        if (r.health) counterHealth = { ...counterHealth, ...r.health };
+        await refreshCounterHealth();
+        await loadCounters();
+        toast(t('pairConnectedMsg'), 'good');
+      } else {
+        const errText = (r && (r.error || r.reason)) || 'Pairing failed';
+        if (msgEl) msgEl.textContent = errText;
+        toast(errText, 'bad');
+      }
+    } catch (err) {
+      const errText = err.message || 'Pairing failed';
+      if (msgEl) msgEl.textContent = errText;
+      toast(errText, 'bad');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+if ($('unpairBtn')) {
+  $('unpairBtn').addEventListener('click', async () => {
+    if (!api || !api.counters || typeof api.counters.unpair !== 'function') return;
+    const btn = $('unpairBtn');
+    btn.disabled = true;
+    try {
+      const r = await api.counters.unpair();
+      if (r && r.health) counterHealth = { ...counterHealth, ...r.health };
+      await refreshCounterHealth();
+      await loadCounters();
+      toast(t('saved'), 'good');
+    } catch (err) {
+      toast(err.message || 'Error', 'bad');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+if ($('pairedDevicesList')) {
+  $('pairedDevicesList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-revoke-device]');
+    if (!btn || !api || !api.counters || typeof api.counters.revoke !== 'function') return;
+    const deviceId = btn.dataset.revokeDevice;
+    if (!deviceId) return;
+    btn.disabled = true;
+    try {
+      await api.counters.revoke(deviceId);
+      await refreshCounterHealth();
+      await loadCounters();
+      toast(t('saved'), 'good');
+    } catch (err) {
+      toast(err.message || 'Error', 'bad');
+    } finally {
+      btn.disabled = false;
+    }
+  });
 }
 
 // ---------------- boot ----------------

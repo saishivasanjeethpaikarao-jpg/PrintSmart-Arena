@@ -128,25 +128,21 @@ const T = {
     statusPrinted: 'Print Ready',
     statusDone: 'Complete',
     statusPrintFailed: 'Printer Error',
+    statusNeedsReview: 'Counter par check',
     statusRejected: 'Rejected',
+    needsReviewText: 'Print beech me ruk gaya. Counter par staff se confirm karein.',
     stepSent: 'Bheja',
     stepPrinting: 'Printing',
     stepReady: 'Ready',
+    filesDeletedConfirmed: 'Files delete ho gayi ✓ (server se hatayi gayi)',
+    fileDeletesAfterPrint: 'Files {time} me auto-delete ho jayengi',
+    fileDeletesSoon: 'Files abhi auto-delete hone wali hain',
+    assignedToFmt: 'Aapka order {counter} par gaya hai',
     noOrderTitle: 'Koi active order nahi mila',
     noOrderText: 'File bhejne ke baad yahan apna token number aur live print status dekh sakte ho.',
     filesLabel: 'files',
-    tooBigLan: 'File is {size} — Shop Wi-Fi limit is {limit}.',
-    cancelUpload: 'Cancel',
-    retry: 'Retry',
-    uploadCancelled: 'Upload cancelled.',
-    uploadResuming: 'Resuming from saved progress…',
-    wifiDropRetry: 'Wi-Fi dropped mid-upload. Tap Retry to resume from saved progress.',
-    verifyingSha: 'Verifying complete file…',
-    duplicateBlocked: 'Order already received — showing your token.',
-    uploadSpeedFmt: '{done} / {total} · {speed} MB/s',
-    largePdfNote: 'Large PDF ({size}): fast mode — enter page count or keep 1.',
-    sending: 'Sending…',
-    uploadingFile: 'Uploading {cur}/{tot} ({pct}%)',
+    wifiAutoRetry: 'Wi-Fi kamzor hai — phir se koshish ({a}/{max})…',
+    pollOffline: 'Wi-Fi kamzor hai — status dobara check ho raha hai…',
   },
   en: {
     pageTitle: 'PrintSmart Arena — Send files, grab print',
@@ -260,10 +256,16 @@ const T = {
     statusPrinted: 'Ready',
     statusDone: 'Collected',
     statusPrintFailed: 'Printer Issue',
+    statusNeedsReview: 'Check at Counter',
     statusRejected: 'Rejected',
+    needsReviewText: 'Print was interrupted. Please confirm with staff at the counter.',
     stepSent: 'Sent',
     stepPrinting: 'Printing',
     stepReady: 'Ready',
+    filesDeletedConfirmed: 'Files deleted ✓ (removed from shop)',
+    fileDeletesAfterPrint: 'Files auto-delete in {time} (privacy protection)',
+    fileDeletesSoon: 'Files scheduled for auto-delete now',
+    assignedToFmt: 'Sent to {counter}',
     noOrderTitle: 'No active order found',
     noOrderText: 'Send your files first to see your live token number and print progress here.',
     filesLabel: 'files',
@@ -279,6 +281,8 @@ const T = {
     largePdfNote: 'Large PDF ({size}): fast mode — enter page count or keep 1.',
     sending: 'Sending…',
     uploadingFile: 'Uploading {cur}/{tot} ({pct}%)',
+    wifiAutoRetry: 'Slow Wi-Fi — auto-retrying ({a}/{max})…',
+    pollOffline: 'Weak Wi-Fi — rechecking status automatically…',
   },
   te: {
     pageTitle: 'PrintSmart Arena — ఫైల్ పంపండి, ప్రింట్ తీసుకోండి',
@@ -392,10 +396,16 @@ const T = {
     statusPrinted: 'రెడీ',
     statusDone: 'తీసుకున్నారు',
     statusPrintFailed: 'ప్రింటర్ ఎర్రర్',
+    statusNeedsReview: 'కౌంటర్‌లో చెక్ చేయండి',
     statusRejected: 'రద్దు',
+    needsReviewText: 'ప్రింట్ మధ్యలో ఆగిపోయింది. దయచేసి కౌంటర్‌లో సిబ్బందితో నిర్ధారించండి.',
     stepSent: 'పంపబడింది',
     stepPrinting: 'ప్రింటింగ్',
     stepReady: 'రెడీ',
+    filesDeletedConfirmed: 'ఫైల్స్ తొలగించబడ్డాయి ✓ (షాప్ నుండి తీసివేయబడ్డాయి)',
+    fileDeletesAfterPrint: 'ఫైల్స్ {time} లో ఆటో-డిలీట్ అవుతాయి',
+    fileDeletesSoon: 'ఫైల్స్ త్వరలో ఆటో-డిలీట్ అవుతాయి',
+    assignedToFmt: 'మీ ఆర్డర్ {counter} కు పంపబడింది',
     noOrderTitle: 'యాక్టివ్ ఆర్డర్ కనబడలేదు',
     noOrderText: 'ఫైల్ పంపిన తర్వాత ఇక్కడ మీ టోకెన్ నంబర్ మరియు లైవ్ ప్రింట్ స్టేటస్ చూడవచ్చు.',
     filesLabel: 'ఫైల్స్',
@@ -411,6 +421,8 @@ const T = {
     largePdfNote: 'పెద్ద PDF ({size}): ఫాస్ట్ మోడ్ — పేజీల సంఖ్య రాయండి లేదా 1 ఉంచండి.',
     sending: 'పంపుతున్నాము…',
     uploadingFile: 'అప్‌లోడ్ {cur}/{tot} ({pct}%)',
+    wifiAutoRetry: 'Wi-Fi మందగించింది — మళ్లీ ప్రయత్నిస్తున్నాము ({a}/{max})…',
+    pollOffline: 'సిగ్నల్ బలహీనంగా ఉంది — స్టేటస్ చెక్ చేస్తున్నాము…',
   },
 };
 
@@ -424,6 +436,13 @@ const SINGLE_SHOT_FILE_BYTES = 25 * 1024 * 1024;
 const SINGLE_SHOT_TOTAL_BYTES = 55 * 1024 * 1024;
 const DEFAULT_LAN_MAX_BYTES = 1024 * 1024 * 1024;
 const DEFAULT_CHUNK_BYTES = 4 * 1024 * 1024;
+const CHUNK_STALL_MS = 35000;
+const CHUNK_MAX_ATTEMPTS = 4;
+const SMALL_MAX_ATTEMPTS = 3;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let shopLoaded = false;
+let autoResumeArmed = false;
+let pendingSmallOrder = null;
 
 function maxLanBytes() {
   return Number(shop.maxLanBytes) > 0 ? Number(shop.maxLanBytes) : DEFAULT_LAN_MAX_BYTES;
@@ -676,6 +695,7 @@ function statusBadgeLabel(status) {
     Printed: 'statusPrinted',
     Done: 'statusDone',
     PrintFailed: 'statusPrintFailed',
+    needs_review: 'statusNeedsReview',
     Rejected: 'statusRejected',
   };
   return t(map[status] || 'statusPending');
@@ -685,11 +705,11 @@ function updateStatusStepper(status) {
   const wrap = $('statusSteps');
   if (!wrap) return;
   const steps = wrap.querySelectorAll('.step');
-  const stage = status === 'Printed' || status === 'Done' ? 3 : status === 'Approved' || status === 'PrintFailed' ? 2 : 1;
+  const stage = status === 'Printed' || status === 'Done' ? 3 : status === 'Approved' || status === 'PrintFailed' || status === 'needs_review' ? 2 : 1;
   steps.forEach((el) => {
     const n = parseInt(el.dataset.step, 10);
     el.classList.remove('done', 'active', 'err');
-    if (status === 'Rejected' || status === 'PrintFailed') {
+    if (status === 'Rejected' || status === 'PrintFailed' || status === 'needs_review') {
       if (n === stage) el.classList.add('err');
       else if (n < stage) el.classList.add('done');
     } else if (n < stage || (stage === 3 && n === 3)) {
@@ -806,6 +826,7 @@ function applyLang() {
       Pending: 'pendingText',
       Approved: 'approvedText',
       PrintFailed: 'failedText',
+      needs_review: 'needsReviewText',
       Printed: 'printedText',
       Done: 'printedText',
       Rejected: 'rejectedText',
@@ -813,6 +834,8 @@ function applyLang() {
     $('statusText').textContent = t(map[currentOrder.status] || 'pendingText');
     renderBill(currentOrder);
     if (shop.upiId && currentOrder.price > 0) renderUpi(currentOrder);
+    renderCounterAssignment(currentOrder);
+    renderPrivacyStatus(currentOrder);
   }
 }
 
@@ -863,7 +886,10 @@ function plainError(serverError, status) {
 async function loadShop() {
   try {
     const r = await fetch('/api/shop');
-    if (r.ok) shop = await r.json();
+    if (r.ok) {
+      shop = await r.json();
+      shopLoaded = true;
+    }
     renderFinishing();
   } catch {}
   const theme = VALID_THEMES.includes(shop.theme) ? shop.theme : 'violet';
@@ -1174,6 +1200,55 @@ function renderUpi(o) {
   a.classList.remove('hidden');
 }
 
+let privacyTimer = null;
+
+function formatCountdownMs(ms) {
+  const mins = Math.max(0, Math.ceil(ms / 60000));
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m ? `${h}h ${m}m` : `${h}h`;
+  }
+  return `${mins}m`;
+}
+
+function renderCounterAssignment(o) {
+  const el = $('counterAssignNote');
+  if (!el) return;
+  if (!o || !o.assignedCounterName || o.status === 'Rejected') {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  const c = o.assignedPrinterLabel && !String(o.assignedCounterName).includes(o.assignedPrinterLabel)
+    ? `${o.assignedCounterName} · ${o.assignedPrinterLabel}`
+    : o.assignedCounterName;
+  el.textContent = fmt('assignedToFmt', { counter: c });
+  el.className = 'counter-pill';
+}
+
+function renderPrivacyStatus(o) {
+  const el = $('filePrivacyNote');
+  if (!el) return;
+  if (!o) {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  if (o.fileDeleted) {
+    el.textContent = t('filesDeletedConfirmed');
+    el.className = 'privacy-pill deleted';
+    return;
+  }
+  const finished = ['Printed', 'Done', 'Rejected'].includes(o.status);
+  const finAt = o.deleteAfterPrintAt ? Date.parse(o.deleteAfterPrintAt) : (o.finishedAt ? Date.parse(o.finishedAt) + 3600000 : 0);
+  const maxAt = o.expiresAt ? Date.parse(o.expiresAt) : ((Date.parse(o.created || '') || Date.now()) + 24 * 3600000);
+  const targetMs = finished && finAt ? finAt : maxAt;
+  const rem = targetMs - Date.now();
+  el.textContent = rem <= 30000 ? t('fileDeletesSoon') : fmt('fileDeletesAfterPrint', { time: formatCountdownMs(rem) });
+  el.className = 'privacy-pill';
+}
+
 function showOrderCard(body, fromSubmit = false) {
   currentOrder = body;
   if (fromSubmit) {
@@ -1205,12 +1280,18 @@ function showOrderCard(body, fromSubmit = false) {
   $('statusBadge').className = 'badge ' + st;
   updateStatusStepper(st);
   $('statusTitle').textContent = t('sent');
-  $('statusText').textContent = t('pendingText');
+  const stTextMap = { Pending: 'pendingText', Approved: 'approvedText', PrintFailed: 'failedText', needs_review: 'needsReviewText', Printed: 'printedText', Done: 'printedText', Rejected: 'rejectedText' };
+  $('statusText').textContent = t(stTextMap[st] || 'pendingText');
+  if ($('pollNetNote')) $('pollNetNote').classList.add('hidden');
   if ($('trackLink') && body.id && body.token) {
     $('trackLink').href = `/status.html?id=${encodeURIComponent(body.id)}&token=${encodeURIComponent(body.token)}`;
   }
   renderBill(body);
   renderUpi(body);
+  renderCounterAssignment(body);
+  renderPrivacyStatus(body);
+  if (privacyTimer) clearInterval(privacyTimer);
+  privacyTimer = setInterval(() => { if (currentOrder) renderPrivacyStatus(currentOrder); }, 30000);
   if (fromSubmit && voiceAutoConfirm) {
     speakOrderToken(body);
   }
@@ -1259,27 +1340,102 @@ function cartSignature(customer, phone) {
   ].join('|');
 }
 
-function putChunkXhr(url, uploadToken, chunkBlob, onProgress) {
+function putChunkXhr(url, uploadToken, chunkBlob, onProgress, st) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    if (activeUploadState) activeUploadState.xhr = xhr;
+    let stallTimer = null;
+    let stalled = false;
+    const clearStall = () => { if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; } };
+    const armStall = () => {
+      clearStall();
+      stallTimer = setTimeout(() => {
+        stalled = true;
+        try { xhr.abort(); } catch {}
+      }, CHUNK_STALL_MS);
+    };
+    if (st) st.xhr = xhr;
     xhr.open('PUT', url, true);
     xhr.setRequestHeader('x-upload-token', uploadToken);
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');
     xhr.timeout = 120000;
     xhr.upload.onprogress = (ev) => {
+      armStall();
       if (ev.lengthComputable && onProgress) onProgress(ev.loaded);
     };
     xhr.onload = () => {
+      clearStall();
       let body = {};
       try { body = JSON.parse(xhr.responseText || '{}'); } catch {}
       resolve({ status: xhr.status, ok: xhr.status >= 200 && xhr.status < 300, body });
     };
-    xhr.onerror = () => reject(new Error('network'));
-    xhr.ontimeout = () => reject(new Error('timeout'));
-    xhr.onabort = () => reject(new Error('aborted'));
+    xhr.onerror = () => {
+      clearStall();
+      const err = new Error('network');
+      err.retryable = true;
+      reject(err);
+    };
+    xhr.ontimeout = () => {
+      clearStall();
+      const err = new Error('timeout');
+      err.retryable = true;
+      reject(err);
+    };
+    xhr.onabort = () => {
+      clearStall();
+      if (stalled && !(st && st.aborted)) {
+        const err = new Error('stalled');
+        err.retryable = true;
+        return reject(err);
+      }
+      reject(new Error('aborted'));
+    };
+    armStall();
     xhr.send(chunkBlob);
   });
+}
+
+async function putChunkWithRetry(entry, offset, chunkBlob, onProgress, st, basePct) {
+  let lastErr = null;
+  for (let a = 0; a < CHUNK_MAX_ATTEMPTS; a += 1) {
+    if (st && st.aborted) throw new Error('aborted');
+    if (a > 0) {
+      setLanProgress(true, {
+        pct: basePct,
+        text: fmt('wifiAutoRetry', { a: a + 1, max: CHUNK_MAX_ATTEMPTS }),
+        showCancel: true,
+        showRetry: false,
+      });
+      await sleep(Math.min(5000, 800 * Math.pow(2, a - 1)));
+      if (st && st.aborted) throw new Error('aborted');
+    }
+    try {
+      const res = await putChunkXhr(
+        `/api/upload/${entry.uploadId}/chunk?offset=${offset}`,
+        entry.uploadToken,
+        chunkBlob,
+        onProgress,
+        st,
+      );
+      if (res.ok || res.status === 409) return res;
+      const err = new Error(res.body.error || `HTTP ${res.status}`);
+      err.status = res.status;
+      err.retryable = res.status === 408 || res.status === 429 || res.status >= 500;
+      if (!err.retryable) throw err;
+      lastErr = err;
+    } catch (err) {
+      if (err && err.message === 'aborted') throw err;
+      lastErr = err;
+      if (!err || !err.retryable) throw err;
+      // Check if chunk partially/fully landed on PC before dropping
+      const srv = await fetch(`/api/upload/${entry.uploadId}`, {
+        headers: { 'x-upload-token': entry.uploadToken },
+      }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (srv && typeof srv.receivedBytes === 'number' && srv.receivedBytes > offset) {
+        return { status: 409, ok: false, body: { receivedBytes: srv.receivedBytes } };
+      }
+    }
+  }
+  throw lastErr || new Error('network');
 }
 
 async function uploadCartChunked(customer, phone) {
@@ -1367,9 +1523,10 @@ async function uploadCartChunked(customer, phone) {
       const end = Math.min(it.file.size, offset + chunkSize);
       const blob = it.file.slice(offset, end);
       const bytesBuf = new Uint8Array(await blob.arrayBuffer());
-      const chunkRes = await putChunkXhr(
-        `/api/upload/${entry.uploadId}/chunk?offset=${offset}`,
-        entry.uploadToken,
+      const basePct = ((completedFilesBytes + offset) / Math.max(1, totalCartBytes)) * 100;
+      const chunkRes = await putChunkWithRetry(
+        entry,
+        offset,
         blob,
         (loaded) => {
           const sentNow = completedFilesBytes + offset + loaded;
@@ -1383,7 +1540,9 @@ async function uploadCartChunked(customer, phone) {
             showCancel: true,
             showRetry: false,
           });
-        }
+        },
+        st,
+        basePct
       );
       if (chunkRes.status === 409 && typeof chunkRes.body.receivedBytes === 'number') {
         const srvOff = chunkRes.body.receivedBytes;
@@ -1413,19 +1572,31 @@ async function uploadCartChunked(customer, phone) {
       showRetry: false,
     });
     const finalSha = hasher.digestHex();
-    const compRes = await fetch(`/api/upload/${entry.uploadId}/complete`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-upload-token': entry.uploadToken,
-        'Idempotency-Key': entry.idempotencyKey,
-      },
-      body: JSON.stringify({ sha256: finalSha }),
-    });
-    const compBody = await compRes.json().catch(() => ({}));
-    if (!compRes.ok) {
-      const err = new Error(compBody.error || `HTTP ${compRes.status}`);
-      err.status = compRes.status;
+    let compRes = null;
+    let compBody = {};
+    for (let a = 0; a < 3; a += 1) {
+      if (st.aborted) throw new Error('aborted');
+      try {
+        compRes = await fetch(`/api/upload/${entry.uploadId}/complete`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-upload-token': entry.uploadToken,
+            'Idempotency-Key': entry.idempotencyKey,
+          },
+          body: JSON.stringify({ sha256: finalSha }),
+        });
+        compBody = await compRes.json().catch(() => ({}));
+        if (compRes.ok || (compRes.status < 500 && compRes.status !== 408 && compRes.status !== 429)) break;
+      } catch (err) {
+        if (a === 2) throw err;
+      }
+      await sleep(800 * (a + 1));
+    }
+    if (!compRes || !compRes.ok) {
+      const status = compRes ? compRes.status : 0;
+      const err = new Error(compBody.error || (status ? `HTTP ${status}` : 'network'));
+      if (status) err.status = status;
       throw err;
     }
     lastOrder = compBody;
@@ -1435,7 +1606,87 @@ async function uploadCartChunked(customer, phone) {
   return lastOrder;
 }
 
+function postSmallOrderXhr(fd, idempKey, totalBytes) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let stallTimer = null;
+    let stalled = false;
+    const clearStall = () => { if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; } };
+    const armStall = () => {
+      clearStall();
+      stallTimer = setTimeout(() => {
+        stalled = true;
+        try { xhr.abort(); } catch {}
+      }, CHUNK_STALL_MS);
+    };
+    xhr.open('POST', '/api/orders', true);
+    xhr.setRequestHeader('Idempotency-Key', idempKey);
+    xhr.timeout = 120000;
+    xhr.upload.onprogress = (ev) => {
+      armStall();
+      const tot = ev.lengthComputable && ev.total > 0 ? ev.total : totalBytes;
+      const pct = tot > 0 ? Math.min(95, Math.round((ev.loaded / tot) * 100)) : 30;
+      setLanProgress(true, { pct, text: t('uploading'), showCancel: false, showRetry: false });
+    };
+    xhr.onload = () => {
+      clearStall();
+      let body = {};
+      try { body = JSON.parse(xhr.responseText || '{}'); } catch {}
+      resolve({ status: xhr.status, ok: xhr.status >= 200 && xhr.status < 300, body });
+    };
+    xhr.onerror = () => {
+      clearStall();
+      const err = new Error('network');
+      err.retryable = true;
+      reject(err);
+    };
+    xhr.ontimeout = () => {
+      clearStall();
+      const err = new Error('timeout');
+      err.retryable = true;
+      reject(err);
+    };
+    xhr.onabort = () => {
+      clearStall();
+      const err = new Error(stalled ? 'stalled' : 'aborted');
+      err.retryable = stalled;
+      reject(err);
+    };
+    armStall();
+    xhr.send(fd);
+  });
+}
+
+async function postSmallOrderWithRetry(fdFactory, idempKey, totalBytes) {
+  let lastErr = null;
+  for (let a = 0; a < SMALL_MAX_ATTEMPTS; a += 1) {
+    if (a > 0) {
+      setLanProgress(true, {
+        pct: 10,
+        text: fmt('wifiAutoRetry', { a: a + 1, max: SMALL_MAX_ATTEMPTS }),
+        showCancel: false,
+        showRetry: false,
+      });
+      await sleep(900 * a);
+    }
+    try {
+      const res = await postSmallOrderXhr(fdFactory(), idempKey, totalBytes);
+      if (res.ok) return res.body;
+      const err = new Error(res.body.error || `HTTP ${res.status}`);
+      err.status = res.status;
+      err.retryable = res.status === 408 || res.status === 429 || res.status >= 500;
+      if (!err.retryable) throw err;
+      lastErr = err;
+    } catch (err) {
+      lastErr = err;
+      if (!err || !err.retryable) throw err;
+    }
+  }
+  throw lastErr || new Error('network');
+}
+
 async function cancelActiveUpload() {
+  autoResumeArmed = false;
   if (!activeUploadState) return;
   activeUploadState.aborted = true;
   try { if (activeUploadState.xhr) activeUploadState.xhr.abort(); } catch {}
@@ -1472,22 +1723,26 @@ async function send() {
   const needsChunked = totalBytes > SINGLE_SHOT_TOTAL_BYTES || cart.some((it) => it.file.size > SINGLE_SHOT_FILE_BYTES);
 
   $('sendBtn').disabled = true;
+  autoResumeArmed = false;
   msg('');
   if (needsChunked) {
     try {
       const order = await uploadCartChunked(customer, phone);
       lastSubmittedSig = sig;
       lastSubmittedOrder = order;
+      pendingSmallOrder = null;
+      autoResumeArmed = false;
       setLanProgress(false);
       showOrderCard(order, true);
     } catch (err) {
       if (err && err.message === 'aborted') return;
-      const isNet = !err?.status;
+      const isNet = !err?.status || err.status >= 500 || err.status === 408 || err.status === 429;
+      autoResumeArmed = isNet;
       setLanProgress(true, {
         pct: 0,
         text: isNet ? t('wifiDropRetry') : plainError(err.message, err.status),
         showCancel: true,
-        showRetry: isNet || err?.status >= 500,
+        showRetry: isNet,
       });
       msg(isNet ? t('wifiDropRetry') : plainError(err.message, err.status), 'bad');
     } finally {
@@ -1496,30 +1751,38 @@ async function send() {
     return;
   }
 
-  const fd = new FormData();
-  fd.append('customer', customer);
-  fd.append('phone', phone);
-  fd.append('finishing', JSON.stringify([...finishingSel]));
-  const meta = cart.map(buildItemMeta);
-  fd.append('items', JSON.stringify(meta));
-  for (const it of cart) fd.append('file', it.file);
+  if (!pendingSmallOrder || pendingSmallOrder.sig !== sig) {
+    pendingSmallOrder = { sig, key: makeUuid() };
+  }
+  const makeFd = () => {
+    const fd = new FormData();
+    fd.append('customer', customer);
+    fd.append('phone', phone);
+    fd.append('finishing', JSON.stringify([...finishingSel]));
+    fd.append('items', JSON.stringify(cart.map(buildItemMeta)));
+    for (const it of cart) fd.append('file', it.file);
+    return fd;
+  };
 
   setLanProgress(true, { pct: 5, text: t('uploading'), showCancel: false, showRetry: false });
   try {
-    const r = await fetch('/api/orders', { method: 'POST', body: fd });
-    const body = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      setLanProgress(false);
-      msg(plainError(body.error, r.status), 'bad');
-      return;
-    }
+    const body = await postSmallOrderWithRetry(makeFd, pendingSmallOrder.key, totalBytes);
     lastSubmittedSig = sig;
     lastSubmittedOrder = body;
+    pendingSmallOrder = null;
+    autoResumeArmed = false;
     setLanProgress(false);
     showOrderCard(body, true);
-  } catch {
-    setLanProgress(false);
-    msg(t('shopClosed'), 'bad');
+  } catch (err) {
+    const isNet = !err?.status || err.status >= 500 || err.status === 408 || err.status === 429;
+    autoResumeArmed = isNet;
+    if (isNet) {
+      setLanProgress(true, { pct: 0, text: t('wifiDropRetry'), showCancel: false, showRetry: true });
+      msg(t('wifiDropRetry'), 'bad');
+    } else {
+      setLanProgress(false);
+      msg(plainError(err.message, err.status), 'bad');
+    }
   } finally {
     $('sendBtn').disabled = false;
   }
@@ -1530,10 +1793,18 @@ async function pollStatus() {
   try {
     const r = await fetch(`/api/orders/${currentOrder.id}?token=${encodeURIComponent(currentOrder.token)}`);
     if (r.status === 404) {
+      if ($('pollNetNote')) $('pollNetNote').classList.add('hidden');
       resetForm();
       return;
     }
-    if (!r.ok) return;
+    if (!r.ok) {
+      if ($('pollNetNote')) {
+        $('pollNetNote').textContent = t('pollOffline');
+        $('pollNetNote').classList.remove('hidden');
+      }
+      return;
+    }
+    if ($('pollNetNote')) $('pollNetNote').classList.add('hidden');
     const o = await r.json();
     currentOrder.price = o.price;
     currentOrder.rate = o.rate;
@@ -1542,6 +1813,13 @@ async function pollStatus() {
     currentOrder.colour = o.colour;
     currentOrder.items = o.items;
     currentOrder.status = o.status;
+    currentOrder.assignedCounterId = o.assignedCounterId || '';
+    currentOrder.assignedCounterName = o.assignedCounterName || '';
+    currentOrder.assignedPrinterLabel = o.assignedPrinterLabel || '';
+    currentOrder.fileDeleted = !!o.fileDeleted;
+    currentOrder.finishedAt = o.finishedAt || currentOrder.finishedAt || '';
+    currentOrder.expiresAt = o.expiresAt || currentOrder.expiresAt || '';
+    currentOrder.deleteAfterPrintAt = o.deleteAfterPrintAt || currentOrder.deleteAfterPrintAt || '';
     if (o.tokenNo) currentOrder.tokenNo = o.tokenNo;
     $('tokenNo').textContent = '#' + String(currentOrder.tokenNo || 0).padStart(3, '0');
     $('statusBadge').textContent = statusBadgeLabel(o.status);
@@ -1550,10 +1828,13 @@ async function pollStatus() {
     $('statusPrice').textContent = '₹' + fmtMoney(o.price);
     renderBill(o);
     renderUpi(currentOrder);
+    renderCounterAssignment(currentOrder);
+    renderPrivacyStatus(currentOrder);
     const map = {
       Pending: ['pendingText', false],
       Approved: ['approvedText', false],
       PrintFailed: ['failedText', false],
+      needs_review: ['needsReviewText', false],
       Printed: ['printedText', true],
       Done: ['printedText', true],
       Rejected: ['rejectedText', true],
@@ -1564,7 +1845,12 @@ async function pollStatus() {
       clearInterval(pollTimer);
       pollTimer = null;
     }
-  } catch {}
+  } catch {
+    if ($('pollNetNote')) {
+      $('pollNetNote').textContent = t('pollOffline');
+      $('pollNetNote').classList.remove('hidden');
+    }
+  }
 }
 
 function disposeItem(it) {
@@ -1580,9 +1866,16 @@ function clearCart() {
 
 function resetForm() {
   if (pollTimer) clearInterval(pollTimer);
+  if (privacyTimer) clearInterval(privacyTimer);
   pollTimer = null;
+  privacyTimer = null;
   currentOrder = null;
+  renderCounterAssignment(null);
+  renderPrivacyStatus(null);
+  if ($('pollNetNote')) $('pollNetNote').classList.add('hidden');
   activeUploadState = null;
+  pendingSmallOrder = null;
+  autoResumeArmed = false;
   lastSubmittedSig = '';
   lastSubmittedOrder = null;
   setLanProgress(false);
@@ -2018,6 +2311,16 @@ if ($('fileList')) {
 if ($('sendBtn')) $('sendBtn').addEventListener('click', send);
 if ($('cancelUploadBtn')) $('cancelUploadBtn').addEventListener('click', cancelActiveUpload);
 if ($('retryUploadBtn')) $('retryUploadBtn').addEventListener('click', send);
+window.addEventListener('online', () => {
+  if (!shopLoaded) loadShop();
+  if (autoResumeArmed && $('sendBtn') && !$('sendBtn').disabled && cart.length) {
+    autoResumeArmed = false;
+    setTimeout(() => {
+      if ($('sendBtn') && !$('sendBtn').disabled && cart.length) send();
+    }, 600);
+  }
+  if (currentOrder && pollTimer) pollStatus();
+});
 if ($('newOrder')) $('newOrder').addEventListener('click', () => {
   const active = currentOrder && !['Done', 'Rejected'].includes(currentOrder.status);
   if (active && !confirm(t('newOrderConfirm'))) return;

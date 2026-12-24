@@ -172,8 +172,26 @@ input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
 .status-row { display: flex; justify-content: center; gap: 14px; align-items: center; margin: 12px 0 16px; font-size: 22px; font-variant-numeric: tabular-nums; }
 .badge { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 5px 13px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
 .badge.Approved, .badge.PrintFailed { border-color: #FF8A00; color: #FF8A00; }
+.badge.needs_review { border-color: #F59E0B; color: #F59E0B; }
+body.light .badge.needs_review { border-color: #D97706; color: #B45309; }
 .badge.Printed, .badge.Done { border-color: var(--ok); color: var(--ok-text); }
 .badge.Rejected { border-color: var(--bad); color: var(--bad); }
+.privacy-pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 0 auto 12px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.privacy-pill.deleted { color: var(--ok-text); border-color: rgba(22, 163, 74, .4); background: rgba(22, 163, 74, .09); }
+.counter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 auto 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--primary) 12%, var(--panel-2));
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+}
 .status-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 15px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 

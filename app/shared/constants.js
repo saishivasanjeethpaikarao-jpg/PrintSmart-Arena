@@ -8,10 +8,18 @@ const ORDER_STATUS = Object.freeze({
   PRINTED: 'Printed',
   REJECTED: 'Rejected',
   DONE: 'Done',
+  NEEDS_REVIEW: 'needs_review',
 });
 
 // Orders in these states no longer need their uploaded file.
 const FINISHED_STATUSES = [ORDER_STATUS.PRINTED, ORDER_STATUS.REJECTED, ORDER_STATUS.DONE];
+
+const MULTI_COUNTER = Object.freeze({
+  HEARTBEAT_INTERVAL_MS: 2000,
+  MISSED_HEARTBEAT_THRESHOLD: 3,
+  PAIR_CODE_TTL_MS: 10 * 60 * 1000,
+  CLAIM_LEASE_MS: 90 * 1000,
+});
 
 const LIMITS = Object.freeze({
   MAX_FILE_BYTES: 25 * 1024 * 1024, // 25 MB legacy single-shot multipart limit
@@ -84,6 +92,7 @@ const PLAN_CATALOG = Object.freeze({
 module.exports = {
   ORDER_STATUS,
   FINISHED_STATUSES,
+  MULTI_COUNTER,
   LIMITS,
   ALLOWED_EXT,
   DEFAULT_PORT,

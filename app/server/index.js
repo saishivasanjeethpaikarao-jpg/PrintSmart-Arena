@@ -15,7 +15,8 @@ const { parseMultipart } = require('./multipart');
 const { RateLimiter, safeResolve, safeEqual, sniffFileType, extMatchesType, isValidUpiId } = require('./security');
 const { calculatePrice, splitColourPages } = require('./pricing');
 const { ChunkUploadManager } = require('./uploads');
-const { ORDER_STATUS, LIMITS, ALLOWED_EXT, DEFAULT_PORT, PORT_RANGE, PAGES_PER_SHEET_OPTIONS, PAYMENT_MODES } = require('../shared/constants');
+const { CounterRegistry } = require('./dispatch');
+const { ORDER_STATUS, MULTI_COUNTER, LIMITS, ALLOWED_EXT, DEFAULT_PORT, PORT_RANGE, PAGES_PER_SHEET_OPTIONS, PAYMENT_MODES } = require('../shared/constants');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -210,10 +211,11 @@ window.__PRINT_RENDERER_LOADED__ = true;
 `;
 
 class PrintServer {
-  constructor({ dataDir, publicDir, preferredPort = DEFAULT_PORT, isAllowed = null, getLicenseStatus = null, logger = console } = {}) {
+  constructor({ dataDir, publicDir, preferredPort = DEFAULT_PORT, isAllowed = null, getLicenseStatus = null, onOrdersChanged = null, logger = console } = {}) {
     this.logger = logger;
     this.store = new Store(dataDir);
     this.khata = new KhataStore(dataDir);
+    this.counters = new CounterRegistry({ store: this.store });
     this.chunkUploads = new ChunkUploadManager({
       uploadsDir: this.store.uploadsDir,
       secretSeed: this.store.getSettings().shopToken,
@@ -223,9 +225,12 @@ class PrintServer {
     this.port = 0;
     this.limiter = new RateLimiter();
     this.startedAt = Date.now();
+    this._orderIdempotency = new Map();
     this._isAllowed = typeof isAllowed === 'function' ? isAllowed : () => this.store.trialStatus().active;
     this._getLicenseStatus = typeof getLicenseStatus === 'function' ? getLicenseStatus : null;
+    this._onOrdersChanged = typeof onOrdersChanged === 'function' ? onOrdersChanged : null;
     this._sweeper = null;
+    this._peerSweeper = null;
     this.server = http.createServer((req, res) => this._handle(req, res).catch((err) => {
       if (err && err.statusCode === 413) {
         return this._reject413(req, res, err.message || 'Payload too large');
@@ -272,15 +277,40 @@ class PrintServer {
       this.chunkUploads.sweepExpired();
     }, 10 * 60 * 1000);
     this._sweeper.unref?.();
+    this._peerSweeper = setInterval(() => {
+      this.sweepDeadPeers();
+    }, MULTI_COUNTER.HEARTBEAT_INTERVAL_MS);
+    this._peerSweeper.unref?.();
     this.logger.log?.(`[server] listening on http://0.0.0.0:${this.port}`);
     return this.port;
   }
 
   async stop() {
     if (this._sweeper) clearInterval(this._sweeper);
+    if (this._peerSweeper) clearInterval(this._peerSweeper);
     const closed = new Promise((resolve) => this.server.close(() => resolve()));
     this.server.closeAllConnections?.();
     await closed;
+  }
+
+  sweepDeadPeers(now = Date.now()) {
+    if (this.store.getSettings().counterRole === 'secondary') return [];
+    const dead = this.counters.sweepPeerHeartbeats(now);
+    const recovered = [];
+    for (const peer of dead) {
+      if (peer.deviceId) {
+        recovered.push(...this.store.recoverDeadHolderOrders(peer.deviceId, now));
+      }
+      if (peer.counterId) {
+        recovered.push(...this.store.recoverDeadHolderOrders(peer.counterId, now));
+      }
+    }
+    if (recovered.length && this._onOrdersChanged) {
+      try {
+        this._onOrdersChanged(recovered);
+      } catch {}
+    }
+    return recovered;
   }
 
   baseUrl() {
@@ -313,7 +343,7 @@ class PrintServer {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Shop-Token, X-Upload-Token, Idempotency-Key');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Shop-Token, X-Counter-Token, X-Device-Id, X-Upload-Token, Idempotency-Key');
       res.setHeader('Access-Control-Max-Age', '600');
     }
   }
@@ -377,6 +407,30 @@ class PrintServer {
     if (this._authed(req)) return true;
     this._json(res, 401, { error: 'Not allowed. Open the shop app and try again.' });
     return false;
+  }
+
+  _checkCounterAuth(req, { deviceId = '' } = {}) {
+    const rawTok = req.headers['x-counter-token'];
+    if (rawTok === undefined || rawTok === null || String(rawTok).trim() === '') {
+      return { present: false, ok: false };
+    }
+    const reqDev = String(deviceId || req.headers['x-device-id'] || '').trim();
+    const verified = this.counters.verifyCounterToken(String(rawTok), reqDev);
+    return { present: true, ...verified };
+  }
+
+  _requireCounterOrShop(req, res, { deviceId = '' } = {}) {
+    if (this._authed(req)) return { ok: true, mode: 'shop' };
+    const check = this._checkCounterAuth(req, { deviceId });
+    if (check.present && check.ok) {
+      return { ok: true, mode: 'counter', counter: check.counter };
+    }
+    if (check.present && check.code === 'COUNTER_REVOKED') {
+      this._json(res, 401, { error: 'Device revoked or unauthorized', code: 'COUNTER_REVOKED' });
+      return null;
+    }
+    this._json(res, 401, { error: 'Counter authorization required', code: 'COUNTER_UNAUTHORIZED' });
+    return null;
   }
 
   _clientIp(req) {
@@ -533,8 +587,46 @@ class PrintServer {
       return this._json(res, 200, { ok: true, id: khataDelete[1] });
     }
 
-    if (p === '/api/orders' && req.method === 'GET') {
+    if (p === '/api/counters' && req.method === 'GET') {
+      if (!this._requireCounterOrShop(req, res)) return;
+      return this._json(res, 200, { counters: this.counters.listCounters() });
+    }
+    if (p === '/api/counters/pair-code' && req.method === 'POST') {
       if (!this._requireShop(req, res)) return;
+      return this._counterPairCode(req, res);
+    }
+    if (p === '/api/counters/pair' && req.method === 'POST') {
+      if (!this._rateLimit(req, res, 'pair', 10, 60 * 1000)) return;
+      return this._counterPair(req, res);
+    }
+    if (p === '/api/counters/paired' && req.method === 'GET') {
+      if (!this._requireShop(req, res)) return;
+      return this._json(res, 200, { paired: this.counters.listPairedDevices() });
+    }
+    if (p === '/api/counters/revoke' && req.method === 'POST') {
+      if (!this._requireShop(req, res)) return;
+      return this._counterRevoke(req, res);
+    }
+    if (p === '/api/counters/health' && req.method === 'GET') {
+      if (!this._requireShop(req, res)) return;
+      return this._counterHealth(req, res);
+    }
+    if (p === '/api/counters/takeover' && req.method === 'POST') {
+      if (!this._requireShop(req, res)) return;
+      return this._counterTakeover(req, res);
+    }
+    if (p === '/api/counters/unpair' && req.method === 'POST') {
+      if (!this._requireShop(req, res)) return;
+      return this._counterUnpair(req, res);
+    }
+    if (p === '/api/counters/heartbeat' && req.method === 'POST') {
+      const auth = this._requireCounterOrShop(req, res);
+      if (!auth) return;
+      return this._counterHeartbeat(req, res, auth);
+    }
+
+    if (p === '/api/orders' && req.method === 'GET') {
+      if (!this._requireCounterOrShop(req, res)) return;
       if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
       const orders = this.store.listOrders().map(({ token, ...o }) => o);
       return this._json(res, 200, orders);
@@ -570,10 +662,31 @@ class PrintServer {
       return this._createOrder(req, res);
     }
 
+    const orderClaim = /^\/api\/orders\/([a-f0-9]{16})\/claim$/.exec(p);
+    if (orderClaim && req.method === 'POST') {
+      const auth = this._requireCounterOrShop(req, res);
+      if (!auth) return;
+      return this._claimOrder(req, res, orderClaim[1], auth);
+    }
+
+    const orderNeedsReview = /^\/api\/orders\/([a-f0-9]{16})\/needs-review$/.exec(p);
+    if (orderNeedsReview && req.method === 'POST') {
+      const auth = this._requireCounterOrShop(req, res);
+      if (!auth) return;
+      return this._markNeedsReview(req, res, orderNeedsReview[1], auth);
+    }
+
     const orderAction = /^\/api\/orders\/([a-f0-9]{16})\/(approve|reject|done|printed|failed)$/.exec(p);
     if (orderAction && req.method === 'POST') {
-      if (!this._requireShop(req, res)) return;
-      return this._orderAction(req, res, orderAction[1], orderAction[2]);
+      const act = orderAction[2];
+      let auth = { ok: true, mode: 'shop' };
+      if (act === 'printed' || act === 'failed') {
+        auth = this._requireCounterOrShop(req, res);
+        if (!auth) return;
+      } else {
+        if (!this._requireShop(req, res)) return;
+      }
+      return this._orderAction(req, res, orderAction[1], act, auth);
     }
 
     const orderAdjust = /^\/api\/orders\/([a-f0-9]{16})\/adjust$/.exec(p);
@@ -587,6 +700,13 @@ class PrintServer {
       if (!this._requireShop(req, res)) return;
       if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
       return this._setOrderPayment(req, res, orderPayment[1]);
+    }
+
+    const orderAssign = /^\/api\/orders\/([a-f0-9]{16})\/assign$/.exec(p);
+    if (orderAssign && req.method === 'POST') {
+      if (!this._requireShop(req, res)) return;
+      if (!this._rateLimit(req, res, 'admin', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
+      return this._assignOrderCounter(req, res, orderAssign[1]);
     }
 
     const orderRefund = /^\/api\/orders\/([a-f0-9]{16})\/refund$/.exec(p);
@@ -608,16 +728,25 @@ class PrintServer {
 
     const itemPrinted = /^\/api\/orders\/([a-f0-9]{16})\/item-printed$/.exec(p);
     if (itemPrinted && req.method === 'POST') {
-      if (!this._requireShop(req, res)) return;
-      return this._markItemPrinted(req, res, itemPrinted[1]);
+      const auth = this._requireCounterOrShop(req, res);
+      if (!auth) return;
+      return this._markItemPrinted(req, res, itemPrinted[1], auth);
     }
 
     const orderGet = /^\/api\/orders\/([a-f0-9]{16})$/.exec(p);
     if (orderGet && req.method === 'GET') {
       if (!this._rateLimit(req, res, 'order-get', LIMITS.RATE_ADMIN_PER_MIN, 60 * 1000)) return;
+      const isShop = this._authed(req);
+      const counterAuth = !isShop ? this._checkCounterAuth(req) : null;
+      if (counterAuth?.present && !counterAuth.ok) {
+        const msg = counterAuth.code === 'COUNTER_REVOKED' ? 'Device revoked or unauthorized' : 'Counter authorization required';
+        return this._json(res, 401, { error: msg, code: counterAuth.code });
+      }
+      const isCounter = !!(counterAuth?.present && counterAuth.ok);
       const token = url.searchParams.get('token') || '';
       const order = this.store.getOrder(orderGet[1]);
-      if (!order || !safeEqual(token, order.token)) return this._json(res, 404, { error: 'Order not found' });
+      const isOwner = !!(order && safeEqual(token, order.token));
+      if (!order || (!isShop && !isCounter && !isOwner)) return this._json(res, 404, { error: 'Order not found' });
       return this._json(res, 200, {
         id: order.id,
         tokenNo: order.tokenNo,
@@ -655,7 +784,18 @@ class PrintServer {
             }))
           : undefined,
         shopName: order.shopName,
+        assignedCounterId: order.assignedCounterId || '',
+        assignedCounterName: order.assignedCounterName || '',
+        assignedPrinterLabel: order.assignedPrinterLabel || '',
+        needsReviewAt: order.needsReviewAt || '',
+        needsReviewReason: order.needsReviewReason || '',
         created: order.created,
+        finishedAt: order.finishedAt || '',
+        fileDeleted: !!order.fileDeleted,
+        expiresAt: new Date((Date.parse(order.created || '') || Date.now()) + LIMITS.FILE_MAX_AGE_MS).toISOString(),
+        deleteAfterPrintAt: order.finishedAt
+          ? new Date((Date.parse(order.finishedAt) || Date.now()) + LIMITS.FILE_TTL_AFTER_PRINT_MS).toISOString()
+          : '',
       });
     }
 
@@ -686,12 +826,71 @@ class PrintServer {
     return this._json(res, 404, { error: 'Not found' });
   }
 
+  _serializeCreatedOrder(order, token) {
+    return {
+      id: order.id,
+      token,
+      tokenNo: order.tokenNo,
+      price: order.price,
+      rate: order.rate,
+      copies: order.copies,
+      pages: order.pages,
+      selectedPages: order.selectedPages,
+      billablePages: order.billablePages,
+      pageRange: order.pageRange,
+      duplex: order.duplex,
+      pagesPerSheet: order.pagesPerSheet,
+      fitA4: order.fitA4,
+      colour: order.colour,
+      paymentMethod: order.paymentMethod,
+      fileCount: order.fileCount,
+      file: order.file,
+      items: (order.items || []).map((it) => ({
+        file: it.file,
+        copies: it.copies,
+        pages: it.pages,
+        selectedPages: it.selectedPages,
+        billablePages: it.billablePages,
+        pageRange: it.pageRange,
+        duplex: it.duplex,
+        pagesPerSheet: it.pagesPerSheet,
+        fitA4: it.fitA4,
+        photoEnhance: !!it.photoEnhance,
+        detectedPages: it.detectedPages,
+        colour: it.colour,
+        rate: it.rate,
+        price: it.price,
+        assignedCounterId: it.assignedCounterId || '',
+        assignedCounterName: it.assignedCounterName || '',
+        assignedPrinterLabel: it.assignedPrinterLabel || '',
+      })),
+      status: order.status,
+      shopName: order.shopName,
+      assignedCounterId: order.assignedCounterId || '',
+      assignedCounterName: order.assignedCounterName || '',
+      assignedPrinterLabel: order.assignedPrinterLabel || '',
+      expiresAt: order.expiresAt || '',
+      deleteAfterPrintAt: order.deleteAfterPrintAt || '',
+      fileDeleted: !!order.fileDeleted,
+    };
+  }
+
   async _createOrder(req, res) {
     if (!this._isAllowed()) {
       return this._json(res, 402, {
         error: 'Plan khatam hai. Settings -> Plan se activate karo.',
         code: 'TRIAL_EXPIRED',
       });
+    }
+    const idempKey = String(req.headers['idempotency-key'] || '').trim();
+    if (idempKey && idempKey.length >= 8 && idempKey.length <= 120) {
+      const cached = this._orderIdempotency.get(idempKey);
+      if (cached && (Date.now() - cached.at) < 24 * 60 * 60 * 1000) {
+        const existing = this.store.getOrder(cached.id);
+        if (existing) {
+          return this._json(res, 200, this._serializeCreatedOrder(existing, cached.token));
+        }
+      }
     }
     const ct = req.headers['content-type'] || '';
     if (!ct.toLowerCase().startsWith('multipart/form-data')) {
@@ -762,9 +961,6 @@ class PrintServer {
           tierAfter: shop.tierAfter,
           tierBwRate: shop.tierBwRate,
           tierColourRate: shop.tierColourRate,
-          tierAfter: shop.tierAfter,
-          tierBwRate: shop.tierBwRate,
-          tierColourRate: shop.tierColourRate,
         });
       } catch (err) {
         return this._json(res, 400, { error: err.message || 'Invalid print options' });
@@ -782,9 +978,6 @@ class PrintServer {
             duplex: price.duplex,
             bwRate: shop.bwRate,
             colourRate: shop.colourRate,
-            tierAfter: shop.tierAfter,
-            tierBwRate: shop.tierBwRate,
-            tierColourRate: shop.tierColourRate,
             tierAfter: shop.tierAfter,
             tierBwRate: shop.tierBwRate,
             tierColourRate: shop.tierColourRate,
@@ -892,45 +1085,17 @@ class PrintServer {
         created: new Date().toISOString(),
         fileDeleted: false,
       };
+      this.counters.dispatchOrder(order);
       this.store.addOrder(order);
+      if (idempKey && idempKey.length >= 8 && idempKey.length <= 120) {
+        if (this._orderIdempotency.size >= 500) {
+          const oldest = this._orderIdempotency.keys().next().value;
+          if (oldest) this._orderIdempotency.delete(oldest);
+        }
+        this._orderIdempotency.set(idempKey, { id: order.id, token, at: Date.now() });
+      }
       this.logger.log?.(`[order] new #${order.tokenNo} ${id} (${items.length} file${items.length > 1 ? 's' : ''}) ₹${order.price}`);
-      return this._json(res, 201, {
-        id,
-        token,
-        tokenNo: order.tokenNo,
-        price: order.price,
-        rate: order.rate,
-        copies: order.copies,
-        pages: order.pages,
-        selectedPages: order.selectedPages,
-        billablePages: order.billablePages,
-        pageRange: order.pageRange,
-        duplex: order.duplex,
-        pagesPerSheet: order.pagesPerSheet,
-        fitA4: order.fitA4,
-        colour: order.colour,
-        paymentMethod: order.paymentMethod,
-        fileCount: order.fileCount,
-        file: order.file,
-        items: items.map((it) => ({
-          file: it.file,
-          copies: it.copies,
-          pages: it.pages,
-          selectedPages: it.selectedPages,
-          billablePages: it.billablePages,
-          pageRange: it.pageRange,
-          duplex: it.duplex,
-          pagesPerSheet: it.pagesPerSheet,
-          fitA4: it.fitA4,
-          photoEnhance: !!it.photoEnhance,
-          detectedPages: it.detectedPages,
-          colour: it.colour,
-          rate: it.rate,
-          price: it.price,
-        })),
-        status: order.status,
-        shopName: order.shopName,
-      });
+      return this._json(res, 201, this._serializeCreatedOrder(order, token));
     } catch (err) {
       for (const p of writtenPaths) {
         try {
@@ -1112,6 +1277,7 @@ class PrintServer {
       created: new Date().toISOString(),
       fileDeleted: false,
     };
+    this.counters.dispatchOrder(order);
     this.store.addOrder(order);
     const respPayload = {
       id,
@@ -1148,10 +1314,16 @@ class PrintServer {
           colour: item.colour,
           rate: item.rate,
           price: item.price,
+          assignedCounterId: order.items[0]?.assignedCounterId || '',
+          assignedCounterName: order.items[0]?.assignedCounterName || '',
+          assignedPrinterLabel: order.items[0]?.assignedPrinterLabel || '',
         },
       ],
       status: order.status,
       shopName: order.shopName,
+      assignedCounterId: order.assignedCounterId || '',
+      assignedCounterName: order.assignedCounterName || '',
+      assignedPrinterLabel: order.assignedPrinterLabel || '',
     };
     this.chunkUploads.markCompleted(uploadId, respPayload);
     this.logger.log?.(`[order-chunked] new #${order.tokenNo} ${id} (${(meta.sizeBytes / 1048576).toFixed(1)} MB) ₹${order.price}`);
@@ -1161,7 +1333,7 @@ class PrintServer {
   async _adjustOrder(req, res, id) {
     const order = this.store.getOrder(id);
     if (!order) return this._json(res, 404, { error: 'Order not found' });
-    if (![ORDER_STATUS.PENDING, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED].includes(order.status)) {
+    if (![ORDER_STATUS.PENDING, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED, ORDER_STATUS.NEEDS_REVIEW].includes(order.status)) {
       return this._json(res, 409, { error: `Cannot edit an order that is ${order.status}` });
     }
     const body = await this._readBody(req, 4 * 1024);
@@ -1282,7 +1454,7 @@ class PrintServer {
     return this._json(res, 200, safe);
   }
 
-  async _markItemPrinted(req, res, id) {
+  async _markItemPrinted(req, res, id, auth = { mode: 'shop' }) {
     const order = this.store.getOrder(id);
     if (!order) return this._json(res, 404, { error: 'Order not found' });
     const body = await this._readBody(req, 1024);
@@ -1293,6 +1465,11 @@ class PrintServer {
     if (Array.isArray(order.items) && order.items[idx]) {
       const items = order.items.map((it, i) => (i === idx ? { ...it, printed: true } : { ...it }));
       const updated = this.store.updateOrder(id, { items });
+      if (auth?.mode === 'counter' && this._onOrdersChanged) {
+        try {
+          this._onOrdersChanged([updated]);
+        } catch {}
+      }
       const { token, ...safe } = updated;
       return this._json(res, 200, safe);
     }
@@ -1300,7 +1477,7 @@ class PrintServer {
     return this._json(res, 200, safe);
   }
 
-  _orderAction(req, res, id, action) {
+  _orderAction(req, res, id, action, auth = { mode: 'shop' }) {
     if (action === 'approve' && !this._isAllowed()) {
       return this._json(res, 402, {
         error: 'Plan khatam hai. Settings -> Plan se activate karo.',
@@ -1311,10 +1488,10 @@ class PrintServer {
     if (!order) return this._json(res, 404, { error: 'Order not found' });
     const allowed = {
       approve: [ORDER_STATUS.PENDING],
-      reject: [ORDER_STATUS.PENDING, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED],
-      printed: [ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED, ORDER_STATUS.PRINTED],
-      failed: [ORDER_STATUS.APPROVED, ORDER_STATUS.PRINTED],
-      done: [ORDER_STATUS.PRINTED, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED],
+      reject: [ORDER_STATUS.PENDING, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED, ORDER_STATUS.NEEDS_REVIEW],
+      printed: [ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED, ORDER_STATUS.PRINTED, ORDER_STATUS.NEEDS_REVIEW],
+      failed: [ORDER_STATUS.APPROVED, ORDER_STATUS.PRINTED, ORDER_STATUS.NEEDS_REVIEW],
+      done: [ORDER_STATUS.PRINTED, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED, ORDER_STATUS.NEEDS_REVIEW],
     };
     if (!allowed[action].includes(order.status)) {
       return this._json(res, 409, { error: `Cannot ${action} an order that is ${order.status}` });
@@ -1324,6 +1501,7 @@ class PrintServer {
     if (action === 'reject') {
       patch.status = ORDER_STATUS.REJECTED;
       patch.finishedAt = new Date().toISOString();
+      patch.printStartedAt = '';
       this.store.deleteOrderFile(order);
       patch.fileDeleted = true;
     }
@@ -1331,20 +1509,28 @@ class PrintServer {
       patch.status = ORDER_STATUS.PRINTED;
       patch.finishedAt = new Date().toISOString();
       patch.printedAt = patch.finishedAt;
+      patch.printStartedAt = '';
     }
     if (action === 'failed') {
       patch.status = ORDER_STATUS.PRINT_FAILED;
       patch.printFailedAt = new Date().toISOString();
+      patch.printStartedAt = '';
     }
     if (action === 'done') {
       patch.status = ORDER_STATUS.DONE;
       patch.finishedAt = order.finishedAt || new Date().toISOString();
+      patch.printStartedAt = '';
       if (Number(order.size || order.sizeBytes || 0) > LIMITS.MAX_FILE_BYTES) {
         this.store.deleteOrderFile(order);
         patch.fileDeleted = true;
       }
     }
     const updated = this.store.updateOrder(id, patch);
+    if (auth?.mode === 'counter' && this._onOrdersChanged) {
+      try {
+        this._onOrdersChanged([updated]);
+      } catch {}
+    }
     const { token, ...safe } = updated;
     return this._json(res, 200, safe);
   }
@@ -1650,6 +1836,240 @@ class PrintServer {
     };
   }
 
+  async _counterPairCode(req, res) {
+    const issued = this.counters.generatePairCode();
+    const s = this.store.getSettings();
+    return this._json(res, 200, {
+      ok: true,
+      code: issued.code,
+      expiresAt: issued.expiresAt,
+      primaryUrl: this.baseUrl(),
+      primaryCounterName: s.counterName || s.displayCounterLabel || 'Counter 1',
+    });
+  }
+
+  async _counterPair(req, res) {
+    let payload = {};
+    try {
+      const body = await this._readBody(req, 8 * 1024);
+      payload = JSON.parse(body.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid JSON' });
+    }
+    const result = this.counters.pairDevice({
+      code: payload.code,
+      deviceId: payload.deviceId,
+      counterName: payload.counterName,
+      bwPrinterName: payload.bwPrinterName,
+      colourPrinterName: payload.colourPrinterName,
+    });
+    if (!result.ok) {
+      return this._json(res, result.status || 403, { error: result.error });
+    }
+    const s = this.store.getSettings();
+    return this._json(res, 201, {
+      ok: true,
+      deviceId: result.deviceId,
+      counterId: result.counterId,
+      counterName: result.counterName,
+      counterToken: result.counterToken,
+      shopName: s.shopName,
+      primaryCounterName: s.counterName || s.displayCounterLabel || 'Counter 1',
+    });
+  }
+
+  async _counterRevoke(req, res) {
+    let payload = {};
+    try {
+      const body = await this._readBody(req, 4 * 1024);
+      payload = JSON.parse(body.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid JSON' });
+    }
+    const result = this.counters.revokeDevice(payload.deviceId);
+    if (!result.ok) {
+      return this._json(res, result.status || 404, { error: result.error });
+    }
+    return this._json(res, 200, {
+      ok: true,
+      deviceId: result.deviceId,
+      revoked: true,
+    });
+  }
+
+  _counterHealth(req, res) {
+    const s = this.store.getSafeSettings();
+    const h = this.counters.getPrimaryHealth();
+    return this._json(res, 200, {
+      counterRole: s.counterRole || 'primary',
+      primaryUrl: s.primaryUrl || '',
+      primaryOnline: h.primaryOnline,
+      primaryOffline: h.primaryOffline,
+      missedHeartbeats: h.missedHeartbeats,
+      threshold: h.threshold,
+      manualTakeover: !!(h.manualTakeover || s.manualTakeover),
+      lastPrimarySeenAt: h.lastPrimarySeenAt,
+      revoked: h.revoked,
+      deviceId: s.deviceId || '',
+      pairedCounterId: s.pairedCounterId || '',
+      pairedCounters: this.counters.listPairedDevices(),
+    });
+  }
+
+  _counterTakeover(req, res) {
+    const s = this.store.getSettings();
+    if (s.counterRole !== 'secondary' || !this.counters.primaryOffline) {
+      return this._json(res, 409, { error: 'Takeover is only available when primary counter is offline' });
+    }
+    const result = this.counters.takeoverPrimary();
+    if (!result.ok) {
+      return this._json(res, 409, { error: result.error });
+    }
+    return this._json(res, 200, {
+      ok: true,
+      counterRole: 'secondary',
+      manualTakeover: true,
+    });
+  }
+
+  _counterUnpair(req, res) {
+    this.store.clearSecondaryPairing();
+    this.counters.recordPrimaryHeartbeatSuccess();
+    return this._json(res, 200, { ok: true, counterRole: 'primary' });
+  }
+
+  async _counterHeartbeat(req, res, auth = { mode: 'shop' }) {
+    const body = await this._readBody(req, 8 * 1024);
+    let payload;
+    try {
+      payload = JSON.parse(body.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid JSON' });
+    }
+    const hbPayload =
+      auth.mode === 'counter' && auth.counter
+        ? {
+            ...payload,
+            isSelf: false,
+            counterId: auth.counter.counterId,
+            deviceId: auth.counter.deviceId,
+            counterName: payload.counterName || auth.counter.counterName,
+          }
+        : payload;
+    const counter = this.counters.heartbeat(hbPayload);
+    const touchTarget = hbPayload.deviceId || hbPayload.counterId;
+    if (touchTarget) {
+      this.store.touchPairedCounter(touchTarget, { counterName: hbPayload.counterName });
+    }
+    const s = this.store.getSettings();
+    return this._json(res, 200, {
+      ok: true,
+      counter,
+      counters: this.counters.listCounters(),
+      primary: {
+        counterId: 'counter-1',
+        counterName: s.counterName || s.displayCounterLabel || 'Counter 1',
+        online: true,
+        ts: Date.now(),
+      },
+    });
+  }
+
+  async _claimOrder(req, res, id, auth = { mode: 'shop' }) {
+    let payload = {};
+    try {
+      const body = await this._readBody(req, 4 * 1024);
+      if (body.length) payload = JSON.parse(body.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid JSON' });
+    }
+    const deviceId =
+      auth.mode === 'counter' && auth.counter
+        ? auth.counter.deviceId
+        : String(payload.deviceId || this.store.getSettings().deviceId || 'shop').trim();
+    const counterId =
+      auth.mode === 'counter' && auth.counter
+        ? String(payload.counterId || auth.counter.counterId)
+        : String(payload.counterId || 'counter-1');
+    const resClaim = this.store.claimOrder(id, {
+      deviceId,
+      counterId,
+      leaseMs: payload.leaseMs,
+      startPrint: payload.startPrint !== false,
+      approve: !!payload.approve,
+      allowNeedsReview: !!payload.allowNeedsReview,
+    });
+    if (!resClaim.ok) {
+      return this._json(res, resClaim.status || 409, {
+        ok: false,
+        conflict: !!resClaim.conflict,
+        error: resClaim.error,
+        lockedBy: resClaim.lockedBy || '',
+      });
+    }
+    if (auth?.mode === 'counter' && this._onOrdersChanged) {
+      try {
+        this._onOrdersChanged([resClaim.order]);
+      } catch {}
+    }
+    const { token, ...safe } = resClaim.order;
+    return this._json(res, 200, {
+      ok: true,
+      lockedBy: resClaim.lockedBy,
+      order: safe,
+    });
+  }
+
+  async _markNeedsReview(req, res, id, auth = { mode: 'shop' }) {
+    let payload = {};
+    try {
+      const body = await this._readBody(req, 4 * 1024);
+      if (body.length) payload = JSON.parse(body.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid JSON' });
+    }
+    const result = this.store.markOrderNeedsReview(id, { reason: payload.reason });
+    if (!result.ok) {
+      return this._json(res, result.status || 409, { error: result.error });
+    }
+    if (auth?.mode === 'counter' && this._onOrdersChanged) {
+      try {
+        this._onOrdersChanged([result.order]);
+      } catch {}
+    }
+    const { token, ...safe } = result.order;
+    return this._json(res, 200, safe);
+  }
+
+  async _assignOrderCounter(req, res, id) {
+    const order = this.store.getOrder(id);
+    if (!order) return this._json(res, 404, { error: 'Order not found' });
+    if ([ORDER_STATUS.PRINTED, ORDER_STATUS.DONE, ORDER_STATUS.REJECTED].includes(order.status)) {
+      return this._json(res, 409, { error: `Cannot reassign an order that is ${order.status}` });
+    }
+    const body = await this._readBody(req, 4 * 1024);
+    let payload;
+    try {
+      payload = JSON.parse(body.toString('utf8') || '{}');
+    } catch {
+      return this._json(res, 400, { error: 'Invalid JSON' });
+    }
+    const counterId = String(payload.counterId || '').trim();
+    const itemIndex = payload.itemIndex !== undefined && payload.itemIndex !== null ? parseInt(payload.itemIndex, 10) : null;
+    const cloned = JSON.parse(JSON.stringify(order));
+    const reassigned = this.counters.reassignOrder(cloned, counterId, Number.isInteger(itemIndex) ? itemIndex : null);
+    if (!reassigned) return this._json(res, 404, { error: 'Counter not found or offline' });
+    const updated = this.store.updateOrder(id, {
+      items: reassigned.items,
+      assignedCounterId: reassigned.assignedCounterId,
+      assignedCounterName: reassigned.assignedCounterName,
+      assignedPrinterLabel: reassigned.assignedPrinterLabel,
+      dispatchedAt: reassigned.dispatchedAt,
+    });
+    const { token, ...safe } = updated;
+    return this._json(res, 200, safe);
+  }
+
   _serveFile(req, res, rawName, url) {
     const name = path.basename(rawName);
     const order = this.store.orders.find(
@@ -1659,7 +2079,13 @@ class PrintServer {
     const token = url.searchParams.get('token') || req.headers['x-shop-token'] || '';
     const isShop = safeEqual(token, this.store.getSettings().shopToken);
     const isOwner = safeEqual(token, order.token);
-    if (!isShop && !isOwner) return this._json(res, 403, { error: 'Not allowed' });
+    const counterAuth = !isShop && !isOwner ? this._checkCounterAuth(req) : null;
+    if (counterAuth?.present && !counterAuth.ok) {
+      const msg = counterAuth.code === 'COUNTER_REVOKED' ? 'Device revoked or unauthorized' : 'Counter authorization required';
+      return this._json(res, 401, { error: msg, code: counterAuth.code });
+    }
+    const isCounter = !!(counterAuth?.present && counterAuth.ok);
+    if (!isShop && !isOwner && !isCounter) return this._json(res, 403, { error: 'Not allowed' });
     const file = this.store.filePath(name);
     if (!file || !fs.existsSync(file)) return this._json(res, 404, { error: 'File expired or removed' });
     const stat = fs.statSync(file);

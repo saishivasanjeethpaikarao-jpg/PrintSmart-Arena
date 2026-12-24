@@ -12,11 +12,11 @@ const fs = require('fs');
 const crypto = require('crypto');
 
 const { PrintServer } = require('../server/index.js');
-const { isValidUpiId } = require('../server/security.js');
-const { LIMITS, PLAN_CATALOG } = require('../shared/constants.js');
+const { extMatchesType, isValidUpiId } = require('../server/security.js');
+const { ORDER_STATUS, MULTI_COUNTER, LIMITS, PLAN_CATALOG } = require('../shared/constants.js');
 const { RECON_COLUMNS, reconValues } = require('../shared/report-csv.js');
 const { createLicenseManager } = require('./license.js');
-const { printOrderFile, printHtmlToWindow, captureHtmlPage, captureHtmlPdf, createPrintQueue, openFileForManualPrint, sweepPrintQueue, pickPrinterForOrder, classifyPrinterStatus } = require('./print.js');
+const { printOrderFile, printHtmlToWindow, captureHtmlPage, captureHtmlPdf, createPrintQueue, openFileForManualPrint, sweepPrintQueue, pickPrinterForOrder, classifyPrinterStatus, downloadToFileStream, sniffFileHead } = require('./print.js');
 const { buildPosterHtml, buildDualQrSheetHtml, posterDimensionsPx } = require('./poster.js');
 const { buildMarketingHtml, getMarketingTemplateSpec } = require('./marketing.js');
 const { buildIdSheetHtml, buildPhotoSheetHtml } = require('./idcard.js');
@@ -43,6 +43,9 @@ let autoUpdaterRef = null;
 let adminUnlocked = false;
 let pinFailedAttempts = 0;
 let pinCooldownUntil = 0;
+let secondaryHeartbeatTimer = null;
+let secondaryHeartbeatInFlight = false;
+const secondaryFileDownloads = new Set();
 
 const userData = app.getPath('userData');
 const SELFTEST = process.argv.includes('--selftest');
@@ -268,6 +271,7 @@ function createTray() {
           label: 'Quit',
           click: async () => {
             quitting = true;
+            stopSecondaryHeartbeatLoop();
             try {
               licenseManager?.stop?.();
             } catch {}
@@ -290,7 +294,7 @@ function activePrintQueueNames() {
   const keep = new Set();
   if (!server) return keep;
   for (const o of server.store.listOrders()) {
-    if (o.status !== 'PrintFailed' && o.status !== 'Approved') continue;
+    if (o.status !== 'PrintFailed' && o.status !== 'Approved' && o.status !== ORDER_STATUS.NEEDS_REVIEW) continue;
     if (o.saved) keep.add(path.basename(o.saved));
     if (Array.isArray(o.items)) {
       for (const it of o.items) {
@@ -299,6 +303,294 @@ function activePrintQueueNames() {
     }
   }
   return keep;
+}
+
+function buildCountersHealthPayload() {
+  if (!server) {
+    return {
+      counterRole: 'primary',
+      primaryUrl: '',
+      primaryOnline: true,
+      primaryOffline: false,
+      missedHeartbeats: 0,
+      threshold: MULTI_COUNTER.MISSED_HEARTBEAT_THRESHOLD,
+      manualTakeover: false,
+      lastPrimarySeenAt: 0,
+      revoked: false,
+      deviceId: '',
+      pairedCounterId: '',
+      pairedCounters: [],
+    };
+  }
+  const s = server.store.getSafeSettings();
+  const h = server.counters.getPrimaryHealth();
+  return {
+    counterRole: s.counterRole || 'primary',
+    primaryUrl: s.primaryUrl || '',
+    primaryOnline: h.primaryOnline,
+    primaryOffline: h.primaryOffline,
+    missedHeartbeats: h.missedHeartbeats,
+    threshold: h.threshold,
+    manualTakeover: !!(h.manualTakeover || s.manualTakeover),
+    lastPrimarySeenAt: h.lastPrimarySeenAt,
+    revoked: h.revoked,
+    deviceId: s.deviceId || '',
+    pairedCounterId: s.pairedCounterId || '',
+    pairedCounters: server.counters.listPairedDevices(),
+  };
+}
+
+function emitCountersHealth() {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('counters:health', buildCountersHealthPayload());
+  }
+}
+
+function emitOrdersChanged() {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('orders:changed');
+  }
+}
+
+function stopSecondaryHeartbeatLoop() {
+  if (secondaryHeartbeatTimer) {
+    clearInterval(secondaryHeartbeatTimer);
+    secondaryHeartbeatTimer = null;
+  }
+}
+
+async function runSecondaryHeartbeatTick() {
+  if (!server || secondaryHeartbeatInFlight) return;
+  const s = server.store.getSettings();
+  if (s.counterRole !== 'secondary' || !s.primaryUrl || !s.pairedCounterToken) return;
+  secondaryHeartbeatInFlight = true;
+  try {
+    const primaryBase = s.primaryUrl.replace(/\/+$/, '');
+    const prev = server.counters.getPrimaryHealth();
+    const rt = server.counters._selfRuntime || {};
+    const bwPrinterName = s.bwPrinterLabel || rt.bwPrinterName || desktopSettings.printerBw || desktopSettings.printer || '';
+    const colourPrinterName = s.colourPrinterLabel || rt.colourPrinterName || desktopSettings.printerColour || desktopSettings.printer || '';
+    const bwReady = rt.bwReady !== false;
+    const colourReady = rt.colourReady !== false;
+    const selfCounterId = s.pairedCounterId || s.deviceId || 'counter-2';
+    const queueLength = server.store
+      .listOrders()
+      .filter((o) => (o.status === ORDER_STATUS.PENDING || o.status === ORDER_STATUS.APPROVED) && (!o.assignedCounterId || o.assignedCounterId === selfCounterId))
+      .length;
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'x-counter-token': s.pairedCounterToken,
+      'x-device-id': s.deviceId || '',
+    };
+
+    try {
+      const res = await fetch(`${primaryBase}/api/counters/heartbeat`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          deviceId: s.deviceId || '',
+          counterId: s.pairedCounterId || '',
+          counterName: s.counterName || 'Counter 2',
+          bwPrinterName,
+          colourPrinterName,
+          bwReady,
+          colourReady,
+          queueLength,
+        }),
+        signal: AbortSignal.timeout(1500),
+      });
+      if (res.ok) {
+        server.counters.recordPrimaryHeartbeatSuccess();
+      } else {
+        const errBody = await res.json().catch(() => ({}));
+        const revoked = res.status === 401 || errBody?.code === 'COUNTER_REVOKED';
+        server.counters.recordPrimaryHeartbeatMiss(Date.now(), { revoked });
+      }
+    } catch {
+      server.counters.recordPrimaryHeartbeatMiss(Date.now());
+    }
+
+    const next = server.counters.getPrimaryHealth();
+    if (
+      prev.primaryOnline !== next.primaryOnline ||
+      prev.primaryOffline !== next.primaryOffline ||
+      prev.missedHeartbeats !== next.missedHeartbeats ||
+      prev.manualTakeover !== next.manualTakeover ||
+      prev.revoked !== next.revoked
+    ) {
+      emitCountersHealth();
+    }
+
+    if ((next.primaryOnline || !next.manualTakeover) && !next.revoked) {
+      try {
+        const ordRes = await fetch(`${primaryBase}/api/orders`, {
+          method: 'GET',
+          headers: {
+            'x-counter-token': s.pairedCounterToken,
+            'x-device-id': s.deviceId || '',
+          },
+          signal: AbortSignal.timeout(2500),
+        });
+        if (ordRes.ok) {
+          const remoteOrders = await ordRes.json().catch(() => null);
+          if (Array.isArray(remoteOrders)) {
+            let changed = false;
+            for (const ro of remoteOrders) {
+              if (!ro || !ro.id || printingOrders.has(ro.id)) continue;
+              const prevLocal = server.store.getOrder(ro.id);
+              const { inserted } = server.store.upsertLanOrder(ro);
+              if (
+                inserted ||
+                !prevLocal ||
+                prevLocal.status !== ro.status ||
+                prevLocal.updatedAt !== ro.updatedAt ||
+                prevLocal.assignedCounterId !== ro.assignedCounterId ||
+                prevLocal.price !== ro.price
+              ) {
+                changed = true;
+              }
+              if (
+                !ro.fileDeleted &&
+                [ORDER_STATUS.PENDING, ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED, ORDER_STATUS.NEEDS_REVIEW].includes(ro.status)
+              ) {
+                const candidates = Array.isArray(ro.items) && ro.items.length
+                  ? ro.items.map((it) => ({ saved: it?.saved, size: Number(it?.size) || 0 }))
+                  : [{ saved: ro.saved, size: Number(ro.size) || 0 }];
+                for (const c of candidates) {
+                  if (!c.saved || c.size > LIMITS.MAX_FILE_BYTES) continue;
+                  const dest = server.store.filePath(c.saved);
+                  if (dest && !fs.existsSync(dest) && !secondaryFileDownloads.has(c.saved)) {
+                    secondaryFileDownloads.add(c.saved);
+                    ensureOrderFileCachedFromPrimary(c.saved)
+                      .catch(() => {})
+                      .finally(() => secondaryFileDownloads.delete(c.saved));
+                  }
+                }
+              }
+            }
+            if (changed) emitOrdersChanged();
+          }
+        }
+      } catch {
+        /* ignore transient order poll error; heartbeat tracks offline threshold */
+      }
+    }
+  } finally {
+    secondaryHeartbeatInFlight = false;
+  }
+}
+
+function startSecondaryHeartbeatLoop() {
+  stopSecondaryHeartbeatLoop();
+  if (!server) return;
+  const s = server.store.getSettings();
+  if (s.counterRole !== 'secondary' || !s.primaryUrl || !s.pairedCounterToken) return;
+  secondaryHeartbeatTimer = setInterval(() => {
+    runSecondaryHeartbeatTick().catch(() => {});
+  }, MULTI_COUNTER.HEARTBEAT_INTERVAL_MS);
+  secondaryHeartbeatTimer.unref?.();
+}
+
+async function ensureOrderFileCachedFromPrimary(savedName) {
+  if (!server || !savedName) return;
+  const s = server.store.getSettings();
+  if (s.counterRole !== 'secondary' || !s.primaryUrl || !s.pairedCounterToken) return;
+  const dest = server.store.filePath(savedName);
+  if (!dest) throw new Error('Invalid file path');
+  if (fs.existsSync(dest) && fs.statSync(dest).size > 0) return;
+  const base = s.primaryUrl.replace(/\/+$/, '');
+  const fileUrl = `${base}/files/${encodeURIComponent(savedName)}`;
+  await downloadToFileStream(fileUrl, dest, {
+    'x-counter-token': s.pairedCounterToken,
+    'x-device-id': s.deviceId || '',
+  });
+  const ext = path.extname(savedName).toLowerCase();
+  const kind = sniffFileHead(dest);
+  if (!extMatchesType(ext, kind)) {
+    try { fs.unlinkSync(dest); } catch {}
+    throw new Error('Downloaded file failed magic-byte verification');
+  }
+}
+
+async function forwardSecondaryOrderStatus(orderId, suffix, body = null) {
+  if (!server) return;
+  const s = server.store.getSettings();
+  if (s.counterRole !== 'secondary' || !s.primaryUrl || !s.pairedCounterToken) return;
+  const base = s.primaryUrl.replace(/\/+$/, '');
+  const headers = {
+    'x-counter-token': s.pairedCounterToken,
+    'x-device-id': s.deviceId || '',
+  };
+  const init = { method: 'POST', headers, signal: AbortSignal.timeout(3000) };
+  if (body !== null) {
+    headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(body);
+  }
+  try {
+    const res = await fetch(`${base}/api/orders/${encodeURIComponent(orderId)}/${suffix}`, init);
+    if (res.status === 401 && server.counters) {
+      server.counters.recordPrimaryHeartbeatMiss(Date.now(), { revoked: true });
+      emitCountersHealth();
+    }
+  } catch (err) {
+    log('[secondary] forward status failed:', suffix, err?.message || err);
+  }
+}
+
+async function askPrimaryClaim(orderId, { approveFirst = false } = {}) {
+  const s = server.store.getSettings();
+  if (server.counters?.revoked) {
+    return { ok: false, revoked: true, reason: 'Counter access was revoked by primary PC.' };
+  }
+  if (!s.primaryUrl || !s.pairedCounterToken || server.counters?.primaryOffline) {
+    return { ok: false, primaryOffline: true, canTakeOver: true, reason: 'Primary offline: Take over required before printing.' };
+  }
+  const base = s.primaryUrl.replace(/\/+$/, '');
+  try {
+    const res = await fetch(`${base}/api/orders/${encodeURIComponent(orderId)}/claim`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-counter-token': s.pairedCounterToken,
+        'x-device-id': s.deviceId || '',
+      },
+      body: JSON.stringify({
+        deviceId: s.deviceId || '',
+        counterId: s.pairedCounterId || '',
+        startPrint: true,
+        approve: !!approveFirst,
+      }),
+      signal: AbortSignal.timeout(2500),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      server.counters.recordPrimaryHeartbeatMiss(Date.now(), { revoked: true });
+      emitCountersHealth();
+      return { ok: false, revoked: true, reason: body?.error || 'Device revoked or unauthorized' };
+    }
+    if (res.status === 409) {
+      emitOrdersChanged();
+      return {
+        ok: false,
+        conflict: true,
+        lockedBy: body?.lockedBy || '',
+        reason: body?.error || 'Already claimed by another device',
+      };
+    }
+    if (!res.ok || !body?.ok) {
+      server.counters.recordPrimaryHeartbeatMiss(Date.now());
+      emitCountersHealth();
+      return { ok: false, primaryOffline: true, canTakeOver: true, reason: 'Primary offline: Take over required before printing.' };
+    }
+    server.counters.recordPrimaryHeartbeatSuccess();
+    emitCountersHealth();
+    return { ok: true, lockedBy: body.lockedBy || s.deviceId || '' };
+  } catch {
+    server.counters.recordPrimaryHeartbeatMiss(Date.now());
+    emitCountersHealth();
+    return { ok: false, primaryOffline: true, canTakeOver: true, reason: 'Primary offline: Take over required before printing.' };
+  }
 }
 
 function initLicenseManager() {
@@ -324,13 +616,21 @@ async function startServer() {
       publicDir: path.join(app.getAppPath(), 'public'),
       isAllowed: () => (licenseManager ? licenseManager.isAllowed() : true),
       getLicenseStatus: () => (licenseManager ? licenseManager.getStatus() : null),
+      onOrdersChanged: (recovered = []) => {
+        if (Array.isArray(recovered) && cloudClient) {
+          for (const o of recovered) {
+            if (o && o.source === 'cloud') cloudClient.enqueueOrderStatus(o);
+          }
+        }
+        emitOrdersChanged();
+      },
       logger: { log, error: (...a) => log('[server]', ...a) },
     });
     serverPort = await server.start();
     const recovered = server.store.recoverInterruptedOrders();
     crashRecoveredCount = recovered.length;
     if (crashRecoveredCount > 0) {
-      log('[recovery] moved', crashRecoveredCount, 'interrupted Approved order(s) to PrintFailed');
+      log('[recovery] moved', crashRecoveredCount, 'interrupted Approved order(s) to PrintFailed / needs_review');
     }
     const queueDir = path.join(dataRoot, 'print-queue');
     sweepPrintQueue(queueDir, LIMITS.FILE_TTL_AFTER_PRINT_MS, activePrintQueueNames());
@@ -350,11 +650,13 @@ async function startServer() {
         },
         getSelectedPrinter: () => desktopSettings.printer,
         getLanUrl: () => (server ? `${server.baseUrl()}/?shop=${encodeURIComponent(server.store.getSettings().shopId)}` : ''),
+        getCounterRegistry: () => (server ? server.counters : null),
+        getPrinterRuntime: () => (server?.counters?._selfRuntime || null),
         onStatusChange: (status) => {
           if (win && !win.isDestroyed()) win.webContents.send('cloud:status', status);
         },
         onOrdersChanged: () => {
-          if (win && !win.isDestroyed()) win.webContents.send('orders:changed');
+          emitOrdersChanged();
         },
         logger: { log, error: (...a) => log('[cloud]', ...a) },
       });
@@ -366,6 +668,9 @@ async function startServer() {
       }
     } catch (cloudErr) {
       log('[cloud] setup failed:', cloudErr);
+    }
+    if (!AUDIT_SCREENS) {
+      startSecondaryHeartbeatLoop();
     }
   } catch (err) {
     serverError = err.message;
@@ -669,6 +974,23 @@ function settingsPayload() {
     qrBadge: shop.qrBadge || '',
     qrMode: server ? server.store.getQrMode(cloudStatus.branchId) : 'lan',
     qrUrl: currentQrUrl(),
+    displayCounterLabel: shop.displayCounterLabel || 'Main Counter',
+    counterName: shop.counterName || 'Counter 1',
+    bwPrinterLabel: shop.bwPrinterLabel || '',
+    colourPrinterLabel: shop.colourPrinterLabel || '',
+    ...(server ? (() => {
+      const safe = server.store.getSafeSettings();
+      return {
+        counterRole: safe.counterRole || 'primary',
+        primaryUrl: safe.primaryUrl || '',
+        deviceId: safe.deviceId || '',
+        pairedCounterId: safe.pairedCounterId || '',
+        hasPairedToken: !!safe.hasPairedToken,
+        pairedCounters: safe.pairedCounters || [],
+        manualTakeover: !!safe.manualTakeover,
+        counterHealth: buildCountersHealthPayload(),
+      };
+    })() : {}),
     crashRecoveredCount,
     cloud: cloudStatus,
     siteUrl: SITE_URL,
@@ -779,6 +1101,9 @@ function registerIpc() {
     if (patch.displayFontScale !== undefined) shopPatch.displayFontScale = patch.displayFontScale;
     if (patch.displayShowUpi !== undefined) shopPatch.displayShowUpi = !!patch.displayShowUpi;
     if (patch.displayCounterLabel !== undefined) shopPatch.displayCounterLabel = patch.displayCounterLabel;
+    if (patch.counterName !== undefined) shopPatch.counterName = patch.counterName;
+    if (patch.bwPrinterLabel !== undefined) shopPatch.bwPrinterLabel = patch.bwPrinterLabel;
+    if (patch.colourPrinterLabel !== undefined) shopPatch.colourPrinterLabel = patch.colourPrinterLabel;
     if (patch.staffPermissions !== undefined) shopPatch.staffPermissions = patch.staffPermissions;
     if (patch.theme !== undefined) shopPatch.theme = patch.theme;
     if (patch.darkMode !== undefined) shopPatch.darkMode = patch.darkMode;
@@ -792,6 +1117,9 @@ function registerIpc() {
       const cloudSyncedKeys = ['shopName', 'bwRate', 'colourRate', 'upiId', 'theme', 'darkMode'];
       if (cloudClient && cloudClient.getBranchId() && cloudSyncedKeys.some((k) => shopPatch[k] !== undefined)) {
         cloudClient.enqueueSettingsSync(server.store.getSettings());
+      }
+      if (cloudClient && cloudClient.getBranchId() && (shopPatch.counterName !== undefined || shopPatch.bwPrinterLabel !== undefined || shopPatch.colourPrinterLabel !== undefined)) {
+        cloudClient.syncCounterHeartbeats().catch(() => {});
       }
     }
     const localPatch = {};
@@ -825,11 +1153,109 @@ function registerIpc() {
   ipcMain.handle('printers:list', async () => {
     try {
       const list = await win.webContents.getPrintersAsync();
-      return list.map((p) => classifyPrinterStatus(p));
+      const classified = list.map((p) => classifyPrinterStatus(p));
+      if (server && server.counters) {
+        const bwName = desktopSettings.printerBw || desktopSettings.printer || (classified.find((p) => p.isDefault) || classified[0] || {}).name || '';
+        const colName = desktopSettings.printerColour || desktopSettings.printer || bwName;
+        const bwMatch = classified.find((p) => p.name === bwName);
+        const colMatch = classified.find((p) => p.name === colName);
+        server.counters.updateSelfRuntime({
+          bwPrinterName: bwName,
+          colourPrinterName: colName,
+          bwReady: !bwMatch || bwMatch.tone !== 'bad',
+          colourReady: !colMatch || colMatch.tone !== 'bad',
+        });
+        if (cloudClient && cloudClient.getBranchId()) {
+          cloudClient.syncCounterHeartbeats().catch(() => {});
+        }
+      }
+      return classified;
     } catch (err) {
       log('[printers]', err);
       return [];
     }
+  });
+
+  ipcMain.handle('counters:list', () => (server && server.counters ? server.counters.listCounters() : []));
+  ipcMain.handle('counters:pairCode', () => {
+    requirePinUnlocked();
+    return apiFetch('/api/counters/pair-code', { method: 'POST' });
+  });
+  ipcMain.handle('counters:pairJoin', async (_e, payload = {}) => {
+    requirePinUnlocked();
+    if (!server) return { ok: false, error: 'Server is not running' };
+    const cleanUrl = String(payload.primaryUrl || '').trim().replace(/\/+$/, '');
+    const code = String(payload.code || '').trim();
+    const counterName = String(payload.counterName || '').trim();
+    if (!/^https?:\/\/[^/\s]+/i.test(cleanUrl)) {
+      return { ok: false, error: 'Valid primary counter URL required (e.g. http://192.168.1.10:4180)' };
+    }
+    if (!/^\d{6}$/.test(code)) {
+      return { ok: false, error: '6-digit pairing code required' };
+    }
+    const s = server.store.getSettings();
+    const rt = server.counters?._selfRuntime || {};
+    try {
+      const res = await fetch(`${cleanUrl}/api/counters/pair`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code,
+          deviceId: s.deviceId,
+          counterName: counterName || s.counterName || 'Counter 2',
+          bwPrinterName: s.bwPrinterLabel || rt.bwPrinterName || desktopSettings.printerBw || desktopSettings.printer || '',
+          colourPrinterName: s.colourPrinterLabel || rt.colourPrinterName || desktopSettings.printerColour || '',
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.ok || !body.counterToken) {
+        return { ok: false, error: body?.error || `Pairing failed (${res.status})` };
+      }
+      server.store.setSecondaryPairing({
+        primaryUrl: cleanUrl,
+        pairedCounterId: body.counterId,
+        pairedCounterToken: body.counterToken,
+        counterName: body.counterName || counterName,
+        manualTakeover: false,
+      });
+      server.counters.recordPrimaryHeartbeatSuccess();
+      startSecondaryHeartbeatLoop();
+      runSecondaryHeartbeatTick().catch(() => {});
+      cloudClient?.syncCounterHeartbeats?.().catch(() => {});
+      emitCountersHealth();
+      return { ok: true, ...body, health: buildCountersHealthPayload() };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Could not reach primary counter' };
+    }
+  });
+  ipcMain.handle('counters:paired', () => apiFetch('/api/counters/paired'));
+  ipcMain.handle('counters:revoke', async (_e, payload = {}) => {
+    requirePinUnlocked();
+    const deviceId = typeof payload === 'string' ? payload : payload?.deviceId;
+    const res = await apiFetch('/api/counters/revoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceId: String(deviceId || '') }),
+    });
+    cloudClient?.syncCounterHeartbeats?.().catch(() => {});
+    emitCountersHealth();
+    return res;
+  });
+  ipcMain.handle('counters:unpair', async () => {
+    requirePinUnlocked();
+    const res = await apiFetch('/api/counters/unpair', { method: 'POST' });
+    stopSecondaryHeartbeatLoop();
+    if (server?.counters) server.counters.recordPrimaryHeartbeatSuccess();
+    cloudClient?.syncCounterHeartbeats?.().catch(() => {});
+    emitCountersHealth();
+    return { ...res, health: buildCountersHealthPayload() };
+  });
+  ipcMain.handle('counters:health', () => buildCountersHealthPayload());
+  ipcMain.handle('counters:takeover', async () => {
+    const res = await apiFetch('/api/counters/takeover', { method: 'POST' });
+    emitCountersHealth();
+    return { ...res, health: buildCountersHealthPayload() };
   });
 
   ipcMain.handle('notify', (_e, { title, body } = {}) => {
@@ -963,10 +1389,15 @@ function registerIpc() {
         body: JSON.stringify(extra || {}),
       });
     }
-    const allowed = ['approve', 'reject', 'done', 'printed', 'failed'];
+    const allowed = ['approve', 'reject', 'done', 'printed', 'failed', 'needs-review'];
     if (!allowed.includes(action)) throw new Error('Bad request');
-    let updated = await apiFetch(`/api/orders/${orderId}/${action}`, { method: 'POST' });
-    if (extra && typeof extra === 'object' && extra.paymentMethod && action !== 'reject') {
+    let updated = await apiFetch(`/api/orders/${orderId}/${action}`, {
+      method: 'POST',
+      ...(action === 'needs-review' && extra?.reason
+        ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: extra.reason }) }
+        : {}),
+    });
+    if (extra && typeof extra === 'object' && extra.paymentMethod && action !== 'reject' && action !== 'needs-review') {
       updated = await apiFetch(`/api/orders/${orderId}/payment`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -980,8 +1411,27 @@ function registerIpc() {
     }
     const ord = server?.store.getOrder(orderId);
     if (ord && ord.source === 'cloud' && cloudClient) cloudClient.enqueueOrderStatus(ord);
+    const s = server?.store.getSettings();
+    if (s && s.counterRole === 'secondary' && !s.manualTakeover && ['printed', 'failed', 'needs-review'].includes(action)) {
+      await forwardSecondaryOrderStatus(orderId, action, action === 'needs-review' && extra?.reason ? { reason: extra.reason } : null);
+    }
     return updated;
   });
+  ipcMain.handle('orders:assign', async (_e, id, counterId, itemIndex = null) => {
+    const orderId = String(id || '');
+    if (!/^[a-f0-9]{16}$/.test(orderId)) throw new Error('Bad request');
+    const updated = await apiFetch(`/api/orders/${orderId}/assign`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        counterId: String(counterId || ''),
+        ...(itemIndex !== null && itemIndex !== undefined ? { itemIndex: Number(itemIndex) } : {}),
+      }),
+    });
+    emitOrdersChanged();
+    return updated;
+  });
+
   ipcMain.handle('orders:refund', async (_e, id, amount) => {
     const orderId = String(id || '');
     if (!/^[a-f0-9]{16}$/.test(orderId)) throw new Error('Bad request');
@@ -1160,6 +1610,8 @@ function registerIpc() {
   async function executePrintOrder(id, opts = {}) {
     const {
       allowPrinted = false,
+      allowNeedsReview = false,
+      approveFirst = false,
       printerName: overridePrinter = '',
       paymentMethod = '',
       khataCustomerId = '',
@@ -1173,19 +1625,69 @@ function registerIpc() {
     printingOrders.add(orderId);
     try {
       if (!server) return { ok: false, reason: 'Server band hai. App restart karo.' };
-      const order = server.store.getOrder(orderId);
+      let order = server.store.getOrder(orderId);
       if (!order) return { ok: false, reason: 'Order nahi mila.' };
-      const allowedStatuses = allowPrinted ? ['Approved', 'PrintFailed', 'Printed'] : ['Approved', 'PrintFailed'];
+
+      const isReprint = !!(allowPrinted && order.status === ORDER_STATUS.PRINTED);
+      const isNeedsReviewRecovery = !!(allowNeedsReview && order.status === ORDER_STATUS.NEEDS_REVIEW);
+      const allowedStatuses = allowPrinted
+        ? [ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED, ORDER_STATUS.PRINTED]
+        : [ORDER_STATUS.APPROVED, ORDER_STATUS.PRINT_FAILED];
+      if (approveFirst) allowedStatuses.push(ORDER_STATUS.PENDING);
+      if (allowNeedsReview) allowedStatuses.push(ORDER_STATUS.NEEDS_REVIEW);
       if (!allowedStatuses.includes(order.status)) return { ok: false, reason: 'Order print ke liye ready nahi hai.' };
       if (order.fileDeleted) return { ok: false, reason: 'File expire ya delete ho chuki hai.' };
 
-      // Cross-device lock: a cloud order approved/claimed on another device
-      // (owner phone or second counter) must never print again here. Offline
-      // or not signed in, claimOrderLock fails open — never block local print.
-      if (!(allowPrinted && order.status === 'Printed') && order.source === 'cloud' && cloudClient) {
-        const lock = await cloudClient.claimOrderLock(order.cloudOrderId);
-        if (!lock.ok) {
-          return { ok: false, reason: 'Yeh order dusre counter par print ho raha hai. Thodi der me Retry dabao.' };
+      const s = server.store.getSettings();
+      const isSecondary = s.counterRole === 'secondary';
+      const manualTakeover = !!(s.manualTakeover || server.counters?.manualTakeover);
+      const selfDeviceId = s.deviceId || cloudClient?.getDeviceId?.() || 'desktop-local';
+      const selfCounterId = isSecondary ? (s.pairedCounterId || selfDeviceId) : 'counter-1';
+
+      // Claim-Before-Approve invariant: claim on cloud (when online) or Primary LAN
+      // (when Secondary & internet down / LAN order) BEFORE transitioning to Approved.
+      if (!isReprint && !isNeedsReviewRecovery) {
+        let cloudLock = null;
+        if (order.source === 'cloud' && order.cloudOrderId && cloudClient && cloudClient.getBranchId()) {
+          cloudLock = await cloudClient.claimOrderLock(order.cloudOrderId);
+          if (!cloudLock.ok) {
+            cloudClient.syncNow?.().catch(() => {});
+            emitOrdersChanged();
+            return {
+              ok: false,
+              conflict: true,
+              lockedBy: cloudLock.lockedBy || '',
+              reason: cloudLock.error || 'Yeh order dusre counter par print ho raha hai. Thodi der me Retry dabao.',
+            };
+          }
+        }
+
+        const cloudUnavailable =
+          order.source !== 'cloud' ||
+          !cloudLock ||
+          cloudLock.offline === true ||
+          cloudLock.skipped === true;
+
+        if (isSecondary && !manualTakeover && cloudUnavailable) {
+          const lanClaim = await askPrimaryClaim(orderId, { approveFirst });
+          if (!lanClaim.ok) {
+            return lanClaim;
+          }
+        } else {
+          const localClaim = server.store.claimOrder(orderId, {
+            deviceId: selfDeviceId,
+            counterId: selfCounterId,
+            startPrint: false,
+          });
+          if (!localClaim.ok) {
+            return {
+              ok: false,
+              conflict: !!localClaim.conflict,
+              lockedBy: localClaim.lockedBy || '',
+              reason: localClaim.error || 'Yeh order dusre counter par print ho raha hai.',
+            };
+          }
+          order = server.store.getOrder(orderId);
         }
       }
 
@@ -1200,9 +1702,26 @@ function registerIpc() {
         printerName = def.name;
       }
 
+      // Transition to Approved ONLY after claim succeeded (never write Pending back on conflict).
+      if (isNeedsReviewRecovery) {
+        order = server.store.updateOrder(orderId, {
+          status: ORDER_STATUS.APPROVED,
+          needsReviewAt: '',
+          needsReviewReason: '',
+        }) || order;
+        if (order && order.source === 'cloud' && cloudClient) {
+          cloudClient.enqueueOrderStatus(order);
+        }
+      } else if (approveFirst && order.status === ORDER_STATUS.PENDING) {
+        await apiFetch(`/api/orders/${orderId}/approve`, { method: 'POST' });
+        order = server.store.getOrder(orderId);
+        if (order && order.source === 'cloud' && cloudClient) {
+          cloudClient.enqueueOrderStatus(order);
+        }
+      }
+
       const queueDir = path.join(dataRoot, 'print-queue');
       const shopToken = server.store.getSettings().shopToken;
-      const isReprint = allowPrinted && order.status === 'Printed';
       const items = Array.isArray(order.items) && order.items.length
         ? order.items
         : [{
@@ -1218,6 +1737,14 @@ function registerIpc() {
             printed: false,
           }];
 
+      const printStartIso = new Date().toISOString();
+      order = server.store.updateOrder(orderId, {
+        printStartedAt: printStartIso,
+        lockedByDevice: selfDeviceId,
+        lockedAt: printStartIso,
+        claimedByCounterId: selfCounterId,
+      }) || order;
+
       for (let i = 0; i < items.length; i += 1) {
         const it = items[i];
         if (!isReprint && it.printed) continue;
@@ -1225,11 +1752,30 @@ function registerIpc() {
         const printTo = printers.some((pr) => pr.name === itemPrinter) ? itemPrinter : printerName;
         const health = classifyPrinterStatus(printers.find((pr) => pr.name === printTo) || {});
         if (health.tone === 'bad') {
+          if (i === 0) {
+            server.store.updateOrder(orderId, { printStartedAt: '' });
+          }
           return {
             ok: false,
             needsPrinter: true,
             reason: `Printer: ${health.label}. Problem theek karke Retry dabao.`,
           };
+        }
+        if (isSecondary && it.saved) {
+          try {
+            await ensureOrderFileCachedFromPrimary(it.saved);
+          } catch (dlErr) {
+            await apiFetch(`/api/orders/${orderId}/failed`, { method: 'POST' })
+              .then(() => {
+                const ord = server.store.getOrder(orderId);
+                if (ord && ord.source === 'cloud' && cloudClient) cloudClient.enqueueOrderStatus(ord);
+              })
+              .catch((e) => log('[print:order] failed sync:', e));
+            if (isSecondary && !manualTakeover) {
+              await forwardSecondaryOrderStatus(orderId, 'failed');
+            }
+            return { ok: false, reason: 'Primary PC se file download nahi ho payi: ' + dlErr.message };
+          }
         }
         const result = await enqueuePrint(() =>
           printOrderFile({
@@ -1248,6 +1794,9 @@ function registerIpc() {
               if (ord && ord.source === 'cloud' && cloudClient) cloudClient.enqueueOrderStatus(ord);
             })
             .catch((e) => log('[print:order] failed sync:', e));
+          if (isSecondary && !manualTakeover) {
+            await forwardSecondaryOrderStatus(orderId, 'failed');
+          }
           const fallbackPath = result.fallbackFile || path.join(queueDir, path.basename(it.saved || ''));
           const opened = fallbackPath && fs.existsSync(fallbackPath) ? await openFileForManualPrint(fallbackPath) : false;
           const label = items.length > 1 ? `(${it.file || `File ${i + 1}`}) ` : '';
@@ -1264,11 +1813,17 @@ function registerIpc() {
               if (ord && ord.source === 'cloud' && cloudClient) cloudClient.enqueueItemPrinted(ord, i);
             })
             .catch((e) => log('[print:order] item-printed sync:', e));
+          if (isSecondary && !manualTakeover) {
+            await forwardSecondaryOrderStatus(orderId, 'item-printed', { itemIndex: i });
+          }
         }
       }
 
       try {
         await apiFetch(`/api/orders/${orderId}/printed`, { method: 'POST' });
+        if (isSecondary && !manualTakeover) {
+          await forwardSecondaryOrderStatus(orderId, 'printed');
+        }
         if (isReprint) {
           await apiFetch(`/api/orders/${orderId}/reprint-record`, { method: 'POST' }).catch((e) =>
             log('[print:order] reprint record sync:', e)
@@ -1305,6 +1860,7 @@ function registerIpc() {
   }
 
   ipcMain.handle('print:order', (_e, id, opts = {}) => executePrintOrder(id, { ...(opts || {}), allowPrinted: false }));
+  ipcMain.handle('orders:print', (_e, id, opts = {}) => executePrintOrder(id, { ...(opts || {}), allowPrinted: false }));
   ipcMain.handle('print:reprint', (_e, id, opts = {}) => executePrintOrder(id, { ...(opts || {}), allowPrinted: true }));
 
   ipcMain.handle('cloud:status', () => (cloudClient ? cloudClient.getStatus() : settingsPayload().cloud));
@@ -2055,9 +2611,13 @@ if (!app.requestSingleInstanceLock()) {
             }
           }
 
-          // 1366x768 shop-PC multi-screen layout & overflow audit
-          win.setSize(1366, 768);
-          await new Promise((r) => setTimeout(r, 250));
+          // 1366x768 + 1000x680 shop-PC multi-screen layout & overflow audit
+          const overflows = [];
+          const audited = [];
+          const auditViewports = [
+            { tag: '', width: 1366, height: 768 },
+            { tag: '1000x680-', width: 1000, height: 680 },
+          ];
           const auditSteps = [
             { name: 'view-counter', view: 'counter' },
             { name: 'view-history', view: 'history' },
@@ -2074,37 +2634,42 @@ if (!app.requestSingleInstanceLock()) {
             { name: 'view-settings-poster-light', view: 'settings', stab: 'poster', light: true },
             { name: 'view-plan-light', view: 'plan', light: true },
           ];
-          const overflows = [];
-          const audited = [];
-          for (const step of auditSteps) {
-            const metrics = await win.webContents.executeJavaScript(`(async () => {
-              const navBtn = document.querySelector('.nav-item[data-view="' + ${JSON.stringify(step.view)} + '"]');
-              if (navBtn) navBtn.click();
-              const stab = ${JSON.stringify(step.stab || '')};
-              if (stab) {
-                const tabBtn = document.querySelector('#settingsTabs .filter[data-stab="' + stab + '"]');
-                if (tabBtn) tabBtn.click();
+          for (const vp of auditViewports) {
+            win.setSize(vp.width, vp.height);
+            await new Promise((r) => setTimeout(r, 220));
+            for (const step of auditSteps) {
+              const label = `${vp.tag}${step.name}`;
+              const metrics = await win.webContents.executeJavaScript(`(async () => {
+                const navBtn = document.querySelector('.nav-item[data-view="' + ${JSON.stringify(step.view)} + '"]');
+                if (navBtn) navBtn.click();
+                const stab = ${JSON.stringify(step.stab || '')};
+                if (stab) {
+                  const tabBtn = document.querySelector('#settingsTabs .filter[data-stab="' + stab + '"]');
+                  if (tabBtn) tabBtn.click();
+                }
+                if (${Boolean(step.light)}) {
+                  document.body.classList.remove('dark');
+                  document.body.classList.add('light');
+                } else {
+                  document.body.classList.remove('light');
+                  document.body.classList.add('dark');
+                }
+                await new Promise((r) => setTimeout(r, stab === 'poster' ? 900 : 160));
+                return {
+                  scrollWidth: document.documentElement.scrollWidth,
+                  innerWidth: window.innerWidth,
+                };
+              })()`);
+              const shot = await win.webContents.capturePage();
+              fs.writeFileSync(path.join(dataRoot, `audit-${label}.png`), shot.toPNG());
+              audited.push(label);
+              if (metrics.scrollWidth > metrics.innerWidth) {
+                overflows.push({ view: label, scrollWidth: metrics.scrollWidth, innerWidth: metrics.innerWidth });
               }
-              if (${Boolean(step.light)}) {
-                document.body.classList.remove('dark');
-                document.body.classList.add('light');
-              } else {
-                document.body.classList.remove('light');
-                document.body.classList.add('dark');
-              }
-              await new Promise((r) => setTimeout(r, stab === 'poster' ? 1100 : 180));
-              return {
-                scrollWidth: document.documentElement.scrollWidth,
-                innerWidth: window.innerWidth,
-              };
-            })()`);
-            const shot = await win.webContents.capturePage();
-            fs.writeFileSync(path.join(dataRoot, `audit-${step.name}.png`), shot.toPNG());
-            audited.push(step.name);
-            if (metrics.scrollWidth > metrics.innerWidth) {
-              overflows.push({ view: step.name, scrollWidth: metrics.scrollWidth, innerWidth: metrics.innerWidth });
             }
           }
+          win.setSize(1366, 768);
+          await new Promise((r) => setTimeout(r, 150));
           await win.webContents.executeJavaScript(`(() => {
             document.body.classList.remove('light');
             document.body.classList.add('dark');
@@ -2186,6 +2751,7 @@ if (!app.requestSingleInstanceLock()) {
             console.log('SELFTEST OK ' + JSON.stringify({ dom, wiz }) + ' screenshots=' + out);
           }
           quitting = true;
+          stopSecondaryHeartbeatLoop();
           try { licenseManager?.stop?.(); } catch {}
           try { await server?.stop?.(); } catch {}
           try { if (win && !win.isDestroyed()) win.destroy(); } catch {}
@@ -2203,6 +2769,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {});
   app.on('before-quit', () => {
     quitting = true;
+    stopSecondaryHeartbeatLoop();
     try {
       licenseManager?.stop?.();
     } catch {}

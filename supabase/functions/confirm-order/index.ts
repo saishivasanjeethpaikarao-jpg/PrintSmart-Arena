@@ -9,7 +9,79 @@ import {
   sha256Hex,
 } from '../_shared/cors.ts';
 
-Deno.serve(async (req: Request) => {
+export const PUSH_TIMEOUT_MS = 3500;
+
+export interface NotifyOrderPushOptions {
+  fetch?: typeof fetch;
+  env?: Record<string, string | undefined>;
+  timeoutMs?: number;
+}
+
+export interface ConfirmOrderDeps {
+  supabase?: ReturnType<typeof createServiceClient>;
+  notifyOrderPush?: (orderId: string, branchId: string) => Promise<unknown>;
+  fetch?: typeof fetch;
+  env?: Record<string, string | undefined>;
+  timeoutMs?: number;
+}
+
+function readEnv(key: string, env?: Record<string, string | undefined>): string {
+  if (env && Object.prototype.hasOwnProperty.call(env, key)) {
+    return String(env[key] ?? '').trim();
+  }
+  if (typeof Deno !== 'undefined' && Deno.env && typeof Deno.env.get === 'function') {
+    return String(Deno.env.get(key) ?? '').trim();
+  }
+  const procEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+  return String(procEnv?.[key] ?? '').trim();
+}
+
+export async function notifyOrderPush(
+  orderId: string,
+  branchId: string,
+  opts: NotifyOrderPushOptions = {},
+): Promise<{ ok: boolean; status?: number; skipped?: string; error?: string }> {
+  const supabaseUrl = readEnv('SUPABASE_URL', opts.env).replace(/\/+$/, '');
+  const serviceKey = readEnv('SUPABASE_SERVICE_ROLE_KEY', opts.env);
+  const anonKey = readEnv('SUPABASE_ANON_KEY', opts.env);
+
+  if (!supabaseUrl || !serviceKey) {
+    return { ok: false, skipped: 'missing_env' };
+  }
+
+  const fetchImpl = opts.fetch || globalThis.fetch;
+  if (typeof fetchImpl !== 'function') {
+    return { ok: false, skipped: 'missing_fetch' };
+  }
+
+  const timeoutMs = Math.max(100, Number(opts.timeoutMs) || PUSH_TIMEOUT_MS);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetchImpl(`${supabaseUrl}/functions/v1/send-push`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${serviceKey}`,
+        apikey: anonKey || serviceKey,
+      },
+      body: JSON.stringify({ orderId, branchId }),
+      signal: controller.signal,
+    });
+    return { ok: res.ok, status: res.status };
+  } catch (err) {
+    console.error('[confirm-order] notifyOrderPush failed:', err);
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function handleConfirmOrder(
+  req: Request,
+  deps: ConfirmOrderDeps = {},
+): Promise<Response> {
   const cors = handleCors(req);
   if (cors) return cors;
 
@@ -29,11 +101,11 @@ Deno.serve(async (req: Request) => {
     }
 
     const tokenHash = await sha256Hex(token);
-    const supabase = createServiceClient();
+    const supabase = deps.supabase || createServiceClient();
 
     const { data: order, error: lookupErr } = await supabase
       .from('orders')
-      .select('id, status, order_token_hash')
+      .select('id, status, order_token_hash, branch_id')
       .eq('id', orderId)
       .maybeSingle();
 
@@ -45,16 +117,35 @@ Deno.serve(async (req: Request) => {
       return errorResponse('Order not found', 404);
     }
 
-    if (order.status === 'Uploading') {
-      const { error: updateErr } = await supabase
-        .from('orders')
-        .update({ status: 'Pending' })
-        .eq('id', orderId)
-        .eq('status', 'Uploading');
+    // Atomic conditional transition: only the single call that transitions
+    // Uploading -> Pending receives a row back and triggers owner Web Push.
+    const { data: transitioned, error: updateErr } = await supabase
+      .from('orders')
+      .update({ status: 'Pending' })
+      .eq('id', orderId)
+      .eq('status', 'Uploading')
+      .select('id, branch_id, token_no, total_price')
+      .maybeSingle();
 
-      if (updateErr) {
-        console.error('[confirm-order] status update failed:', updateErr);
-        return errorResponse('Could not confirm order', 500);
+    if (updateErr) {
+      console.error('[confirm-order] status update failed:', updateErr);
+      return errorResponse('Could not confirm order', 500);
+    }
+
+    if (transitioned) {
+      const pushBranchId = String(transitioned.branch_id || order.branch_id || '');
+      try {
+        if (typeof deps.notifyOrderPush === 'function') {
+          await deps.notifyOrderPush(orderId, pushBranchId);
+        } else {
+          await notifyOrderPush(orderId, pushBranchId, {
+            fetch: deps.fetch,
+            env: deps.env,
+            timeoutMs: deps.timeoutMs,
+          });
+        }
+      } catch (pushErr) {
+        console.error('[confirm-order] push notification error ignored:', pushErr);
       }
     }
 
@@ -72,4 +163,8 @@ Deno.serve(async (req: Request) => {
     console.error('[confirm-order] unhandled:', err);
     return errorResponse('Something went wrong. Please try again.', 500);
   }
-});
+}
+
+if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function' && import.meta.main) {
+  Deno.serve((req: Request) => handleConfirmOrder(req));
+}
