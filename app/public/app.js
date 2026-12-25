@@ -143,6 +143,12 @@ const T = {
     filesLabel: 'files',
     wifiAutoRetry: 'Wi-Fi kamzor hai — phir se koshish ({a}/{max})…',
     pollOffline: 'Wi-Fi kamzor hai — status dobara check ho raha hai…',
+    receiptBtn: 'Parchi',
+    receiptTitle: 'Receipt / Parchi',
+    receiptPrintBtn: 'Print / Save',
+    receiptCloseBtn: 'Band karo',
+    receiptPullHint: 'Neeche khinch kar faado',
+    receiptFooter: 'Print ke baad files auto-delete · PrintSmart Arena',
   },
   en: {
     pageTitle: 'PrintSmart Arena — Send files, grab print',
@@ -283,6 +289,12 @@ const T = {
     uploadingFile: 'Uploading {cur}/{tot} ({pct}%)',
     wifiAutoRetry: 'Slow Wi-Fi — auto-retrying ({a}/{max})…',
     pollOffline: 'Weak Wi-Fi — rechecking status automatically…',
+    receiptBtn: 'Receipt',
+    receiptTitle: 'Receipt / Parchi',
+    receiptPrintBtn: 'Print / Save',
+    receiptCloseBtn: 'Close',
+    receiptPullHint: 'Pull to tear',
+    receiptFooter: 'Files auto-delete after print · PrintSmart Arena',
   },
   te: {
     pageTitle: 'PrintSmart Arena — ఫైల్ పంపండి, ప్రింట్ తీసుకోండి',
@@ -423,6 +435,12 @@ const T = {
     uploadingFile: 'అప్‌లోడ్ {cur}/{tot} ({pct}%)',
     wifiAutoRetry: 'Wi-Fi మందగించింది — మళ్లీ ప్రయత్నిస్తున్నాము ({a}/{max})…',
     pollOffline: 'సిగ్నల్ బలహీనంగా ఉంది — స్టేటస్ చెక్ చేస్తున్నాము…',
+    receiptBtn: 'రసీదు',
+    receiptTitle: 'రసీదు / పర్చీ',
+    receiptPrintBtn: 'ప్రింట్ / సేవ్',
+    receiptCloseBtn: 'మూసివేయి',
+    receiptPullHint: 'కిందకు లాగి చీల్చండి',
+    receiptFooter: 'ప్రింట్ తర్వాత ఫైల్స్ ఆటో-డిలీట్ · PrintSmart Arena',
   },
 };
 
@@ -2311,6 +2329,52 @@ if ($('fileList')) {
 if ($('sendBtn')) $('sendBtn').addEventListener('click', send);
 if ($('cancelUploadBtn')) $('cancelUploadBtn').addEventListener('click', cancelActiveUpload);
 if ($('retryUploadBtn')) $('retryUploadBtn').addEventListener('click', send);
+let custReceiptInstance = null;
+function openCustomerReceipt() {
+  if (!currentOrder || !window.PrintSmartReceipt || !$('receiptModal') || !$('receiptPrinterMount')) return;
+  if (custReceiptInstance) { custReceiptInstance.destroy(); custReceiptInstance = null; }
+  const rawItems = Array.isArray(currentOrder.items) && currentOrder.items.length ? currentOrder.items : [currentOrder];
+  const items = rawItems.map((it) => ({
+    name: `${it.file || currentOrder.file || 'Print'} (${it.colour || currentOrder.colour || 'B/W'})`,
+    quantity: Number(it.copies) || 1,
+    price: (Number(it.price) || 0) / Math.max(1, Number(it.copies) || 1),
+    lineTotal: Number(it.price) || 0,
+  }));
+  const finishing = Array.isArray(currentOrder.finishing)
+    ? currentOrder.finishing.map((f) => ({ id: f.id, label: f.id, price: Number(f.price) || 0 }))
+    : [];
+  $('receiptModal').classList.remove('hidden');
+  custReceiptInstance = window.PrintSmartReceipt.mount($('receiptPrinterMount'), {
+    store: currentOrder.shopName || shop.name || 'PrintSmart Arena',
+    address: currentOrder.customer || 'Walk-in',
+    counter: currentOrder.assignedCounterName || '',
+    date: currentOrder.created ? new Date(currentOrder.created).toLocaleString() : new Date().toLocaleString(),
+    orderNumber: String(currentOrder.tokenNo || 0).padStart(3, '0'),
+    paymentMethod: currentOrder.paymentMethod || 'Counter',
+    items,
+    finishing,
+    totalOverride: Number(currentOrder.price) || 0,
+    currency: '₹',
+    autoPrint: true,
+    labels: {
+      pullToTear: t('receiptPullHint'),
+      footerNote: t('receiptFooter'),
+    },
+  });
+}
+function closeCustomerReceipt() {
+  if ($('receiptModal')) $('receiptModal').classList.add('hidden');
+  if (custReceiptInstance) { custReceiptInstance.destroy(); custReceiptInstance = null; }
+}
+if ($('viewReceiptBtn')) $('viewReceiptBtn').addEventListener('click', openCustomerReceipt);
+if ($('receiptModalClose')) $('receiptModalClose').addEventListener('click', closeCustomerReceipt);
+if ($('receiptModalDone')) $('receiptModalDone').addEventListener('click', closeCustomerReceipt);
+if ($('receiptModal')) $('receiptModal').addEventListener('click', (e) => { if (e.target === $('receiptModal')) closeCustomerReceipt(); });
+if ($('receiptPrintBtn')) $('receiptPrintBtn').addEventListener('click', () => {
+  document.body.classList.add('psr-printing-now');
+  window.print();
+  setTimeout(() => document.body.classList.remove('psr-printing-now'), 500);
+});
 window.addEventListener('online', () => {
   if (!shopLoaded) loadShop();
   if (autoResumeArmed && $('sendBtn') && !$('sendBtn').disabled && cart.length) {

@@ -503,6 +503,12 @@ const T = {
     updateFailed: 'Update check failed',
     helpArenaTitle: 'Arena — Online Execution Studio',
     helpArenaDesc: 'Built by Arena (arenaai.in). Cloud execution tools, shop automation, and support at print.arenaai.in.',
+    receiptBtn: 'Receipt',
+    receiptTitle: 'Receipt / Parchi',
+    receiptPrintBtn: 'Print Parchi',
+    receiptCloseBtn: 'Close',
+    receiptPullHint: 'Pull to tear',
+    receiptFooter: 'Files auto-delete after print · PrintSmart Arena',
     helpArenaBtn: 'Visit arenaai.in ↗',
     counterNameLabel: 'This counter name',
     bwPrinterLabelField: 'B/W printer label',
@@ -842,6 +848,12 @@ const T = {
     updateFailed: 'Update check fail hua',
     helpArenaTitle: 'Arena — Online Execution Studio',
     helpArenaDesc: 'Arena (arenaai.in) dwara nirmit. Cloud execution tools, shop automation aur print.arenaai.in par support.',
+    receiptBtn: 'Parchi',
+    receiptTitle: 'Receipt / Parchi',
+    receiptPrintBtn: 'Parchi Print karo',
+    receiptCloseBtn: 'Band karo',
+    receiptPullHint: 'Neeche khinch kar faado',
+    receiptFooter: 'Print ke baad files auto-delete · PrintSmart Arena',
     helpArenaBtn: 'arenaai.in kholein ↗',
     planLimitsHeading: 'Plan limits aur fark',
     planColFeature: 'Suvidha',
@@ -1199,6 +1211,12 @@ const T = {
     updateFailed: 'అప్‌డేట్ తనిఖీ విఫలమైంది',
     helpArenaTitle: 'Arena — ఆన్‌లైన్ ఎగ్జిక్యూషన్ స్టూడియో',
     helpArenaDesc: 'Arena (arenaai.in) రూపొందించినది. క్లౌడ్ ఎగ్జిక్యూషన్ టూల్స్, షాప్ ఆటోమేషన్ మరియు print.arenaai.in వద్ద సపోర్ట్.',
+    receiptBtn: 'రసీదు',
+    receiptTitle: 'రసీదు / పర్చీ',
+    receiptPrintBtn: 'పర్చీ ప్రింట్',
+    receiptCloseBtn: 'మూసివేయి',
+    receiptPullHint: 'కిందకు లాగి చీల్చండి',
+    receiptFooter: 'ప్రింట్ తర్వాత ఫైల్స్ ఆటో-డిలీట్ · PrintSmart Arena',
     helpArenaBtn: 'arenaai.in తెరవండి ↗',
     planLimitsHeading: 'ప్లాన్ పరిమితులు & పోలిక',
     planColFeature: 'సౌకర్యం',
@@ -2278,6 +2296,7 @@ function renderDetail() {
           <button type="button" class="seg-pill ${payMode === 'upi' ? 'active' : ''}" data-action="set-pay" data-id="${o.id}" data-pay="upi">${esc(t('payUpi'))}</button>
           <button type="button" class="seg-pill ${payMode === 'khata' ? 'active' : ''}" data-action="set-pay" data-id="${o.id}" data-pay="khata">${esc(t('payKhata'))}${khataCustName ? ` (${esc(khataCustName)})` : ''}</button>
         </div>
+        <button type="button" class="btn-md ghost" data-action="receipt" data-id="${o.id}">${esc(t('receiptBtn'))}</button>
         <button type="button" class="btn-wa" data-action="whatsapp" data-id="${o.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="wa-icon"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> ${esc(t('whatsappAlert'))}</button>
       </div>
     </div>`;
@@ -2478,6 +2497,7 @@ async function renderHistory() {
         <td><span class="status ${o.status}"><i></i>${statusLabel(o.status)}</span></td>
         <td class="num time">${new Date(o.created).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
         <td class="hist-actions">
+          <button type="button" class="btn-md ghost" data-hist-receipt="${o.id}">${esc(t('receiptBtn'))}</button>
           <button type="button" class="btn-md ghost" data-hist-wa="${o.id}" ${o.status === 'Rejected' ? 'disabled' : ''}>WhatsApp</button>
           <button type="button" class="btn-md ghost" data-hist-reorder="${o.id}" ${o.status === 'Rejected' ? 'disabled' : ''}>${esc(t('waReorder'))}</button>
           <button type="button" class="btn-md ghost" data-hist-refund="${o.id}" ${canStaff('refunds') && o.status !== 'Rejected' ? '' : 'disabled'}>${esc(t('refundBtn'))}${Number(o.refundAmount) > 0 ? ` (₹${o.refundAmount})` : ''}</button>
@@ -2754,6 +2774,70 @@ function buildWhatsAppBill(o) {
   if (Number(o.refundAmount) > 0) lines.push(`${t('refundBtn')}: ₹${o.refundAmount}`);
   return lines.join('\n');
 }
+
+let desktopReceiptInstance = null;
+
+function openReceiptModal(o) {
+  const modal = $('receiptModal');
+  const mountEl = $('receiptPrinterMount');
+  if (!modal || !mountEl || !window.PrintSmartReceipt || !o) return;
+  if (desktopReceiptInstance) {
+    desktopReceiptInstance.destroy();
+    desktopReceiptInstance = null;
+  }
+  const itemsRaw = Array.isArray(o.items) && o.items.length ? o.items : [o];
+  const items = itemsRaw.map((it) => ({
+    name: `${it.file || o.file || 'Print'} (${it.colour || o.colour || 'B/W'})`,
+    quantity: Number(it.copies) || 1,
+    price: (Number(it.price) || 0) / Math.max(1, Number(it.copies) || 1),
+    lineTotal: Number(it.price) || 0,
+  }));
+  const finishing = Array.isArray(o.finishing)
+    ? o.finishing.map((f) => ({
+        id: f.id,
+        label: t('finish' + f.id.charAt(0).toUpperCase() + f.id.slice(1)) || f.id,
+        price: Number(f.price) || 0,
+      }))
+    : [];
+  const payLabel = o.paymentMethod === 'upi' ? t('payUpi') : o.paymentMethod === 'khata' ? t('payKhata') : t('payCash');
+  modal.classList.remove('hidden');
+  desktopReceiptInstance = window.PrintSmartReceipt.mount(mountEl, {
+    store: S.shopName || 'PrintSmart Arena',
+    address: o.customer || 'Walk-in',
+    counter: o.assignedCounterName || S.counterName || 'Counter 1',
+    date: o.created ? new Date(o.created).toLocaleString() : '',
+    orderNumber: String(o.tokenNo || 0).padStart(3, '0'),
+    paymentMethod: payLabel,
+    items,
+    finishing,
+    refundAmount: Number(o.refundAmount) || 0,
+    totalOverride: Number(o.price) || 0,
+    currency: '₹',
+    autoPrint: true,
+    labels: {
+      pullToTear: t('receiptPullHint'),
+      footerNote: t('receiptFooter'),
+    },
+  });
+}
+
+function closeReceiptModal() {
+  const modal = $('receiptModal');
+  if (modal) modal.classList.add('hidden');
+  if (desktopReceiptInstance) {
+    desktopReceiptInstance.destroy();
+    desktopReceiptInstance = null;
+  }
+}
+
+$('receiptModalClose')?.addEventListener('click', closeReceiptModal);
+$('receiptModalDone')?.addEventListener('click', closeReceiptModal);
+$('receiptModal')?.addEventListener('click', (e) => { if (e.target === $('receiptModal')) closeReceiptModal(); });
+$('receiptPrintBtn')?.addEventListener('click', () => {
+  document.body.classList.add('psr-printing-now');
+  window.print();
+  setTimeout(() => document.body.classList.remove('psr-printing-now'), 500);
+});
 
 async function openWhatsappForOrder(o) {
   if (!o) return;
@@ -4099,7 +4183,10 @@ document.addEventListener('click', async (e) => {
     else if (action === 'open-file') await openOrderFile(id, itemIdx);
     else if (action === 'edit-image') await openImageEditor(id, itemIdx);
     else if (action === 'edit-bill') await editOrderBill(id, itemIdx);
-    else if (action === 'whatsapp') {
+    else if (action === 'receipt') {
+      const ord = orders.find((x) => x.id === id);
+      if (ord) openReceiptModal(ord);
+    } else if (action === 'whatsapp') {
       const ord = orders.find((x) => x.id === id);
       await openWhatsappForOrder(ord);
     } else if (action === 'set-pay') {
@@ -4508,14 +4595,16 @@ for (const cid of ['wCounterName', 'wBwPrinterLabel', 'wColourPrinterLabel']) {
 $('copyLink').addEventListener('click', () => copyLink('settings'));
 if ($('historyBody')) {
   $('historyBody').addEventListener('click', async (e) => {
+    const rcBtn = e.target.closest('[data-hist-receipt]');
     const waBtn = e.target.closest('[data-hist-wa]');
     const roBtn = e.target.closest('[data-hist-reorder]');
     const rfBtn = e.target.closest('[data-hist-refund]');
-    const btn = waBtn || roBtn || rfBtn;
+    const btn = rcBtn || waBtn || roBtn || rfBtn;
     if (!btn || btn.disabled) return;
-    const id = btn.dataset.histWa || btn.dataset.histReorder || btn.dataset.histRefund;
+    const id = btn.dataset.histReceipt || btn.dataset.histWa || btn.dataset.histReorder || btn.dataset.histRefund;
     const o = orders.find((x) => x.id === id);
     if (!o) return;
+    if (rcBtn) return openReceiptModal(o);
     if (waBtn) return openWhatsappForOrder(o);
     if (roBtn) return openWhatsappReorder(o);
     if (rfBtn) {

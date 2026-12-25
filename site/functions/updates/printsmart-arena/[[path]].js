@@ -3,7 +3,7 @@
 // GitHub Release assets. The customer-facing link never leaves our domain.
 // Update RELEASE_TAG when a new version is published.
 
-const RELEASE_TAG = 'v1.10.0';
+const RELEASE_TAG = 'v1.10.1';
 const REPO = 'saishivasanjeethpaikarao-jpg/PrintSmart-Arena';
 const RELEASE_BASE = `https://github.com/${REPO}/releases/download/${RELEASE_TAG}/`;
 

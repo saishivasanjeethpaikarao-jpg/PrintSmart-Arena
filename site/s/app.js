@@ -74,6 +74,12 @@ const T = {
     fileDeletesAfterPrint: 'Files {time} me auto-delete ho jayengi',
     fileDeletesSoon: 'Files abhi auto-delete hone wali hain',
     assignedToFmt: 'Aapka order {counter} par gaya hai',
+    receiptBtn: 'Parchi',
+    receiptTitle: 'Receipt / Parchi',
+    receiptPrintBtn: 'Print / Save',
+    receiptCloseBtn: 'Band karo',
+    receiptPullHint: 'Neeche khinch kar faado',
+    receiptFooter: 'Print ke baad files auto-delete · PrintSmart Arena',
   },
   en: {
     pageTitle: 'PrintSmart Arena — Send files, grab print',
@@ -132,6 +138,12 @@ const T = {
     fileDeletesAfterPrint: 'Files auto-delete in {time} (privacy protection)',
     fileDeletesSoon: 'Files scheduled for auto-delete now',
     assignedToFmt: 'Sent to {counter}',
+    receiptBtn: 'Receipt',
+    receiptTitle: 'Receipt / Parchi',
+    receiptPrintBtn: 'Print / Save',
+    receiptCloseBtn: 'Close',
+    receiptPullHint: 'Pull to tear',
+    receiptFooter: 'Files auto-delete after print · PrintSmart Arena',
   },
   te: {
     pageTitle: 'PrintSmart Arena — ఫైల్ పంపండి, ప్రింట్ తీసుకోండి',
@@ -190,6 +202,12 @@ const T = {
     fileDeletesAfterPrint: 'ఫైల్స్ {time} లో ఆటో-డిలీట్ అవుతాయి',
     fileDeletesSoon: 'ఫైల్స్ త్వరలో ఆటో-డిలీట్ అవుతాయి',
     assignedToFmt: 'మీ ఆర్డర్ {counter} కు పంపబడింది',
+    receiptBtn: 'రసీదు',
+    receiptTitle: 'రసీదు / పర్చీ',
+    receiptPrintBtn: 'ప్రింట్ / సేవ్',
+    receiptCloseBtn: 'మూసివేయి',
+    receiptPullHint: 'కిందకు లాగి చీల్చండి',
+    receiptFooter: 'ప్రింట్ తర్వాత ఫైల్స్ ఆటో-డిలీట్ · PrintSmart Arena',
   },
 };
 
@@ -1238,6 +1256,52 @@ $('sendBtn').addEventListener('click', send);
 $('retryBtn').addEventListener('click', () => { if (retryHandler) retryHandler(); });
 $('errorBackBtn').addEventListener('click', () => { setProgress(false); showView('form'); });
 $('refreshStatusBtn').addEventListener('click', pollStatus);
+let cloudReceiptInstance = null;
+function openCloudReceipt() {
+  if (!currentOrder || !window.PrintSmartReceipt || !$('receiptModal') || !$('receiptPrinterMount')) return;
+  if (cloudReceiptInstance) { cloudReceiptInstance.destroy(); cloudReceiptInstance = null; }
+  const rawItems = Array.isArray(currentOrder.items) && currentOrder.items.length ? currentOrder.items : [currentOrder];
+  const items = rawItems.map((it) => ({
+    name: `${it.file || currentOrder.file || 'Print'} (${it.colour || 'B/W'})`,
+    quantity: Number(it.copies) || 1,
+    price: (Number(it.price) || 0) / Math.max(1, Number(it.copies) || 1),
+    lineTotal: Number(it.price) || 0,
+  }));
+  const finishing = Array.isArray(currentOrder.finishing)
+    ? currentOrder.finishing.map((f) => ({ id: f.id, label: f.id, price: Number(f.price) || 0 }))
+    : [];
+  $('receiptModal').classList.remove('hidden');
+  cloudReceiptInstance = window.PrintSmartReceipt.mount($('receiptPrinterMount'), {
+    store: currentOrder.shopName || shop.name || 'PrintSmart Arena',
+    address: currentOrder.branchName || '',
+    counter: currentOrder.assignedCounterName || currentOrder.counterLabel || '',
+    date: currentOrder.created ? new Date(currentOrder.created).toLocaleString() : new Date().toLocaleString(),
+    orderNumber: String(currentOrder.tokenNo || 0).padStart(3, '0'),
+    paymentMethod: 'Counter',
+    items,
+    finishing,
+    totalOverride: Number(currentOrder.price || currentOrder.totalPrice) || 0,
+    currency: '₹',
+    autoPrint: true,
+    labels: {
+      pullToTear: t('receiptPullHint'),
+      footerNote: t('receiptFooter'),
+    },
+  });
+}
+function closeCloudReceipt() {
+  if ($('receiptModal')) $('receiptModal').classList.add('hidden');
+  if (cloudReceiptInstance) { cloudReceiptInstance.destroy(); cloudReceiptInstance = null; }
+}
+$('viewReceiptBtn')?.addEventListener('click', openCloudReceipt);
+$('receiptModalClose')?.addEventListener('click', closeCloudReceipt);
+$('receiptModalDone')?.addEventListener('click', closeCloudReceipt);
+$('receiptModal')?.addEventListener('click', (e) => { if (e.target === $('receiptModal')) closeCloudReceipt(); });
+$('receiptPrintBtn')?.addEventListener('click', () => {
+  document.body.classList.add('psr-printing-now');
+  window.print();
+  setTimeout(() => document.body.classList.remove('psr-printing-now'), 500);
+});
 window.addEventListener('online', () => {
   const errEl = $('errorCard');
   if (errEl && !errEl.classList.contains('hidden') && retryHandler && !isSending) {

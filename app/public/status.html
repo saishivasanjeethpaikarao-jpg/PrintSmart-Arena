@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0B0D11">
   <title>PrintSmart Arena — Order Status</title>
   <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="/receipt-printer.css">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -52,6 +53,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
           <span data-i18n="voiceSpeakToken">Token suno</span>
         </button>
+        <button id="viewReceiptBtn" type="button" class="ghost" data-i18n="receiptBtn">Parchi</button>
         <button id="refreshStatusBtn" type="button" class="ghost" data-i18n="refresh">Status check karo</button>
         <a id="newOrderLink" class="ghost link-btn" href="/" data-i18n="backToUpload">Aur file bhejo</a>
       </div>
@@ -65,7 +67,22 @@
     </section>
   </main>
 
+  <div id="receiptModal" class="psr-modal hidden" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+    <div class="psr-modal-card">
+      <div class="psr-modal-head">
+        <b id="receiptModalTitle" data-i18n="receiptTitle">Receipt / Parchi</b>
+        <button type="button" id="receiptModalClose" class="psr-modal-close" aria-label="Close">×</button>
+      </div>
+      <div id="receiptPrinterMount"></div>
+      <div class="psr-modal-foot">
+        <button type="button" id="receiptPrintBtn" class="psr-print-btn" data-i18n="receiptPrintBtn">Print Parchi</button>
+        <button type="button" id="receiptModalDone" class="psr-close-btn" data-i18n="receiptCloseBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
   <footer>PrintSmart Arena · <span data-i18n="footer">Payment counter par</span></footer>
+  <script src="/receipt-printer.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

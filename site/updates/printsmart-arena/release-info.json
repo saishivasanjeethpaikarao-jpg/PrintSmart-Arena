@@ -1,9 +1,9 @@
 {
-  "version": "1.10.0",
-  "file": "PrintSmart-Arena-Setup-1.10.0.exe",
-  "size": 101215066,
-  "sha512": "NKhwsjKY3gmmMST/KlQb1cDX/RnjdWvtkZTyuXcR0Fa0MMHgwyRxcPtxoOrF/FBOIc9UkS4gpOeJzDkVCiOKHQ==",
-  "releaseDate": "2026-12-24T07:01:57.115Z",
+  "version": "1.10.1",
+  "file": "PrintSmart-Arena-Setup-1.10.1.exe",
+  "size": 101222902,
+  "sha512": "YOoVACnFY73WA1+pUNSwoM8fltX5UcNVrcn17mIaQ/Ruajzp0zOA5WM3NrS+W+9CnZpeMBln6TKkjt2hfICIzw==",
+  "releaseDate": "2026-12-25T18:47:53.797Z",
   "channel": "latest",
-  "stagedAt": "2026-12-24T07:01:58.247Z"
+  "stagedAt": "2026-12-25T18:47:57.363Z"
 }

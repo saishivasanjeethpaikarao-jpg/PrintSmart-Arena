@@ -7,6 +7,7 @@
 <meta name="description" content="PrintSmart Arena is QR print queue software for xerox/print shops in India. Customer QR scan karke file bheje, order PC queue mein aaye, Approve dabao aur print. 30-day free trial, ₹149/month se plans.">
 <meta name="theme-color" content="#0B0F14">
 <link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="receipt-printer.css">
 <script>(function(){var m=location.pathname.match(/^\/s\/([0-9a-f-]{36})\/?$/i);if(m)location.replace("/s/?b="+m[1]);})();</script>
 <script>(function(){try{var t=localStorage.getItem("psa_theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}})();</script>
 <link rel="canonical" href="https://print.arenaai.in/">
@@ -599,6 +600,24 @@ html[data-freeze] .cscroll-card{transform:none !important}
       <p>Queue and Khata live on your shop PC first and sync later — if the internet or cloud stops, your counter keeps printing.</p></div>
   </div>
   <p class="feat-legend reveal">Coming soon — honestly labelled in the Roadmap below: binding / lamination / stapling add-ons, bulk pricing tiers, pre-upload token from home or hostel, WhatsApp digital bill, and owner + staff users. Live today: token display board and voice announcements (see More live features).</p>
+</section>
+
+<!-- 2.5 · Interactive Receipt Demo -->
+<section class="section" id="receipt-demo">
+  <div class="psr-demo-grid">
+    <div>
+      <span class="eyebrow reveal"><i></i>Live Token Receipt</span>
+      <h2 class="reveal">Har order ka pakka <span class="amber">bill &amp; token.</span></h2>
+      <p class="lead reveal">Customer phone par aur aapke counter PC par — exact page count, B/W + Colour split, spiral binding add-ons, assigned counter, aur auto-delete proof. Toggle dabao aur neeche khinch kar parchi faado.</p>
+      <div class="feat-grid" style="margin-top:20px;grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div class="card reveal"><h3>Counter + Desktop</h3><p>Active Job aur History se ek click mein thermal parchi preview aur print.</p></div>
+        <div class="card reveal"><h3>Customer Phone</h3><p>Scan → upload → instant live receipt &amp; auto-delete timer seedha phone par.</p></div>
+      </div>
+    </div>
+    <div class="psr-demo-stage">
+      <div id="siteReceiptDemo"></div>
+    </div>
+  </div>
 </section>
 
 <!-- 3 · Multi-device -->
@@ -1410,6 +1429,8 @@ if("IntersectionObserver"in window){var io=new IntersectionObserver(function(e){
  if(e[0].isIntersecting){load();io.disconnect();}},{rootMargin:"200px"});io.observe(el);}
 else load();})();
 </script>
+<script src="receipt-printer.js" defer></script>
+<script src="receipt-demo.js" defer></script>
 <script src="core.js?v=ia4" defer></script>
 </body>
 </html>

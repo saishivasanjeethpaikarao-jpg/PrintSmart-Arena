@@ -231,7 +231,7 @@ async function runP6Tests(ok) {
     const enKeys = Object.keys(T.en).sort();
     const hiKeys = Object.keys(T.hi).sort();
     const teKeys = Object.keys(T.te).sort();
-    assert.strictEqual(enKeys.length, 608, `renderer/app.js T.en expected 608 keys, got ${enKeys.length}`);
+    assert.strictEqual(enKeys.length, 614, `renderer/app.js T.en expected 614 keys, got ${enKeys.length}`);
     assert.deepStrictEqual(hiKeys, enKeys, 'renderer/app.js T.hi keys must match T.en');
     assert.deepStrictEqual(teKeys, enKeys, 'renderer/app.js T.te keys must match T.en');
     for (const lang of ['en', 'hi', 'te']) {

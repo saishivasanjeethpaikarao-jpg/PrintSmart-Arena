@@ -5,6 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'">
   <title>PrintSmart Arena</title>
   <link rel="stylesheet" href="vendor/cropper.min.css">
+  <link rel="stylesheet" href="receipt-printer.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="dark theme-violet">
@@ -1338,6 +1339,20 @@
     </div>
   </div>
 
+  <div id="receiptModal" class="psr-modal hidden" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+    <div class="psr-modal-card">
+      <div class="psr-modal-head">
+        <b id="receiptModalTitle" data-i18n="receiptTitle">Receipt / Parchi</b>
+        <button type="button" id="receiptModalClose" class="psr-modal-close" aria-label="Close">×</button>
+      </div>
+      <div id="receiptPrinterMount"></div>
+      <div class="psr-modal-foot">
+        <button type="button" id="receiptPrintBtn" class="psr-print-btn" data-i18n="receiptPrintBtn">Print Parchi</button>
+        <button type="button" id="receiptModalDone" class="psr-close-btn" data-i18n="receiptCloseBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="statusbar">
     <span id="sbServer">Local server</span>
     <span id="sbLink" class="mono-small"></span>
@@ -1346,6 +1361,7 @@
   </footer>
 
   <script src="vendor/cropper.min.js"></script>
+  <script src="receipt-printer.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

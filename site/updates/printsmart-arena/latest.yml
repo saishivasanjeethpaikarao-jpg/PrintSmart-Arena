@@ -1,8 +1,8 @@
-version: 1.10.0
+version: 1.10.1
 files:
-  - url: PrintSmart-Arena-Setup-1.10.0.exe
-    sha512: NKhwsjKY3gmmMST/KlQb1cDX/RnjdWvtkZTyuXcR0Fa0MMHgwyRxcPtxoOrF/FBOIc9UkS4gpOeJzDkVCiOKHQ==
-    size: 101215066
-path: PrintSmart-Arena-Setup-1.10.0.exe
-sha512: NKhwsjKY3gmmMST/KlQb1cDX/RnjdWvtkZTyuXcR0Fa0MMHgwyRxcPtxoOrF/FBOIc9UkS4gpOeJzDkVCiOKHQ==
-releaseDate: '2026-12-24T07:01:57.115Z'
+  - url: PrintSmart-Arena-Setup-1.10.1.exe
+    sha512: YOoVACnFY73WA1+pUNSwoM8fltX5UcNVrcn17mIaQ/Ruajzp0zOA5WM3NrS+W+9CnZpeMBln6TKkjt2hfICIzw==
+    size: 101222902
+path: PrintSmart-Arena-Setup-1.10.1.exe
+sha512: YOoVACnFY73WA1+pUNSwoM8fltX5UcNVrcn17mIaQ/Ruajzp0zOA5WM3NrS+W+9CnZpeMBln6TKkjt2hfICIzw==
+releaseDate: '2026-12-25T18:47:53.797Z'
